@@ -390,6 +390,11 @@ rewrite); then the ticket record and `tmp/review/<id>/verified.json` are the rec
 session is never reused for a different ticket, and a fresh-session rework or re-review while the
 prior ticket session is available is a process defect.
 
+**A wide change makes the approving sweep slow.** Removing a whole tool or package makes the
+downstream citation sweep over `to-plan` and `todo` tickets long (many minutes, with probe files
+written under `tmp/review/<id>/`); do not mistake that for a stalled reviewer, do not start another
+board writer meanwhile, and let the sweep finish or defer it to a follow-up pass on a held round.
+
 **A review writes `tmp/review/<id>/verified.json`** holding `ticket`, `tree`, `treePaths`,
 `untracked`, the verified paths and the verdict time, because `pnpm gate` clears the gate record on
 its next run. The next pass diffs that snapshot against the new tree: differing `treePaths` keys and

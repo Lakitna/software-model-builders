@@ -22,7 +22,10 @@ Index and rules: `model-builders.md`. Site-wide.
   compiled, build-free exception beside a live gate. **Never run `.ts` source with `node`, `tsx` or
   `ts-node`:** type stripping is not the project's build and never typechecks. `pnpm board` builds
   the board's own entry with its scoped `build:cli` into `tools/dist/cli.js` and runs that compiled
-  file. The tool tier itself is `monorepo.md`'s.
+  file. The tool tier itself is `monorepo.md`'s. While a Developer edits `tools/board` or
+  `tools/gate`, that `build:cli` step can fail transiently on half-written source; read the board
+  with the last-built `node tools/dist/cli.js <command>` instead, and never run two `tools/`
+  builders at once.
 - **The board unit harnesses spawn the compiled CLI.** `tools/board/vitest.config.ts` wires a
   `globalSetup` that builds the board entry once before any spec runs with
   `pnpm --filter @repo/tool-board run build:cli`; the unit specs then spawn `tools/dist/cli.js`
@@ -224,19 +227,23 @@ Index and rules: `model-builders.md`. Site-wide.
   targets, `### Changed` claims and Result `path:line` paths) is Blocking while a path outside it is
   reported. An added untracked file is judged by its mtime against the record's `startedAt`. A
   Result `path:line` is a reference, not a write: only `## Work` and `### Changed` are the claim set
-  an `unclaimed-change` or docs-only mismatch is judged against. `PATH_TOKEN`'s extension
-  alternation is longest-first, so a nested `apps/x/package.json` reads as one whole path. Both
-  `PATH_TOKEN` and `BARE_FILE` include the `tmpl` extension; `BARE_FILE`'s lookbehind excludes `.`
-  and its stem allows no dot, so a dotted template name enters the claim set only through
-  `PATH_TOKEN`. It blocks a missing or foreign record, a claimed-but-unchanged or unclaimed file, an
-  unresolved citation, an undeclared id, an unanswered checklist item, a docs-only mismatch and a
-  task log whose `verify summary` row exited non-zero (a passing task may print). A scoped `test`
-  record is closure evidence only under `tests.md`'s scoped-record rule; `scopeFindings` recomputes
-  the selection and `findFullTestBaseline` finds the baseline, blocking with a finding to re-run
-  `pnpm gate test`. A record with no `scope` reads as full, but a malformed `scope` blocks. The
-  Developer runs it after writing the Result (`developer.md` step 8), the Code Reviewer first
-  (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no
-  gate, test or build and writes nothing.
+  an `unclaimed-change` or docs-only mismatch is judged against. When a sibling session's edit makes
+  a path dirty without this ticket touching it, put a sibling-attributed bullet under `### Changed`
+  (e.g.
+  ``- `RISKS.md` — modified in the shared working tree by a sibling session, not by this ticket``)
+  rather than claiming `M path`; a bare path token in `## Work` still puts that path in the claim
+  set. `PATH_TOKEN`'s extension alternation is longest-first, so a nested `apps/x/package.json`
+  reads as one whole path. Both `PATH_TOKEN` and `BARE_FILE` include the `tmpl` extension;
+  `BARE_FILE`'s lookbehind excludes `.` and its stem allows no dot, so a dotted template name enters
+  the claim set only through `PATH_TOKEN`. It blocks a missing or foreign record, a
+  claimed-but-unchanged or unclaimed file, an unresolved citation, an undeclared id, an unanswered
+  checklist item, a docs-only mismatch and a task log whose `verify summary` row exited non-zero (a
+  passing task may print). A scoped `test` record is closure evidence only under `tests.md`'s
+  scoped-record rule; `scopeFindings` recomputes the selection and `findFullTestBaseline` finds the
+  baseline, blocking with a finding to re-run `pnpm gate test`. A record with no `scope` reads as
+  full, but a malformed `scope` blocks. The Developer runs it after writing the Result
+  (`developer.md` step 8), the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking
+  finding is a stop; exit 1 on Blocking. It runs no gate, test or build and writes nothing.
 - **One gate at a time per checkout.** Every gate, `verify` and `test`, shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true`. The Playwright `webServer` in
