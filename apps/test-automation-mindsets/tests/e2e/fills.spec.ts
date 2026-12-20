@@ -52,8 +52,8 @@ async function pressablePoint(page: Page, regionId: string): Promise<{ x: number
                 const y = box.y + (box.height * row) / 20;
                 // Matched by selector: this body is serialized into the page, so it must not lean
                 // on the test runner's globals or on a typed element class.
-                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
-                if (document.elementFromPoint(x, y)?.matches(selector) === true) {
+                const element = document.elementFromPoint(x, y);
+                if (element !== null && element.matches(selector)) {
                     return { x, y };
                 }
             }

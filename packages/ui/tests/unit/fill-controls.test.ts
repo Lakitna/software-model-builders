@@ -50,8 +50,7 @@ function hostFor(shape: MutableShapeFill, index = 0): ShapeFillHost<MutableShape
 function controlsFor(shape: MutableShapeFill, index = 0) {
     const controls = createShapeFillControls(hostFor(shape, index));
     const fills = controls.fills();
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-    if (fills?.gradient === undefined) {
+    if (fills === undefined || fills.gradient === undefined) {
         throw new TypeError('the unicorn fill has no gradient');
     }
     return { controls, fills };

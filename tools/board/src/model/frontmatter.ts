@@ -73,13 +73,15 @@ export function parseFrontmatter(text: string): Map<string, string> | undefined 
         if (field === null) {
             continue;
         }
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const key = field.groups?.key;
+        const fieldGroups = field.groups;
+        if (fieldGroups === undefined) {
+            continue;
+        }
+        const { key, value: rawValue } = fieldGroups;
         if (key === undefined) {
             continue;
         }
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const raw = field.groups?.value.trim() ?? '';
+        const raw = (rawValue ?? '').trim();
         if (key === 'order' && ['', 'null', '~'].includes(raw)) {
             continue;
         }

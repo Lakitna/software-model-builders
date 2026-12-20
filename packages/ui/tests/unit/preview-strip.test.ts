@@ -65,8 +65,7 @@ const ruleBody = (selector: string): string => {
 
 const declaration = (body: string, property: string): string => {
     const match = new RegExp(String.raw`(?:^|[\s;])${property}\s*:\s*([^;]+);`, 'u').exec(body);
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-    if (match?.[1] === undefined) {
+    if (!match || match[1] === undefined) {
         throw new Error(`no \`${property}\` declaration in:\n${body}`);
     }
     return match[1].trim();
@@ -77,8 +76,7 @@ The first numeric length in a value (`14px`, `1px solid …`, `320px`).
 */
 const length = (value: string): number => {
     const match = /(?<value>-?\d*\.?\d+)/u.exec(value);
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-    if (match?.groups?.value === undefined) {
+    if (!match || match.groups === undefined) {
         throw new Error(`no length in \`${value}\``);
     }
     return Number(match.groups.value);

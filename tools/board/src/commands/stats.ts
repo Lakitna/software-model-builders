@@ -229,9 +229,10 @@ function mergeStats(superseded: readonly Ticket[]): {
     const umbrellas = new Set<string>();
     for (const member of superseded) {
         const body = stripFencedBlocks(member.body);
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const umbrella = MERGED_INTO.exec(body)?.groups?.umbrella ?? '(unnamed)';
-        umbrellas.add(umbrella);
+        const match = MERGED_INTO.exec(body);
+        const groups = match === null ? undefined : match.groups;
+        const umbrella = groups === undefined ? undefined : groups.umbrella;
+        umbrellas.add(umbrella ?? '(unnamed)');
     }
     return { count: umbrellas.size, retiredMembers: superseded.length };
 }

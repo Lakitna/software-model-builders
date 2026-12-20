@@ -77,9 +77,16 @@ Index and rules: `model-builders.md`.
   their bundled rows only until their specs' citations move; `RISK-tool-board-01` had no test
   citation, so it was deleted and its clauses took `RISK-tool-board-10` to `-14`, continuing the
   ascending id sequence.
-- **A ledger-owned handoff stays on its origin ticket.** The Code Reviewer emits a
-  `coverage-handoff` record and never edits the ledger; the `test-coverage-reviewer` resolves it as
-  the sole ledger owner. The boundary is `agent_memory/model-builders.md` § Coverage handoffs.
+- **A ledger-owned handoff stays on its origin ticket.** On a ticket it delivers to `done`, the Code
+  Reviewer settles mechanical, already-verified `**Tests**`, title and `Verified` edits itself (on
+  an `owner-review` delivery that edit waits for the owner close, or opens a record) and never makes
+  a ledger decision; every ledger decision belongs to the `test-coverage-reviewer` alone and is
+  reached through a `coverage-handoff` record (the mechanical and decision lists:
+  `agent_memory/model-builders.md` § Coverage handoffs). Open carry-forward (`blocking: none`)
+  records whose origin ticket is `done` (closed) are resolved in the batched round-boundary dispatch
+  (`agent_memory/model-builders.md` § Coverage handoffs); a carry-forward record on an
+  `owner-review` ticket waits until the owner closes it, while a blocking record drains individually
+  at a safe boundary.
 
 ## Test design
 

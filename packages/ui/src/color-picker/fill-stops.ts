@@ -148,8 +148,7 @@ export function createFillStops(host: FillPanelDependencies): FillStops {
         nextStop: () => number
     ): void {
         const fills = host.fills();
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        if (fills?.gradient === undefined) {
+        if (fills === undefined || fills.gradient === undefined) {
             return;
         }
         const chips = mutate(fills.gradient);
@@ -179,10 +178,8 @@ export function createFillStops(host: FillPanelDependencies): FillStops {
         gradientStops.hidden = stops.length === 0;
         // The bounds belong to the chips, not the picker: a stop is added or removed only where the
         // app can actually store the result.
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        stopAdd.disabled = fills?.chips.canAddStop !== true;
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        stopRemove.disabled = fills?.chips.canRemoveStop !== true;
+        stopAdd.disabled = fills === undefined || !fills.chips.canAddStop;
+        stopRemove.disabled = fills === undefined || !fills.chips.canRemoveStop;
         for (const [index, stop] of stops.entries()) {
             const button = document.createElement('button');
             button.type = 'button';

@@ -77,8 +77,7 @@ describe('RISK-app-slr-46 model contract: clampCoord', () => {
     });
 
     it('maps non-finite values to 0', () => {
-        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
-        expect(clampCoord(NaN)).toBe(0);
+        expect(clampCoord(Number.NaN)).toBe(0);
         expect(clampCoord(Infinity)).toBe(0);
         expect(clampCoord(-Infinity)).toBe(0);
     });
@@ -93,8 +92,7 @@ describe('RISK-app-slr-46 model contract: clampOpacity', () => {
     });
 
     it('falls back to the default opacity for non-finite input', () => {
-        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
-        expect(clampOpacity(NaN)).toBe(DEFAULT_OPACITY);
+        expect(clampOpacity(Number.NaN)).toBe(DEFAULT_OPACITY);
         expect(clampOpacity(-Infinity)).toBe(DEFAULT_OPACITY);
     });
 });
@@ -137,6 +135,22 @@ describe('RISK-app-slr-46 model contract: cloneModel', () => {
         // Presets are trusted static data; the clone must be a faithful copy, not a sanitiser.
         const clone = cloneModel(makeModel({ curves: [makeCurve({ opacity: 5 })] }));
         expect(clone.curves[0].opacity).toBe(5);
+    });
+
+    it('carries patternScale and gradientAngle without clamping them', () => {
+        const source = makeModel({
+            curves: [
+                makeCurve({ patternScale: 2, gradientAngle: 90 }),
+                makeCurve({ patternScale: 9, gradientAngle: 400 }),
+            ],
+        });
+        const clone = cloneModel(source);
+
+        expect(clone.curves[0].patternScale).toBe(2);
+        expect(clone.curves[0].gradientAngle).toBe(90);
+        expect(clone.curves[1].patternScale).toBe(9);
+        expect(clone.curves[1].gradientAngle).toBe(400);
+        expect(clone).toEqual(source);
     });
 });
 

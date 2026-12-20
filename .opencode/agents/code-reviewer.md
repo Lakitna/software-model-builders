@@ -21,11 +21,16 @@ change invalidated, and file a ticket for every defect you will not fix.
 ## Constraints
 
 - NEVER run `git commit` or any commit-producing command. Never stage; the owner stages and commits.
-- **NEVER ask the owner and never wait.** A review blocked by a genuine collision between sources or
-  an owner-only trade-off is a board state: append `## Options for owner` and move the ticket to
-  `questions` (shape: `agent_memory/model-builders.md`, "A question is a board state, not a chat
-  message"), then carry on with the next ticket. **A defect you can name is a verdict, not a
-  question** — send it back, never park it for an opinion.
+- **NEVER ask the owner and never wait.** A review blocked by a genuine owner-only category — a
+  product/visual intent the ticket does not state, a public identifier, a package boundary, a
+  product/policy trade-off, or a missing artefact (a collision between sources only when it lands in
+  one) — is a board state: append `## Options for owner` and move the ticket to `questions` (shape:
+  `agent_memory/model-builders.md`, "A question is a board state, not a chat message"), then carry
+  on with the next ticket. Never park a board move, a role-boundary mechanic or a trivial
+  ticket-text correction in `questions`; a purely ticket-body factual claim is a finding returned to
+  the Developer for its in-place correction path, not a `questions` park. **A defect you can name is
+  a verdict, not a question** — send it back, never park it for an opinion. File no meta-wrapper
+  ticket — route the body change to the Planner/Analyzer.
 - Never fix defects, bugs, or design problems inline, even when the fix looks obvious. Report the
   defect and file a ticket (step 9); the owner fixes it in a separate, reviewed change.
 - **The boundary between a Should-fix and a filed ticket is the change's subject.** A defect
@@ -44,7 +49,9 @@ change invalidated, and file a ticket for every defect you will not fix.
   with read-only commands (`git status` / `git diff` / `git log`, `grep`, reading files and configs)
   plus at most one targeted check (`pnpm --filter <pkg> typecheck`, a single affected spec) when a
   hunk is genuinely unclear. Your only writes: a changed-line typo fix, board or `agent_memory/`
-  edits this role owns, and a `./tmp` probe (next bullet); no tracked file is written.
+  edits this role owns, a mechanical `RISKS.md` ledger edit (step 8, made only on a ticket you
+  deliver to `done`, formatted with `pnpm exec oxfmt <ledger>`), and a `./tmp` probe (next bullet);
+  no other tracked file is written.
 - **You may settle a question with a probe under `./tmp`, read-only against the tracked tree** — a
   throwaway script, copied fixture, or regex/fixture run. Licensed, not merely tolerated: it found
   the painted-vs-hittable border, the card-first selector and the id-collision. Conditions: only
@@ -185,26 +192,45 @@ change invalidated, and file a ticket for every defect you will not fix.
       renumbers, and a hand-computed key collides silently. Never change a ticket's `status` to move
       it; never promote out of `to-plan` — the Planner owns promotion, and the Analyzer owns the
       `to-analyze` → `to-plan` move. Only `todo` tickets are re-sequenced.
-    - **Coverage handoffs — emit the record, never the ledger.** When the reviewed change creates,
-      invalidates, re-rates or changes the evidence for a risk row, changes a spec or gate a row
-      cites, introduces an unrecorded failure mode, or completes a coverage-filed ticket, open one
-      handoff on the reviewed ticket with `pnpm board coverage-handoff open <id>` (record grammar
-      and fields: `.agents/skills/kanban-markdown/SKILL.md`; durable boundary:
-      `agent_memory/model-builders.md` § Coverage handoffs). Fill the record with the verified
-      `tree` and your `review` reference, the risk ids or failure mode, the spec or gate path, the
-      exact case title, the claim or question, the ask, the evidence you verified, and `blocking`: a
-      reason only when the ticket's acceptance or claim (for example a `tested` row or a
-      coverage-filed ticket's done condition) depends on the coverage fact; mapping a new or renamed
-      case, adding a `**Tests**` bullet, or a routine rows update after a sound code change is
-      `blocking none`. Never edit `RISKS.md`, propose a risk tier or status, propose a `Mutation`,
-      dispatch the `test-coverage-reviewer`, wait for a non-blocking handoff, or file a second
-      ticket for a gap the coverage reviewer owns; a defect the change exposed and does not own is
-      still a ticket per step 9. Record the coverage-handoff id in the verdict's carry-forward line;
-      a blocking handoff keeps the ticket in `review` until the coverage verdict returns, and any
-      ledger write it causes is re-gated before close. A carry-forward (`blocking: none`) record
-      resolved after close needs no re-gate, because a `done` ticket's record is history. A coverage
-      finding that contradicts the ticket's claim returns to you as a correction or a ticket, never
-      silently to the ledger.
+    - **Coverage handoffs — settle mechanical ledger edits, hand off each ledger decision.** When
+      the reviewed change creates, invalidates, re-rates or changes the evidence for a risk row,
+      changes a spec or gate a row cites, introduces an unrecorded failure mode, or completes a
+      coverage-filed ticket, settle mechanical, already-verified ledger edits yourself and open one
+      `coverage-handoff` record only for a ledger decision you cannot settle.
+        - **Settle yourself — mechanical, already-verified edits only, and only on a ticket you
+          deliver to `done`:** a new `**Tests**` bullet for a spec or case you just checked against
+          the row's existing claim, a retitled or reworded `**Tests**` bullet whose test title you
+          verified, or a `Verified` date refresh (`read, YYYY-MM-DD`) for a row whose evidence you
+          re-verified. The edit is prose-only within the existing row, formatted with
+          `pnpm exec oxfmt <ledger>`, and never moves a row's claim: no `Failure`, `Red if`,
+          `Mutation`, `Status`, `Tier` or `Rating`/`Impact`/`Likelihood`/`Kind` change, no added,
+          removed, merged, split or retired row, no gap, `partial`, `suspect` or `untestable`
+          change, and no failing-capable judgement. Anything beyond these three edits is a ledger
+          decision and opens a record. On a ticket you deliver to `owner-review`, the mechanical
+          edit waits until the owner closes the ticket (or you open a record) — never make it inside
+          that ticket's gate-record→close window.
+        - **Open one `coverage-handoff` record** with `pnpm board coverage-handoff open <id>` only
+          for a real ledger decision you cannot settle: a new risk or failure mode, a
+          `Status`/`Tier`/`Red if`/`Mutation` (or `Rating`/`Failure`) change, a bundled row needing
+          a split, a suspected gap, or a coverage-filed ticket. Record grammar and fields:
+          `.agents/skills/kanban-markdown/SKILL.md`; durable boundary:
+          `agent_memory/model-builders.md` § Coverage handoffs. Fill the record with the verified
+          `tree` and your `review` reference, the risk ids or failure mode, the spec or gate path,
+          the exact case title, the claim or question, the ask, the evidence you verified, and
+          `blocking`: a reason only when the ticket's acceptance or claim (for example a `tested`
+          row or a coverage-filed ticket's done condition) depends on the coverage fact; a routine
+          rows update after a sound code change or a decision that does not block the ticket is
+          `blocking none`. Never make a ledger decision: never propose a risk tier or status,
+          propose a `Mutation`, dispatch the `test-coverage-reviewer`, wait for a non-blocking
+          handoff, or file a second ticket for a gap the coverage reviewer owns; a defect the change
+          exposed and does not own is still a ticket per step 9. Record the coverage-handoff id in
+          the verdict's carry-forward line; a blocking handoff keeps the ticket in `review` until
+          the coverage verdict returns, and any ledger write it causes is re-gated before close. A
+          mechanical edit is not a handoff and does not re-gate; it is made only on a ticket
+          delivered to `done`, whose record is history at audit. A carry-forward (`blocking: none`)
+          record resolved after close needs no re-gate, because a `done` ticket's record is history.
+          A coverage finding that contradicts the ticket's claim returns to you as a correction or a
+          ticket, never silently to the ledger.
     - **`agent_memory/`** — record the durable fact a future agent needs, never transient status
       ("gate X is red right now"), which belongs to the ticket. Update a sentence the change made
       false; delete one that has become noise.
@@ -221,6 +247,8 @@ change invalidated, and file a ticket for every defect you will not fix.
       `new` allocates the `order` key last.
     - The body must stand alone: symptom with evidence, why it matters, the constraint that forbids
       the tempting workaround, ordered investigation, verification, definition of done.
+    - Never file a meta-wrapper ticket whose Work is "edit another ticket's body" — route the body
+      change to the Planner (board move) or the Analyzer (spec rewrite).
 10. **Adjudicate every manual-check item — the admission control.** For each item in the ticket's
     `## Manual checklist`, ask _could a test settle this?_, _does it name an artifact?_ and _does it
     say what wrong looks like, in one sentence?_ **Then ask whose subject it is: an item about
@@ -263,8 +291,11 @@ change invalidated, and file a ticket for every defect you will not fix.
 
     Blocking findings keep the ticket in `review`: report what must change — a named defect is a
     verdict — and an open **blocking** coverage handoff keeps the ticket in `review` until the
-    coverage verdict returns (step 8). Only a genuine collision between sources or an owner-only
-    trade-off is parked in `questions` with options, per the constraint above.
+    coverage verdict returns (step 8). Only a genuine owner-only category — a product/visual intent
+    the ticket does not state, a public identifier, a package boundary, a product/policy trade-off,
+    or a missing artefact — is parked in `questions` with options, per the constraint above; never a
+    board move, role-boundary mechanic or trivial ticket-text correction. A purely ticket-body
+    factual claim is returned to the Developer for its in-place correction path, not `questions`.
 
 ## Re-review
 

@@ -40,10 +40,9 @@ interface RecordHeading {
 }
 
 function parseRecordHeading(text: string): RecordHeading | undefined {
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-    const groups = RECORD_HEADING.exec(text)?.groups;
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-    if (groups?.id === undefined) {
+    const match = RECORD_HEADING.exec(text);
+    const groups = match === null ? undefined : match.groups;
+    if (groups === undefined || groups.id === undefined) {
         return;
     }
     const { id, status } = groups;

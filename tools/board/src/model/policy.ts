@@ -81,10 +81,12 @@ export function fencedLineMask(text: string): boolean[] {
     const mask: boolean[] = [];
     let fence: string | undefined;
     for (const line of text.split(/\r?\n/u)) {
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const marker = FENCE.exec(line)?.groups?.marker;
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const end = FENCE_END.exec(line)?.groups?.marker;
+        const openMatch = FENCE.exec(line);
+        const openGroups = openMatch === null ? undefined : openMatch.groups;
+        const marker = openGroups === undefined ? undefined : openGroups.marker;
+        const endMatch = FENCE_END.exec(line);
+        const endGroups = endMatch === null ? undefined : endMatch.groups;
+        const end = endGroups === undefined ? undefined : endGroups.marker;
         if (fence === undefined && marker === undefined) {
             mask.push(false);
         } else if (fence === undefined) {

@@ -129,8 +129,7 @@ export function createFillBridge(dependencies: FillBridgeDependencies): FillBrid
 
     function isGradient(): boolean {
         const fills = dependencies.fills();
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        return fills?.value.startsWith('grad:') ?? false;
+        return fills !== undefined && fills.value.startsWith('grad:');
     }
 
     /**

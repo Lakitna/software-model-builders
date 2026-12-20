@@ -7,6 +7,9 @@ Index and rules: `model-builders.md`. Site-wide.
   once CPU-starve each other. Ports: pyramid 8081, graph 8082, mindsets 8100, `@repo/ui` 8083,
   `@repo/svg` 8084, `@repo/e2e-support` 8085, site suite 8090.
 - **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`.
+- **No `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`:** exempting packages from pnpm's
+  release-age check is a security control bypass (owner rule). A pinned version waits to mature
+  rather than being excluded or downgraded.
 - **No versioning or publishing tooling:** every package is `private` at `0.0.0`. Changesets were
   removed on purpose (owner rule); do not reintroduce `.changeset/`, a `changeset` script,
   `version-packages` or the catalog entry.

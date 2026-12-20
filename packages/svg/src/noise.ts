@@ -12,8 +12,8 @@ export function mulberry32(seed: number): () => number {
         // (instead of wrapping to int32) produces exactly the same stream.
         state = Math.trunc(state);
         // oxfmt lowercases hex digits while `unicorn/number-literal-case` wants them upper-case; the
-        // literal keeps the FNV-1a seed's exact bits.
-        // oxlint-disable-next-line unicorn/number-literal-case -- the seed literal must stay lower-case for oxfmt.
+        // `mulberry32` increment below keeps its exact value in lower-case hex.
+        // oxlint-disable-next-line unicorn/number-literal-case -- the increment literal must stay lower-case for oxfmt.
         state = Math.trunc(state + 0x6d_2b_79_f5);
         let t = Math.imul(state ^ (state >>> 15), 1 | state);
         t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);

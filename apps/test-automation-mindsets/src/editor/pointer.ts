@@ -135,7 +135,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
 
     function hitArrowArm(target: Element, event: PointerEvent): MarkerUnder | undefined {
         const hit = hitMarkerUnder(target, event);
-        return hit?.mode === 'arrow-arm' ? hit : undefined; // oxlint-disable-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
+        return hit !== undefined && hit.mode === 'arrow-arm' ? hit : undefined;
     }
 
     function hitMarkerDrag(target: Element, event: PointerEvent): MarkerDragHit | undefined {
@@ -181,7 +181,8 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
         const last = state.lastMarkerPress;
         if (
             hit.mode === 'body' &&
-            last?.id === hit.marker.id && // oxlint-disable-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
+            last !== undefined &&
+            last.id === hit.marker.id &&
             event.timeStamp - last.time <= DOUBLE_PRESS_MS
         ) {
             // The second press of a pair opens the editor in one gesture, whether or not the
@@ -324,8 +325,7 @@ export function createPointer(dependencies: PointerDependencies): PointerHandlin
             id === undefined
                 ? undefined
                 : dependencies.model().markers.find((entry) => entry.id === id);
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        if (marker?.target === undefined) {
+        if (marker === undefined || marker.target === undefined) {
             return;
         }
         marker.target = undefined;

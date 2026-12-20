@@ -6,6 +6,13 @@ levers, and [`SKILL-MECHANICS.md`](../../.agents/skills/writing-for-agents/SKILL
 frontmatter, model versus user invocation, and router skills. Do not restate them here; point at
 them.
 
+## Agent frontmatter must parse as YAML
+
+`.opencode/agents/<name>.md` frontmatter is YAML. A single-quoted `description` scalar cannot carry
+an unescaped apostrophe: it closes the string early and opencode rejects the agent with
+`Unknown agent: <name>`. Check that every agent definition loads with `opencode debug agents`, which
+lists the agent ids it loaded.
+
 ## Write for any caller
 
 A skill describes the task and addresses "you" or "the caller". It never names an agent role

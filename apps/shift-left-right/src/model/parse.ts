@@ -224,6 +224,12 @@ export function cloneModel(source: GraphModel): GraphModel {
             if (curve.gradientColors !== undefined) {
                 cloned.gradientColors = [...curve.gradientColors];
             }
+            if (curve.patternScale !== undefined) {
+                cloned.patternScale = curve.patternScale;
+            }
+            if (curve.gradientAngle !== undefined) {
+                cloned.gradientAngle = curve.gradientAngle;
+            }
             return cloned;
         }),
     };

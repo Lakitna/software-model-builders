@@ -239,8 +239,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
 
     function bindShortcuts(shortcutOptions: ShortcutOptions = {}): void {
         globalThis.addEventListener('keydown', (event) => {
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            if (shortcutOptions.isModalOpen?.() === true) {
+            if (shortcutOptions.isModalOpen !== undefined && shortcutOptions.isModalOpen()) {
                 return;
             }
             // Typing wins over every shortcut: Ctrl+Z in a field belongs to the field, not the model.
@@ -269,8 +268,7 @@ export function createBuilderApp<TModel, TEditor extends EditableApp>(
                 history.redo();
                 return;
             }
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            if (shortcutOptions.onKey?.(event) === true) {
+            if (shortcutOptions.onKey !== undefined && shortcutOptions.onKey(event)) {
                 return;
             }
             if (event.key === 'Escape') {

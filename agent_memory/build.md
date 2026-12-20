@@ -55,8 +55,10 @@ Index and rules: `model-builders.md`. Site-wide.
   needs a transitive `.pnpm` path (TS2883); the six app/package factory `playwright.config.ts` files
   compiled by `tsconfig.node.json` (apps `shift-left-right`, `test-automation-mindsets`,
   `test-pyramid`; packages `svg`, `ui`, `e2e-support`) annotate their `config` as
-  `PlaywrightTestConfig` from `@playwright/test`, whereas the root `playwright.config.ts` needs no
-  annotation because root `tsconfig.json` includes it with `noEmit`.
+  `PlaywrightTestConfig` from `@playwright/test`, and the scaffold template
+  `tools/scaffold/template-builder/playwright.config.ts.tmpl` carries the same annotation, whereas
+  the root `playwright.config.ts` needs no annotation because root `tsconfig.json` includes it with
+  `noEmit`.
 - **Lint is one root `oxlint` pass (`pnpm lint`; `lint:fix` is `oxlint --fix`):** there are no
   per-member lint scripts or configs. Root `oxlint.config.ts` composes the portable
   `@repo/oxlint-config` factory over the root configs, `tests/`, and the app, package and tool
@@ -223,16 +225,18 @@ Index and rules: `model-builders.md`. Site-wide.
   reported. An added untracked file is judged by its mtime against the record's `startedAt`. A
   Result `path:line` is a reference, not a write: only `## Work` and `### Changed` are the claim set
   an `unclaimed-change` or docs-only mismatch is judged against. `PATH_TOKEN`'s extension
-  alternation is longest-first, so a nested `apps/x/package.json` reads as one whole path. It blocks
-  a missing or foreign record, a claimed-but-unchanged or unclaimed file, an unresolved citation, an
-  undeclared id, an unanswered checklist item, a docs-only mismatch and a task log whose
-  `verify summary` row exited non-zero (a passing task may print). A scoped `test` record is closure
-  evidence only under `tests.md`'s scoped-record rule; `scopeFindings` recomputes the selection and
-  `findFullTestBaseline` finds the baseline, blocking with a finding to re-run `pnpm gate test`. A
-  record with no `scope` reads as full, but a malformed `scope` blocks. The Developer runs it after
-  writing the Result (`developer.md` step 8), the Code Reviewer first (`code-reviewer.md` step 0),
-  and a Blocking finding is a stop; exit 1 on Blocking. It runs no gate, test or build and writes
-  nothing.
+  alternation is longest-first, so a nested `apps/x/package.json` reads as one whole path. Both
+  `PATH_TOKEN` and `BARE_FILE` include the `tmpl` extension; `BARE_FILE`'s lookbehind excludes `.`
+  and its stem allows no dot, so a dotted template name enters the claim set only through
+  `PATH_TOKEN`. It blocks a missing or foreign record, a claimed-but-unchanged or unclaimed file, an
+  unresolved citation, an undeclared id, an unanswered checklist item, a docs-only mismatch and a
+  task log whose `verify summary` row exited non-zero (a passing task may print). A scoped `test`
+  record is closure evidence only under `tests.md`'s scoped-record rule; `scopeFindings` recomputes
+  the selection and `findFullTestBaseline` finds the baseline, blocking with a finding to re-run
+  `pnpm gate test`. A record with no `scope` reads as full, but a malformed `scope` blocks. The
+  Developer runs it after writing the Result (`developer.md` step 8), the Code Reviewer first
+  (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no
+  gate, test or build and writes nothing.
 - **One gate at a time per checkout.** Every gate, `verify` and `test`, shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true`. The Playwright `webServer` in
@@ -290,16 +294,17 @@ Index and rules: `model-builders.md`. Site-wide.
   itself: `.tmpl` has no inferred parser, and forcing the Markdown parser reads a bare
   `__APP_NAME__` as emphasis; the rendered tree is what `format:check` sees. `writeAgentMemory`
   emits its `agent_memory/<name>.md` through the same CLI. A scaffold is expected to pass
-  `typecheck`, `test`, `format:check`, `verify:risks` and `build` unchanged (the generated app
-  carries no `lint` script; root `pnpm lint` covers `apps/**`), so prove it after touching it.
-  `tests/RISKS.md.tmpl` ships one risk per generated requirement (`RISK-app-<name>-01..05`) plus the
-  inherited shell risk `-06` naming `REQ-07`; a requirement added to the template needs its risk in
-  the same edit. `__DATE__` fills every `Verified` row. The one deliberate exception: the card text
-  it inserts is `TODO: one sentence describing this builder.`, and `verify-build` fails on that
-  string (and on "scaffolded builder" or "describe it here"), so `verify:dist` stays red until a
-  human writes the card. To prove the scaffold, create a throwaway app
-  (`pnpm run create builder zz-probe`), run those gates on it, then delete `apps/zz-probe`,
-  `agent_memory/zz-probe.md` and its card in `site/index.html`, and run
+  `typecheck`, `test`, `format:check`, `verify:risks`, `build` and `pnpm exec oxlint apps/<name>`
+  unchanged (the generated app carries no `lint` script; the root `pnpm exec oxlint` pass covers
+  `apps/**`), so prove it after touching it. `tests/RISKS.md.tmpl` ships one risk per generated
+  requirement (`RISK-app-<name>-01..05`) plus the inherited shell risk `-06` naming `REQ-07`; a
+  requirement added to the template needs its risk in the same edit. `__DATE__` fills every
+  `Verified` row. The one deliberate exception: the card text it inserts is
+  `TODO: one sentence describing this builder.`, and `verify-build` fails on that string (and on
+  "scaffolded builder" or "describe it here"), so `verify:dist` stays red until a human writes the
+  card. To prove the scaffold, create a throwaway app (`pnpm run create builder zz-probe`), run
+  `pnpm install` and those gates on it (including `pnpm exec oxlint apps/zz-probe`), then delete
+  `apps/zz-probe`, `agent_memory/zz-probe.md` and its card in `site/index.html`, and run
   `pnpm install --lockfile-only`. Linting the rendered output inside the scaffolder is not an
   option: the typed rules need the app linked into the workspace.
 - **`pnpm dev`** is `build` plus `tsdown -w`: it runs the same `typecheck:config` and

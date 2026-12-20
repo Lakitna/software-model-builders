@@ -1,14 +1,16 @@
 /**
- * RISK-pkg-oxlintcfg-01 / RISK-pkg-oxlintcfg-02 — the portable strict factory is the whole base
- * ruleset and the caller owns every repo-specific choice.
+ * RISK-pkg-oxlintcfg-04 to RISK-pkg-oxlintcfg-07 / RISK-pkg-oxlintcfg-08 to
+ * RISK-pkg-oxlintcfg-12 — the portable strict factory is the whole base ruleset and the caller owns
+ * every repo-specific choice.
  *
- * Two silent regressions on a correct tree:
- *  - RISK-pkg-oxlintcfg-01: a category, plugin set or limit drifts from the owner's strict base
- *    (for example `nursery` turns on, a plugin leaves the confirmed set, or the `max-params`
- *    limit changes), so the shared preset weakens or strengthens globally with no failing run.
- *  - RISK-pkg-oxlintcfg-02: the factory ignores a caller option, or embeds a repo path or
- *    model-builders rule exception in its defaults, so a consumer's documented exception is
- *    silently lost or the portable package stops being reusable outside this workspace.
+ * Silent regressions on a correct tree:
+ *  - RISK-pkg-oxlintcfg-04 to -07: a category, plugin set or limit drifts from the owner's strict
+ *    base (for example `nursery` turns on, a plugin leaves the confirmed set, or the `max-params`
+ *    limit changes), or the factory embeds a repo path or model-builders rule exception in its
+ *    defaults, so the shared preset weakens, strengthens or stops being portable with no failing
+ *    run.
+ *  - RISK-pkg-oxlintcfg-08 to -12: the factory ignores a caller option, so a consumer's documented
+ *    ignore, rule exception, override or linter option is silently lost.
  */
 import { readFileSync } from 'node:fs';
 
@@ -30,14 +32,16 @@ const EXPECTED_PLUGINS = ['eslint', 'typescript', 'unicorn', 'oxc'];
 
 const REPO_TOKENS = ['apps/', 'packages/', 'tools/', 'tests/', 'model-builders'];
 
-describe('RISK-pkg-oxlintcfg-01 the base keeps every non-nursery category at error', () => {
+describe('RISK-pkg-oxlintcfg-04 the base sets the six strict categories to error and nursery to off', () => {
     it('sets the six strict categories to error and nursery to off', () => {
         const config = strictConfig();
 
         expect(config.categories).toStrictEqual(EXPECTED_CATEGORIES);
         expect(config.categories.nursery).toBe('off');
     });
+});
 
+describe('RISK-pkg-oxlintcfg-05 the base enables the confirmed plugin set', () => {
     it('enables exactly the confirmed plugin set and never nursery', () => {
         const config = strictConfig();
 
@@ -48,7 +52,9 @@ describe('RISK-pkg-oxlintcfg-01 the base keeps every non-nursery category at err
         expect(config.plugins).not.toContain('vitest');
         expect(config.plugins).not.toContain('promise');
     });
+});
 
+describe('RISK-pkg-oxlintcfg-06 the base caps complexity and max-params', () => {
     it('caps complexity at 20 and core max-params at 5 with no default exceptions', () => {
         const config = strictConfig();
 
@@ -57,7 +63,9 @@ describe('RISK-pkg-oxlintcfg-01 the base keeps every non-nursery category at err
             'max-params': ['error', { max: 5 }],
         });
     });
+});
 
+describe('RISK-pkg-oxlintcfg-07 the base embeds no repo path or rule exception', () => {
     it('embeds no repo path or rule exception in the base config or factory source', () => {
         const config = strictConfig();
         const serialized = JSON.stringify(config);
@@ -76,13 +84,15 @@ describe('RISK-pkg-oxlintcfg-01 the base keeps every non-nursery category at err
     });
 });
 
-describe('RISK-pkg-oxlintcfg-02 the caller owns ignores, rules, overrides and options', () => {
+describe('RISK-pkg-oxlintcfg-08 the caller owns ignores', () => {
     it('applies caller ignores as ignore patterns', () => {
         const config = strictConfig({ ignores: ['apps/**', 'tmp/**'] });
 
         expect(config.ignorePatterns).toStrictEqual(['apps/**', 'tmp/**']);
     });
+});
 
+describe('RISK-pkg-oxlintcfg-09 / RISK-pkg-oxlintcfg-10 the caller owns rules over the base limits', () => {
     it('merges caller rules over the base limits without dropping them', () => {
         const config = strictConfig({ rules: { 'oxc/no-async-await': 'off' } });
 
@@ -90,7 +100,9 @@ describe('RISK-pkg-oxlintcfg-02 the caller owns ignores, rules, overrides and op
         expect(config.rules.complexity).toStrictEqual(['error', { max: 20 }]);
         expect(config.rules['max-params']).toStrictEqual(['error', { max: 5 }]);
     });
+});
 
+describe('RISK-pkg-oxlintcfg-11 the caller owns overrides', () => {
     it('appends caller overrides and copies their arrays and rule tables', () => {
         const config = strictConfig({
             overrides: [
@@ -116,7 +128,9 @@ describe('RISK-pkg-oxlintcfg-02 the caller owns ignores, rules, overrides and op
             },
         ]);
     });
+});
 
+describe('RISK-pkg-oxlintcfg-12 the caller owns linter options', () => {
     it('passes the type-aware linter option through to the config', () => {
         const config = strictConfig({ options: { typeAware: true } });
 

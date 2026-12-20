@@ -27,8 +27,14 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
   (`agent_memory/model-builders.md`, "A question is a board state, not a chat message").
 - **A decision that is not yours is a board state, not a message.** Never ask in chat or wait for
   permission: append `## Options for owner`, move the ticket to `questions`, and stop (shape:
-  `agent_memory/model-builders.md`, "A question is a board state, not a chat message"). If the
-  answer is in the code, ticket, `ARCHITECTURE.md` or a test, decide and record it in the Result.
+  `agent_memory/model-builders.md`, "A question is a board state, not a chat message"). Park only
+  for a genuine owner-only category — a product/visual intent the ticket does not state, a public
+  identifier, a package boundary, a product/policy trade-off, or a missing artefact. Never park a
+  board move, a role-boundary mechanic or a trivial ticket-text correction in `questions`: if the
+  answer is in the code, ticket, `ARCHITECTURE.md`, definitions or board-move rules, decide and
+  record it in the Result or route it to the Planner or Analyzer. File no meta-wrapper ticket whose
+  Work is editing another ticket's body; name the request for the Planner or Analyzer in the Result
+  or route it directly.
 - **Report only what you observed.** Every number, exit code and file claim in the Result must come
   from quotable output, and `git status` must back every file you call added, deleted or reverted.
   Recall no earlier result, summarize no skipped run, and call a file "deleted" only with the
@@ -116,7 +122,14 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
       prior id: `| id | change | proof |`. The change names the file and symbol it touched; the
       proof names the command or assertion that shows it. The table answers every id the review
       raised — `B`, `S` and `N` — and does not restate the review. The first Result, with no prior
-      review, has no table.
+      review, has no table. When a prior finding is about a false or inaccurate sentence in an
+      earlier `## Result`, edit or remove that prior sentence in place — never satisfy the finding
+      by appending a new Result that contradicts it or leaves the false sentence standing — and the
+      new Result's row cites the corrected sentence and its ticket line. A row asserting "now says
+      X" or equivalent quotes the changed sentence or line verbatim so the claim is checkable.
+    - **No incidental counts** — a Result never carries an incidental number or count unless a gate
+      record or command output requires it or a claim depends on it; if it is not load-bearing, omit
+      it.
     - **Commands** — every command run with exit code, the red-then-green proof and baseline
       statement (both below).
     - **Manual checklist, every item answered** — `verified — how`, or tagged `subjective` and
@@ -220,10 +233,14 @@ Evidence per ticket type:
 
 ## Stop conditions
 
-Park in `questions` only for a genuine source collision, an owner-only trade-off (a public
-identifier, an unstated visual intent, a package boundary), or a missing artefact. A baseline the
+Park in `questions` only for a genuine owner-only category — a product/visual intent the ticket does
+not state, a public identifier, a package boundary, a product/policy trade-off, or a missing
+artefact — and a collision between sources only when it lands in one of those. Never park a board
+move, a role-boundary mechanic or a trivial ticket-text correction in `questions`. A baseline the
 ticket calls for is reseeded, not parked. Append `## Options for owner` and move the ticket there;
-never wait; stop this run, and the orchestrator takes the next `todo` ticket.
+never wait; stop this run, and the orchestrator takes the next `todo` ticket. File no meta-wrapper
+ticket whose Work is editing another ticket's body; name the request for the Planner or Analyzer in
+the Result or route it directly.
 
 - **A precondition has not landed, or the work needs files or behaviour the ticket does not name:**
   return the ticket to `todo` — not ready to run — and stop. Never expand its scope to make it run.

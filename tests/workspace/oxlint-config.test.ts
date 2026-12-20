@@ -1,7 +1,7 @@
 /**
- * RISK-72 — the root oxlint config is the repo-local half of the portable factory: it must keep the
- * strict base, carry the documented rule exceptions and console overrides, and ignore the font
- * generator output (plus `tmp/` and the external `.github` runtime).
+ * RISK-73 to RISK-77 — the root oxlint config is the repo-local half of the portable factory: it
+ * must keep the strict base, carry the documented rule exceptions and console overrides, and ignore
+ * the font generator output (plus `tmp/` and the external `.github` runtime).
  */
 import { strictConfig } from '@repo/oxlint-config';
 import { describe, expect, it } from 'vitest';
@@ -68,7 +68,7 @@ const EXPECTED_OVERRIDES = [
     },
 ];
 
-describe('RISK-72 the root oxlint config carries the repo-local contract', () => {
+describe('RISK-73 / RISK-74 the root oxlint config extends the portable factory base', () => {
     it('extends the portable factory defaults with the type-aware option', () => {
         const base = strictConfig();
 
@@ -81,7 +81,9 @@ describe('RISK-72 the root oxlint config carries the repo-local contract', () =>
             reportUnusedDisableDirectives: 'error',
         });
     });
+});
 
+describe('RISK-75 the root oxlint config carries the documented rule exceptions', () => {
     it('carries every documented rule exception and no other off rule', () => {
         const offRules = Object.entries(rootConfig.rules)
             .filter(([, value]) => value === 'off')
@@ -90,11 +92,15 @@ describe('RISK-72 the root oxlint config carries the repo-local contract', () =>
 
         expect(offRules).toStrictEqual(EXPECTED_OFF_RULES);
     });
+});
 
+describe('RISK-76 the root oxlint config carries the console overrides', () => {
     it('carries the two console overrides and no e2e globals block', () => {
         expect(rootConfig.overrides).toStrictEqual(EXPECTED_OVERRIDES);
     });
+});
 
+describe('RISK-77 the root oxlint config ignores the documented paths', () => {
     it('ignores root tiers, tmp/ and the external .github runtime', () => {
         expect(rootConfig.ignorePatterns).toStrictEqual(EXPECTED_IGNORES);
     });

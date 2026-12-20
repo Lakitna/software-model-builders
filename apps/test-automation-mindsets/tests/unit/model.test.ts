@@ -100,8 +100,7 @@ describe('parseModel', () => {
     it('rejects a non-finite coordinate, a duplicate id and too many markers', () => {
         const broken = createDefaultModel();
         broken.regions = broken.regions.map((region, index) =>
-            // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
-            index === 0 ? patched(region, { anchor: { x: NaN, y: 5 } }) : region
+            index === 0 ? patched(region, { anchor: { x: Number.NaN, y: 5 } }) : region
         );
         expect(parseModel(broken)).toBeUndefined();
 

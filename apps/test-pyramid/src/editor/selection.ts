@@ -72,8 +72,7 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
         dependencies.canvas.append(context.svg);
         render();
         const { layerDrag } = context;
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
-        if (layerDrag?.started !== true) {
+        if (layerDrag === undefined || !layerDrag.started) {
             return;
         }
         for (const shape of context.svg.querySelectorAll(
@@ -166,8 +165,7 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
                     handle.append(handleTitle);
                     group.append(handle);
                 }
-                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
-                if (context.widthDrag?.edge !== edge) {
+                if (context.widthDrag === undefined || context.widthDrag.edge !== edge) {
                     continue;
                 }
                 const badge = document.createElementNS(SVG_NS, 'text');
@@ -321,8 +319,7 @@ export function createSelection(dependencies: SelectionDependencies): Selection 
             return;
         }
         const existing = context.svg.querySelector<SVGLineElement>('.drop-indicator');
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
-        if (context.layerDrag?.started !== true) {
+        if (context.layerDrag === undefined || !context.layerDrag.started) {
             if (existing !== null) {
                 existing.remove();
             }

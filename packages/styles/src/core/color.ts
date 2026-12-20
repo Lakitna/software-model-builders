@@ -59,8 +59,7 @@ function toNumber(input: string | undefined): number | undefined {
 }
 
 function isPercent(input: string | undefined): boolean {
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-    return input?.endsWith('%') ?? false;
+    return input !== undefined && input.endsWith('%');
 }
 
 /**
@@ -88,8 +87,8 @@ function readHexDigits(input: string): string | undefined {
     }
     if (body.length === 3) {
         // Expand each nibble to a byte by arithmetic — `#f80` is `#ff8800`. The mask is decimal
-        // because oxfmt lowercases hex literals while ESLint demands uppercase, and this module
-        // must satisfy both gates.
+        // because oxfmt lowercases hex literals while `unicorn/number-literal-case` wants them
+        // upper-case, and this module must satisfy both gates.
         const value = Number.parseInt(body, 16);
         const nibbleMask = 15;
         return `${pair((value >> 8) & nibbleMask)}${pair((value >> 4) & nibbleMask)}${pair(

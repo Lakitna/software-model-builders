@@ -165,9 +165,11 @@ describe('RISK-pkg-ui-01 createExportSettingsStore merges the persisted record',
         });
 
         const stored: unknown = JSON.parse(entries.get('png-export') ?? '{}');
-        // The top-level fields pin the `{ ...existing, ...settings }` direction: a reversed spread
-        // would keep the stored values, so `filename`/`isTransparent`/`theme`/`shouldIncludeTitle`
-        // must show the present dialog's write.
+        // The top-level fields pin the `Object.assign(structuredClone(existing ?? {}), settings)`
+        // direction: the present dialog's fields overwrite the stored record while fields it omits
+        // survive, so `filename`/`isTransparent`/`theme`/`shouldIncludeTitle` must show its write.
+        // `optionValues` unions the stored bools with `settings.optionValues`, so the stored
+        // `description` survives and the present `title` wins.
         expect(stored).toMatchObject({
             filename: 'graph.png',
             isTransparent: true,

@@ -281,8 +281,7 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
     */
     function applyPatternScale(scale: number): void {
         const fills = host.fills();
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        if (fills?.pattern === undefined) {
+        if (fills === undefined || fills.pattern === undefined) {
             return;
         }
         // The app stores the value and hands the chips back. It may also re-sync the fill data on
@@ -340,12 +339,9 @@ export function createFillPanel(host: FillPanelDependencies): FillPanel {
             defaultButton.hidden = true;
             // The Scale row exists only where an app can store a density; a colour-only picker has
             // no business showing a disabled control. Same rule for the gradient's stop actions.
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            patternScaleRow.element.hidden = fills?.pattern === undefined;
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            stops.actions.hidden = fills?.gradient === undefined;
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            gradientAngleRow.element.hidden = fills?.gradient === undefined;
+            patternScaleRow.element.hidden = fills === undefined || fills.pattern === undefined;
+            stops.actions.hidden = fills === undefined || fills.gradient === undefined;
+            gradientAngleRow.element.hidden = fills === undefined || fills.gradient === undefined;
             if (fills === undefined) {
                 host.state.stopColours = [];
                 host.state.activeStop = 0;

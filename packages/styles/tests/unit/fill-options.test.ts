@@ -135,8 +135,7 @@ describe('fillChipsFor hatch masks', () => {
 
     function maskSvg(name: string): string {
         const chip = chips.patterns.find((entry) => entry.value === `pat:${name}`);
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const mask = chip?.mask ?? '';
+        const mask = chip === undefined || chip.mask === undefined ? '' : chip.mask;
         return decodeURIComponent(mask.slice(mask.indexOf(',') + 1, -2));
     }
 

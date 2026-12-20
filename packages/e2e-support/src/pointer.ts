@@ -103,8 +103,7 @@ async function stableBox(
         if (next === undefined) {
             return;
         }
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        if (box?.x === next.x && box.y === next.y) {
+        if (box !== undefined && box.x === next.x && box.y === next.y) {
             return next;
         }
         box = next;

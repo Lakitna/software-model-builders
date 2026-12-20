@@ -929,7 +929,7 @@ Medium+ totals: 39 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): the status guard is one check before the drift block; a regression removes it.                                                                                                                                                                                                                                                                                                                                                                  |
 | Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Requirements | `REQ-tool-board-06`                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Red if       | a `done` ticket cites its own existing record whose `treePaths` or `untracked` map drifted after close and `pnpm board audit` exits non-zero, while the same drift on an `owner-review` ticket still fails.                                                                                                                                                                                                                                                   |
+| Red if       | a `done` ticket cites its own existing record whose `treePaths` or `untracked` map drifted after close and `pnpm board audit` exits non-zero.                                                                                                                                                                                                                                                                                                                 |
 | Mutation     | Drop the `if (ticket.status !== 'owner-review') return []` guard before the drift block in `citationRefusals` (`tools/board/src/commands/audit.ts`).                                                                                                                                                                                                                                                                                                          |
 | Verified     | probed 2026-12-20 (`pnpm --filter @repo/tool-board exec vitest run tests/unit/kanban-audit.test.ts`, red before the guard at `expect(exit).toBe(0)` at `kanban-audit.test.ts:481`, expected 0 received 1; green after, 45 passed)                                                                                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -938,20 +938,6 @@ Medium+ totals: 39 tested · 1 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit gate records > passes a
   done ticket whose cited record drifted after close"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit gate records > passes
-  when the cited record treePaths map matches the checkout"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit gate records > fails when
-  a tracked path drifted after the gate, naming the path and re-run"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit gate records > fails when
-  a path named in treePaths is missing from the checkout"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit gate records > passes a
-  matching map while an untracked file sits beside it"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit gate records > fails when
-  the untracked map drifted after the gate, naming the path"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit gate records > passes a
-  record without untracked, because an older record is history"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit gate records > passes a
-  record without treePaths, because an older record is history"
 
 ### RISK-tool-board-48 — The audit skips an `owner-review` ticket carrying only a `## Wontfix` heading
 

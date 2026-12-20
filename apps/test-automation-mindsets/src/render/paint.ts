@@ -225,8 +225,7 @@ export function markerColors(
     const textGround = isGradient ? palette.markerGround : ground;
     // An author's colour may be low contrast on purpose; a default plate never may. Defaults keep
     // the design's own pairing first and the black/white floor second, customs take the closer pair.
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
-    const isCustomFill = marker.fill?.colorCustom === true;
+    const isCustomFill = marker.fill !== undefined && marker.fill.colorCustom === true;
     const ink = pickInk(
         isCustomFill
             ? ['#000000', '#ffffff']

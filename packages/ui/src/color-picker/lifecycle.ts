@@ -138,8 +138,7 @@ export function createPopoverLifecycle(
         document.removeEventListener('pointerdown', onDocumentPointerDown, true);
         document.removeEventListener('keydown', onDocumentKeyDown);
         window.removeEventListener('resize', onWindowResize);
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        if (closeOptions?.restoreFocus === false) {
+        if (closeOptions !== undefined && closeOptions.restoreFocus === false) {
             return;
         }
         // A pyramid repaint may have replaced the trigger; only restore focus to a live node. Never

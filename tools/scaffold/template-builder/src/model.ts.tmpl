@@ -19,7 +19,7 @@ export function createDefaultModel(): BuilderModel {
 }
 
 export function cloneModel(model: BuilderModel): BuilderModel {
-    return { ...model, items: [...model.items] };
+    return { version: model.version, title: model.title, items: [...model.items] };
 }
 
 /**
@@ -45,7 +45,8 @@ Encode the model for the URL's `#p=`. The DEFLATE + base64url envelope is shared
 only the model's shape is this builder's.
 */
 export async function encodeModel(model: BuilderModel): Promise<string> {
-    return encodeHashPayload(model);
+    const encoded = await encodeHashPayload(model);
+    return encoded;
 }
 
 /**

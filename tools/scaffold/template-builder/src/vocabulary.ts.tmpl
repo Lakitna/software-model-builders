@@ -111,11 +111,17 @@ export const vocabulary = defineStyleVocabulary<
     roles: CLASSIC_ROLES,
     stroke: CLASSIC_STROKE,
     fallback: SYSTEM_STACK,
-    chrome: (seed) =>
-        withFontUi(CHROME_BASE[seed.chrome?.base ?? seed.id], seed.chromeFontUi ?? SYSTEM_STACK, {
-            light: seed.chrome?.light,
-            dark: seed.chrome?.dark,
-        }),
+    chrome: (seed) => {
+        const { chrome } = seed;
+        let chromeBase = seed.id;
+        if (chrome !== undefined) {
+            const { base } = chrome;
+            if (base !== undefined) {
+                chromeBase = base;
+            }
+        }
+        return withFontUi(CHROME_BASE[chromeBase], seed.chromeFontUi ?? SYSTEM_STACK, chrome);
+    },
     paletteOf: (style, isDark) => {
         const palette = isDark ? style.canvas.dark : style.canvas.light;
         return [palette.background, palette.title, palette.ink, palette.chip];

@@ -4,7 +4,7 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 47 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status   |
 | ----------------- | ------ | ------- | -------- |
@@ -56,6 +56,7 @@ Medium+ totals: 47 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-slr-52` | medium | render  | tested   |
 | `RISK-app-slr-53` | medium | render  | tested   |
 | `RISK-app-slr-54` | medium | storage | tested   |
+| `RISK-app-slr-55` | medium | model   | tested   |
 
 ### RISK-app-slr-01 — A valid `#p=` link loses part of the model
 
@@ -1092,3 +1093,23 @@ Medium+ totals: 47 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` —
   `reloads the model when the hash changes without a page reload`
+
+### RISK-app-slr-55 — Cloning a model drops a curve's hatch scale or gradient direction
+
+| Field        | Value                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                           |
+| Failure      | Cloning a model drops a curve's optional hatch scale or gradient direction, so a curve that carried either field loses it on the copy and paints with the style's default density or direction. |
+| Impact       | 3 (Moderate): the cloned graph paints a visibly different fill; re-picking the hatch scale or gradient direction recovers it.                                                                   |
+| Likelihood   | 2 (Unlikely): a valid link can carry either field, but no default path passes such a model to the clone; a helper edit or a preset that carries either field reaches it.                        |
+| Tier         | medium                                                                                                                                                                                          |
+| Requirements | `REQ-app-slr-01`                                                                                                                                                                                |
+| Red if       | A cloned curve is missing a hatch scale or gradient direction its source curve carried.                                                                                                         |
+| Mutation     | Drop the `patternScale` copy block (`if (curve.patternScale !== undefined)`) from `cloneModel` in `src/model/parse.ts`, so the clone never assigns `cloned.patternScale`.                       |
+| Verified     | probe (pnpm exec vitest run --root tmp/probe-clone-fields, red), 2026-12-20                                                                                                                     |
+| Status       | tested                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
+  `carries patternScale and gradientAngle without clamping them`

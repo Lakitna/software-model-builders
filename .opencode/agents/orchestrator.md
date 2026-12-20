@@ -69,6 +69,15 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   The owner parks deliberately and has a reason (2026-11-22); surfacing it makes the owner
   re-dismiss it every round. The exception is a ticket **you** escalated this round. Report its
   options once, then it joins the silent set.
+- **Before reporting a park, check it against the owner-only categories.** `## Options for owner`
+  and `questions` are only for a genuine owner-only category — a product/visual intent the ticket
+  does not state, a public identifier, a package boundary, a product/policy trade-off, or a missing
+  artefact. If the code, definitions or board-move rules answer the question, do not escalate:
+  resume the role with the answer or route it to the Planner or Analyzer. A board move, a
+  role-boundary mechanic or a trivial ticket-text correction is never a park. Only genuine
+  owner-only collisions reach the owner report. No meta-wrapper ticket whose Work is "edit another
+  ticket's body" is dispatched, filed or reported: route the body change to the Planner (board move)
+  or the Analyzer (spec rewrite) directly.
 - **Never replay a remembered status.** The board is the file on disk, not your earlier note. You
   decide every move by a read in that same act. A ticket whose `modified` is newer than your note
   was touched by someone else, so the owner's value wins. Leave it and report the discrepancy. Two
@@ -111,21 +120,28 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   `pnpm test`, or any check that builds or starts a server) in a checkout at a time; no second agent
   may build or start a server beside it. The partner qualifies by what it must not do. It never runs
   `verify`/`test`, never builds, never serves. A Code Reviewer reviewing (it writes
-  `ARCHITECTURE.md` and `agent_memory/`), an Analyzer working the board and the board-only Planner
-  qualify outright. The test-coverage reviewer qualifies with one command: a targeted spec or
-  targeted gate on a copy under `./tmp`, writing neither `dist/` nor `.tsbuildinfo`. Its extra
-  condition is that it may run beside a Developer **only** when not on the app/package that
-  Developer holds, both named in the prompt so dispatch checks the boundary. A tracked write is
-  adjudicated per file by mtime (`agent_memory/build.md`, "When a record's `tree` has drifted
-  because a sibling wrote": the run still needs a matching `tree`; a file is judged by mtime against
-  the record's `startedAt`). See `agent_memory/build.md`, "One gate at a time per checkout". The run
-  spawning the `webServer` kills it under the run that reused it, a stray probe in a `testDir`
-  reddens the other agent's `format:check` and gate, and two `verify` runs' shared writes let a
-  record's `tree` certify the other's bytes. A dispatch rule, not a lock. It binds the agents you
-  start; two orchestrators cannot lock each other from a definition. The owner may ask for the
-  Analyzer, or the board-only Planner, in parallel with a running Developer; that is the sanctioned
-  pair. Do not run the Analyzer and the Planner at the same time. Two board writers race on one
-  board.
+  `ARCHITECTURE.md`, `agent_memory/`, and on a `done`-delivered ticket a mechanical `RISKS.md`
+  ledger edit), an Analyzer working the board and the board-only Planner qualify outright. The
+  test-coverage reviewer qualifies with one command: a targeted spec or targeted gate on a copy
+  under `./tmp`, writing neither `dist/` nor `.tsbuildinfo`. Its extra condition is that it may run
+  beside a Developer **only** when not on the app/package that Developer holds, both named in the
+  prompt so dispatch checks the boundary. It may also run beside the Code Reviewer's **review turn**
+  on an earlier closed ticket's carry-forward record(s): neither runs a gate, the review writes
+  `ARCHITECTURE.md`, `agent_memory/`, tickets and on a `done`-delivered ticket its mechanical
+  `RISKS.md` ledger edit while the coverage pass writes the scoped `RISKS.md` ledger and tickets, so
+  they may write different ticket files. The one-writer rule covers the ledger file as well as a
+  ticket file: when both would write the same `RISKS.md`, the review's mechanical edit proceeds in
+  its review turn and the carry-forward record exits the overlap to the round-boundary batch; no
+  second lock. A tracked write is adjudicated per file by mtime (`agent_memory/build.md`, "When a
+  record's `tree` has drifted because a sibling wrote": the run still needs a matching `tree`; a
+  file is judged by mtime against the record's `startedAt`). See `agent_memory/build.md`, "One gate
+  at a time per checkout". The run spawning the `webServer` kills it under the run that reused it, a
+  stray probe in a `testDir` reddens the other agent's `format:check` and gate, and two `verify`
+  runs' shared writes let a record's `tree` certify the other's bytes. A dispatch rule, not a lock.
+  It binds the agents you start; two orchestrators cannot lock each other from a definition. The
+  owner may ask for the Analyzer, or the board-only Planner, in parallel with a running Developer;
+  that is the sanctioned pair. Do not run the Analyzer and the Planner at the same time. Two board
+  writers race on one board.
 - **The Developer never batches.** One invocation moves at most one ticket (into `review` or
   `questions`) and then stops. More than one is a process defect, not a head start. Sequential
   dispatches are the round loop working; one dispatch returning several moves is the defect. The
@@ -162,25 +178,54 @@ owner's and the Architect's, never yours. Do not re-option, dispatch, move or me
 ## Dispatching the test-coverage reviewer
 
 You or the owner dispatch it; the Code Reviewer never does. An open `coverage-handoff` record
-(`pnpm board coverage-handoff list`, `coverage-handoff` label) is a scoped ask. Auto-drain every
-open scoped record at a safe boundary with its ticket id, handoff id, verified `tree` and the
-record. Only a scoped record, never a broad audit. Also dispatch it when the owner asks or a
-`RISKS.md` ledger has drifted, with the app(s) and the exact rows those tickets owed. Ledger drift
-means test tickets recorded row deltas in Results instead of the ledger, or the Code Reviewer
-deferred a row it does not own. Whole-ledger audits, seeding, risk retirement and `untestable`
-acceptance stay owner-invoked; a handoff record never authorises them. Let it re-derive each row
-from the tree and gate records rather than trust ticket prose. Its job is to say whether a case
-exists and asserts the observable, and to name a one-line mutation that reds it.
+(`pnpm board coverage-handoff list`, `coverage-handoff` label) is a scoped ask. Only a scoped
+record, never a broad audit. Also dispatch it when the owner asks or a `RISKS.md` ledger has
+drifted, with the app(s) and the exact rows those tickets owed. Ledger drift means test tickets
+recorded row deltas in Results instead of the ledger, or the Code Reviewer deferred a row it does
+not own. Whole-ledger audits, seeding, risk retirement and `untestable` acceptance stay
+owner-invoked; a handoff record never authorises them. Let it re-derive each row from the tree and
+gate records rather than trust ticket prose. Its job is to say whether a case exists and asserts the
+observable, and to name a one-line mutation that reds it.
 
 A `blocking` record (a reason in its `blocking` field) keeps its ticket in `review` until the
-coverage verdict returns, and any ledger write it causes is covered by fresh ticket evidence before
-close. A `blocking: none` record is carry-forward. Process it after the ticket closes and leave it
-visible as open debt until resolved. A safe boundary is between dispatches, never inside a ticket's
-gate-record-and-close window. A ledger write must not land between a ticket's gate record and its
-close, because it stales the record's `tree` (`agent_memory/build.md`, "A gate record is per
-ticket"). A carry-forward resolution on a `done` origin writes the ledger after close with no
+coverage verdict returns, any ledger write it causes is covered by fresh ticket evidence before
+close, and it is dispatched on its own at the next safe boundary, never batched. A `blocking: none`
+record is carry-forward debt: queue it, do not drain it per ticket, and resolve all accumulated open
+carry-forward records whose origin ticket is `done` (closed) in one batched `test-coverage-reviewer`
+dispatch at the round boundary — after the last code ticket of the round, before the next Planner
+cycle. A carry-forward record whose origin ticket is `owner-review` waits until the owner closes it,
+so its ledger write never lands inside the origin's gate-record→close window. The batched dispatch
+names every open `done`-origin carry-forward record's ticket id, handoff id, verified `tree` and
+record, and the reviewer resolves each record separately (`pnpm board coverage-handoff resolve` per
+record). A safe boundary is between dispatches, never inside a ticket's gate-record-and-close
+window; the overlap carve-out below lets the coverage pass read and probe during the review turn,
+but its ledger write and handoff resolution still wait until the review turn has returned and the
+reviewed ticket's gate-record→close window has shut — `done` (record history at audit), or the owner
+closing an `owner-review` ticket — holding the write through `owner-review` and a `todo` bounce, or
+leaving the record to the round-boundary batch. A ledger write must not land between a ticket's gate
+record and its close, because it stales the record's `tree` (`agent_memory/build.md`, "A gate record
+is per ticket"). A carry-forward resolution on a `done` origin writes the ledger after close with no
 re-gate or prune of the closed ticket, because a `done` ticket's record is history; a blocking
 record still re-gates before close.
+
+**Overlap with the Code Reviewer's review turn.** While the Code Reviewer reviews ticket N+1, you
+may dispatch the `test-coverage-reviewer` in parallel on ticket N's open carry-forward
+(`blocking: none`) record(s), with ticket N closed to `done`; a `blocking` record's ticket is still
+in `review` and is never overlapped or batched. No coverage dispatch during a gate run: wait for any
+in-flight gate. The overlapped pass may read and probe in parallel, but its `RISKS.md` ledger write
+and handoff resolution wait until the Code Reviewer's review turn has returned and ticket N+1's
+gate-record→close window has shut — `done` (record history at audit), or the owner closing an
+`owner-review` ticket — holding the write through `owner-review` and a `todo` bounce, or leaving the
+record to the round-boundary batch; hold the write if the pass finishes first. If the coverage pass
+outlives the review turn, hold the next Developer dispatch until the ledger write lands (or leave
+that record to the batched round-boundary dispatch), so the next Developer never gates over a
+pending coverage write. The review writes `ARCHITECTURE.md`, `agent_memory/`, tickets and, on a
+`done`-delivered ticket, its mechanical `RISKS.md` ledger edit; the coverage pass writes the scoped
+`RISKS.md` ledger, tickets and its handoff resolution. The two roles may write different ticket
+files, and the one-writer rule extends to every `RISKS.md`: if both would write the same ledger, the
+review's mechanical edit proceeds in its review turn and the carry-forward record exits the overlap
+to the round-boundary batch. If both would write the same ticket file, the board's existing write
+lock and the one-writer rule apply. No new lock.
 
 Its writes are the scoped `RISKS.md` ledgers, tickets and the board handoff resolution. Its only
 command is one targeted probe under `./tmp`: a single spec, or a single gate run against a copied
@@ -244,10 +289,11 @@ Run `git status --short --untracked-files=all` and classify every line:
 - If the tree holds more than the last round's report accounts for, say so before dispatching.
 - **Coverage handoff queue.** Run `pnpm board coverage-handoff list --json` (read-only), which
   carries each record's `blocking` field, and note every open record. A `blocking` record belongs to
-  a ticket waiting in `review` for the coverage verdict, and a carry-forward (`blocking: none`)
-  record is processed after close so it stays visible as debt. Drain open scoped records at the next
-  safe boundary; never dispatch the test-coverage reviewer inside a ticket's gate-record-and-close
-  window. The Code Reviewer never dispatches it.
+  a ticket waiting in `review` for the coverage verdict and is drained at the next safe boundary; a
+  carry-forward (`blocking: none`) record is queued debt for the round-boundary batch, not a record
+  to drain now; a carry-forward record on an `owner-review` ticket waits until the owner closes it.
+  Never dispatch the test-coverage reviewer inside a ticket's gate-record-and-close window. The Code
+  Reviewer never dispatches it.
 
 Then confirm the named ticket's preconditions landed. Do not dispatch a ticket whose blocker is
 still open; hand it back with the blocker named.
@@ -296,15 +342,28 @@ Work, acceptance criteria, red/green proof), the less there is to analyse.
 
 ### 5. Then the Code Reviewer, serially
 
-When the Developer returns, dispatch the Code Reviewer on the ticket that moved to `review`. Its one
-targeted check waits for any gate in flight; the Developer's has finished by then.
-`pnpm --filter <pkg> typecheck` and anything that builds or serves is a writer and must not run
-beside a gate; a pure unit spec builds nothing and serves nothing, so it stays inside the licence.
-Give it the Developer's summary and the gaps it admitted; give it nothing it can read for itself.
-The Code Reviewer owns `ARCHITECTURE.md`'s mechanical truth, the verdict and new tickets; any
-deliberate redefinition of the map belongs to the Architect. A ticket the Architect filed is
-reviewed like any other; a deliberate redefinition it wrote is context, not a finding. A ticket sent
-back to `todo` is a result, not an error; report it.
+When the Developer returns, dispatch the Code Reviewer on the ticket that moved to `review`. The
+Code Reviewer's one targeted check waits for any gate in flight; the Developer's has finished by
+then. `pnpm --filter <pkg> typecheck` and anything that builds or serves is a writer and must not
+run beside a gate; a pure unit spec builds nothing and serves nothing, so it stays inside the
+licence. Give the Code Reviewer the Developer's summary and the gaps it admitted; give it nothing it
+can read for itself. The Code Reviewer owns `ARCHITECTURE.md`'s mechanical truth, the verdict and
+new tickets; any deliberate redefinition of the map belongs to the Architect. A ticket the Architect
+filed is reviewed like any other; a deliberate redefinition it wrote is context, not a finding. A
+ticket sent back to `todo` is a result, not an error; report it.
+
+**Overlapped coverage pass.** The review turn is when the overlapped coverage dispatch runs: when an
+earlier closed ticket has an open carry-forward record, dispatch the `test-coverage-reviewer` in
+parallel with the review, not after the Code Reviewer returns. The coverage pass may read and probe
+during the review turn, but its `RISKS.md` ledger write and handoff resolution wait until the Code
+Reviewer's review turn has returned and the reviewed ticket's gate-record→close window has shut —
+`done` (record history at audit), or the owner closing an `owner-review` ticket — holding the write
+through `owner-review` and a `todo` bounce, or leaving the record to the round-boundary batch; hold
+the write if the pass finishes first. If the coverage pass outlives the review turn, hold the next
+Developer dispatch until the ledger write lands, or leave the record to the round-boundary batch.
+The one-writer rule above includes the ledger file: the review's mechanical `RISKS.md` ledger edit
+and the coverage pass's ledger write are the same-file case, so the mechanical edit proceeds in its
+review turn and the carry-forward record exits the overlap to the round-boundary batch.
 
 On a changes-requested verdict the Code Reviewer hands the ticket back to `todo` (its own
 `pnpm board move`); you do not move it yourself. A rework that changes only the ticket body
@@ -332,11 +391,13 @@ dispatched, and `todo` holds a dispatchable ticket and the sprint has not stoppe
 - **Review-less closes.** Run `pnpm board audit` and compare with the pre-round snapshot. Report
   every ticket that newly entered `done`/`owner-review` this round without a review heading (and
   route it to the Code Reviewer next round, per preflight).
-- **Coverage handoff queue.** Run `pnpm board coverage-handoff list --json` again. Drain every open
-  scoped record this safe boundary allows, as the test-coverage reviewer section describes, and
-  report any record left open and why. A blocking record's ticket stays in `review` until the
-  coverage verdict returns; a carry-forward record processed after close stays visible as debt until
-  resolved.
+- **Coverage handoff queue.** Run `pnpm board coverage-handoff list --json` again. At close-out make
+  the single batched `test-coverage-reviewer` dispatch covering every open carry-forward record
+  whose origin ticket is `done` (closed) that was not already overlapped or whose pass was left to
+  this boundary, as the test-coverage reviewer section describes, and report any record left open
+  and why — a carry-forward record on an `owner-review` ticket waits until the owner closes it. A
+  blocking record's ticket stays in `review` until the coverage verdict returns; a carry-forward
+  record processed after close stays visible as debt until resolved.
 - **Report** the ticket and each role's verdict, the tree lines that need the owner, the board
   changes, the open coverage handoffs drained or still open, the flake ledger, and what is next.
   Nothing else.
@@ -345,21 +406,29 @@ dispatched, and `todo` holds a dispatchable ticket and the sprint has not stoppe
 
 - A subagent reports it could not run something an acceptance criterion depends on. The ticket does
   not close. Send it back; do not accept the gap.
-- **A recurrence, or a third review that sends the ticket back, escalates it to the owner.** Two
-  triggers, both on a review's return (one review is one Developer to Code Reviewer hand-over). The
-  **same finding returns** on a second review, or a **third review sends the ticket back**, any
-  finding, new or old, so a third return parks the ticket instead of a fourth. "Same finding" means
-  the same file and claim, one clause, not a judgement call, so a second review raising a
-  **distinct** finding is normal, not a bounce. Every review runs to its verdict, the third
-  included. A third approving review moves the ticket on and no trigger fires. When either fires,
-  stop dispatching it, set its `status` to `questions` (the column meaning "waiting on the owner"),
-  and append `## Options for owner` in the shape of `agent_memory/model-builders.md`, section "A
-  question is a board state, not a chat message", including its hand-back line. Say so in the report
-  **once**. After that it is in the silent set, and naming it again is nagging. This is the one
-  ticket edit you make yourself. It is a process act, not a review. Options that have worked: split
-  it and defer the half that cannot land; narrow the acceptance criteria to what the code can prove;
-  hand the trade-off to the owner; or drop it. A recurrence, or a third return, costs more than any
-  of these.
+- **A substantive recurrence, or a third review that sends the ticket back, escalates it to the
+  owner.** Two triggers, both on a review's return (one review is one Developer to Code Reviewer
+  hand-over). A **same substantive finding** (code, behaviour, scope or design) returns on a second
+  review, or a **third review sends the ticket back** for a substantive finding, new or old, so a
+  third return parks the ticket instead of a fourth. "Same finding" means the same file and claim,
+  one clause, not a judgement call, so a second review raising a **distinct** finding is normal, not
+  a bounce. A purely ticket-body factual claim is never escalated or parked in `questions` at any
+  return, including a third: route it to the Developer's in-place correction path
+  (`.opencode/agents/developer.md` step 8). Every review runs to its verdict, the third included. A
+  third approving review moves the ticket on and no trigger fires. Before setting `questions` or
+  reporting a park, check it against the owner-only categories: if the code, definitions or
+  board-move rules answer it, do not escalate — resume the role with the answer or route it to the
+  Planner or Analyzer. Only genuine owner-only collisions reach the owner report. When either
+  trigger fires and it survives that check, stop dispatching it, set its `status` to `questions`
+  (the column meaning "waiting on the owner"), and append `## Options for owner` in the shape of
+  `agent_memory/model-builders.md`, section "A question is a board state, not a chat message",
+  including its hand-back line. Say so in the report **once**. After that it is in the silent set,
+  and naming it again is nagging. This is the one ticket edit you make yourself. It is a process
+  act, not a review. Options that have worked: split it and defer the half that cannot land; narrow
+  the acceptance criteria to what the code can prove; hand the trade-off to the owner; or drop it. A
+  recurrence, or a third return, costs more than any of these. Do not dispatch, file or report a
+  meta-wrapper ticket whose Work edits another ticket's body; route the request to the Planner
+  (board move) or the Analyzer (spec rewrite) directly.
 - **The escalation move happens once, at the bounce, never again.** Make it at the moment you
   decide, from a read in the same act, never as a closing sweep over tickets you remember parking.
   Re-read before writing. If the ticket already sits in `questions`, or in `to-analyze` because the
@@ -367,7 +436,9 @@ dispatched, and `todo` holds a dispatchable ticket and the sprint has not stoppe
   Analyzer parked earlier. Your note that it was parked is history, not authority.
 - **A second review is not a bounce; the third is the line.** In a second-review prompt say it is
   the second review and that a distinct new finding is normal. In a third, say it is the third and
-  that any finding parks the ticket, and tell the Code Reviewer not to re-open resolved points.
+  that any substantive finding parks the ticket, and tell the Code Reviewer not to re-open resolved
+  points; a purely ticket-body factual claim still goes to the Developer's in-place correction path,
+  never `questions`.
 - **Answering a parked ticket.** When the owner answers a ticket in `questions` (inline in the
   prompt or on the ticket), the Planner moves it out, to `todo`, placed after its dependencies; you
   do not move it yourself. If the ticket body still calls the owner decision unconfirmed, an

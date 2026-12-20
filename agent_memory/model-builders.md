@@ -111,28 +111,70 @@ counts its age or names it as a risk. A ticket parked this round is reported onc
 after that it is silent (owner rule).
 
 **If the decision is answerable from the code, the ticket, `ARCHITECTURE.md` or a test, it is not a
-question:** decide it and record the choice in the Result. Parking is for a genuine collision
-between sources, an owner-only trade-off (a public identifier, a visual intent the ticket does not
-state, a package boundary), or a missing artefact.
+question:** decide it and record the choice in the Result. `## Options for owner` is only for a
+genuine owner-only category — a product/visual intent the ticket does not state, a public
+identifier, a package boundary, a product/policy trade-off, or a missing artefact. A board move, a
+role-boundary mechanic or a trivial ticket-text correction is not one: it is answerable from the
+code, definitions or board-move rules, so decide and resume or route it to the Planner or Analyzer.
+A genuine collision between sources is parkable only when it lands in an owner-only category.
+
+**A same finding escalates only when it is substantive; a meta-wrapper ticket is never filed.** A
+same finding on a second review escalates to the owner only for a substantive finding (code,
+behaviour, scope or design). A purely ticket-body factual claim goes through the Developer's
+in-place correction path (`.opencode/agents/developer.md` step 8), not `questions`, at any return.
+No ticket whose Work is "edit another ticket's body" is filed — a meta-wrapper request routes the
+body change directly to the Planner (board move) or the Analyzer (spec rewrite).
 
 ## Coverage handoffs
 
 **A coverage handoff is a board record on its origin ticket, never a chat message, a second ledger
-or a sidecar inbox.** The Code Reviewer emits it with `pnpm board coverage-handoff open` under the
-ticket's `## Coverage handoff` section (`### Coverage handoff CH<n> — open`, `coverage-handoff`
-label) when its change touches a risk row, a cited spec or gate, an unrecorded failure mode or a
-coverage-filed ticket; it records the verified tree and review, and stays bounded: it never edits
-`RISKS.md`, proposes a tier or status, proposes a `Mutation`, dispatches the
-`test-coverage-reviewer` or waits for a non-blocking handoff. The `test-coverage-reviewer` resolves
-the same record as the sole ledger owner and returns the outcome, rows, tickets and evidence there,
-and never moves a card, writes a `## Dev lead review`, alters the reviewer's evidence or decides the
-verdict; the ledger rules stay in `agent_memory/tests.md`. Dispatch belongs to the orchestrator or
-the owner: the orchestrator auto-drains scoped `coverage-handoff` records at a safe boundary,
-whole-ledger audits, seeding, risk retirement and `untestable` acceptance stay owner-invoked, a
-blocking record keeps its ticket in `review` until the coverage verdict returns, and a carry-forward
-record is processed after close as visible debt. A carry-forward (`blocking: none`) record resolved
-after close may write `RISKS.md` with no re-gate or prune of the closed ticket, because a `done`
-ticket's record is history; a blocking record still re-gates before close. The role steps live in
+or a sidecar inbox.** The Code Reviewer has two paths. On a ticket it delivers to `done` it settles
+mechanical, already-verified ledger edits itself — a new `**Tests**` bullet for a spec or case it
+checked against the row's existing claim, a retitled or reworded `**Tests**` bullet whose test title
+it verified, or a `Verified` date refresh (`read, YYYY-MM-DD`) for a row whose evidence it
+re-verified — prose-only within the existing row, formatted with `pnpm exec oxfmt <ledger>`, never
+changing a row's claim. On a ticket delivered to `owner-review`, that edit waits until the owner
+closes the ticket (or the reviewer opens a record), so no tracked `RISKS.md` write lands inside the
+ticket's gate-record→close window. It emits a coverage handoff with
+`pnpm board coverage-handoff open` under the ticket's `## Coverage handoff` section
+(`### Coverage handoff CH<n> — open`, `coverage-handoff` label) only for a ledger decision it cannot
+settle: a new risk or failure mode, a `Status`/`Tier`/`Red if`/ `Mutation` (or `Rating`/`Failure`)
+change, a bundled row needing a split, a suspected gap, or a coverage-filed ticket. The record
+stores the verified tree and review, and stays bounded: the reviewer never makes a ledger decision,
+never dispatches the `test-coverage-reviewer` or waits for a non-blocking handoff, and never decides
+the verdict. The `test-coverage-reviewer` resolves the same record as the sole owner of every ledger
+decision and of the failing-capable judgement — `Failure`, `Red if`, `Mutation`, `Status`, `Tier`,
+`Rating`/`Impact`/`Likelihood`/`Kind`, row add/remove/merge/split/retire, gap acceptance,
+`untestable` acceptance, coverage-filed ticket verdicts, whole-ledger audits, seeding and risk
+retirement — and returns the outcome, rows, tickets and evidence there, and never moves a card,
+writes a `## Dev lead review`, alters the reviewer's evidence or decides the verdict; the ledger
+rules stay in `agent_memory/tests.md`. Dispatch belongs to the orchestrator or the owner: a blocking
+`coverage-handoff` record drains individually at a safe boundary and keeps its ticket in `review`
+until the coverage verdict returns, while carry-forward (`blocking: none`) records are queued as
+visible debt after close and all accumulated open ones whose origin ticket is `done` (closed)
+resolve in one batched `test-coverage-reviewer` dispatch at the round boundary, before the next
+Planner cycle; a carry-forward record on an `owner-review` ticket waits until the owner closes it,
+so its ledger write never lands inside the origin's gate-record→close window. The orchestrator may
+also run a scoped carry-forward pass in parallel with a Code Reviewer review turn on an earlier
+closed ticket's record(s): the pass may read and probe during the review turn, but its ledger write
+and handoff resolution wait until the review turn has returned and the reviewed ticket's
+gate-record→close window has shut — `done` (record history at audit), or the owner closing an
+`owner-review` ticket — holding the write through `owner-review` and a `todo` bounce, or leaving the
+record to the round-boundary batch, held if the pass finishes first; if the pass outlives the review
+turn, the orchestrator holds the next Developer dispatch until the ledger write lands (or leaves the
+record to the round-boundary batch). The ledger-window guard still forbids any ledger write inside
+an active ticket's gate-record→close window, and no coverage dispatch runs during a gate run. The
+review writes `ARCHITECTURE.md`, `agent_memory/`, tickets and, on a `done`-delivered ticket, its
+mechanical `RISKS.md` ledger edit while the pass writes the scoped `RISKS.md` ledger and tickets;
+the one-writer rule extends to every `RISKS.md`, so if both would write the same ledger the review's
+mechanical edit proceeds in its review turn and the carry-forward record exits the overlap to the
+round-boundary batch. Blocking records stay per-ticket in `review`. Whole-ledger audits, seeding,
+risk retirement and `untestable` acceptance stay owner-invoked. A carry-forward (`blocking: none`)
+record resolved after close may write `RISKS.md` with no re-gate or prune of the closed ticket,
+because a `done` ticket's record is history; a blocking record still re-gates before close. A
+mechanical edit is not a handoff and does not re-gate; it is made only on a ticket delivered to
+`done`, whose record is history at audit, while on a ticket delivered to `owner-review` it waits
+until the owner closes the ticket (or the reviewer opens a record). The role steps live in
 `.opencode/agents/code-reviewer.md`, `.opencode/agents/test-coverage-reviewer.md` and
 `.opencode/agents/orchestrator.md`.
 
@@ -158,9 +200,16 @@ bare `>` still writes UTF-16LE whatever the encoding.
 
 **A wrong or unprovable count is dropped, not corrected or escalated (owner rule).** When a Result's
 file count is not proved by the tooling, remove the count from the sentence instead of adjusting it
-or parking the ticket over it; the count proves nothing the gate does not already prove. The owner's
-answer to the 2026-12-19 `migrate-tools-tier-a-7ac2746fa1` S1 escalation: "If a file count is a
-problem, remove the freaking count."
+or parking the ticket over it; the count proves nothing the gate does not already prove. An
+incidental number or count is omitted from a Result unless a gate record or command output requires
+it or a claim depends on it; if it is not load-bearing, omit it. The owner's answer to the
+2026-12-19 `migrate-tools-tier-a-7ac2746fa1` S1 escalation: "If a file count is a problem, remove
+the freaking count."
+
+**A false or inaccurate Result sentence is corrected in place.** A review finding about a false or
+inaccurate sentence in an earlier `## Result` is corrected by editing or removing that sentence in
+place; a later Result never contradicts it or leaves it standing. Its review-fix table row cites the
+corrected sentence and its ticket line, and quotes any "now says X" claim verbatim.
 
 **`rg` is absent on the shell PATH; the `grep` tool is unaffected.** `Get-Content` and
 `Select-String` are the shell tools here.

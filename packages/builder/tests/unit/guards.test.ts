@@ -72,8 +72,7 @@ describe('RISK-pkg-builder-11 isFiniteNumber', () => {
     it('accepts finite numbers and rejects everything else', () => {
         expect(isFiniteNumber(0)).toBe(true);
         expect(isFiniteNumber(-12.5)).toBe(true);
-        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
-        expect(isFiniteNumber(NaN)).toBe(false);
+        expect(isFiniteNumber(Number.NaN)).toBe(false);
         expect(isFiniteNumber(Infinity)).toBe(false);
         expect(isFiniteNumber('5')).toBe(false);
     });

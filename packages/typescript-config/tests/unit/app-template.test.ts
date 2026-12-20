@@ -143,6 +143,14 @@ describe('RISK-pkg-tscfg-07 the scaffold follows the current app pattern', () =>
         ).toBe(true);
     });
 
+    it('annotates the playwright config so declaration emit stays local', () => {
+        const config = read('playwright.config.ts.tmpl');
+
+        expect(config).toMatch(/import type \{ PlaywrightTestConfig \} from '@playwright\/test';/u);
+        expect(config).toContain('const config: PlaywrightTestConfig = defineBrowserTestConfig({');
+        expect(config).toContain('export default config;');
+    });
+
     it('rejects commented kit wiring, imports and a hand-built dispatch skeleton', () => {
         const commentedImport = `// import { createCanvasPointer } from '@repo/ui';\nimport { type EditableApp } from '@repo/ui';`;
         const deepImport = `import { createCanvasPointer } from '@repo/ui/canvas-pointer';`;

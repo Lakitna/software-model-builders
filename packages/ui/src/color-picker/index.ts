@@ -263,8 +263,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
         rememberRecent(painter.currentHex());
         lifecycle.close();
         lifecycle.markDismissed();
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        if (options.isEditableTarget?.(target) === true) {
+        if (options.isEditableTarget !== undefined && options.isEditableTarget(target)) {
             return;
         }
         globalThis.setTimeout(() => {

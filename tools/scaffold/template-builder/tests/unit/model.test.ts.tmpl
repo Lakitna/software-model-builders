@@ -19,7 +19,8 @@ describe('parseModel', () => {
     });
 
     it('rejects anything that is not this builder’s model', () => {
-        expect(parseModel(undefined)).toBeUndefined();
+        const missingInput: unknown = undefined;
+        expect(parseModel(missingInput)).toBeUndefined();
         // A JSON payload can legitimately be `null`; it is not this builder's model.
         expect(parseModel(JSON.parse('null'))).toBeUndefined();
         expect(parseModel('nope')).toBeUndefined();
@@ -32,7 +33,7 @@ describe('parseModel', () => {
         const model = createDefaultModel();
         const parsed = parseModel(model);
         expect(parsed).not.toBe(model);
-        expect(parsed?.items).not.toBe(model.items);
+        expect(parsed === undefined ? undefined : parsed.items).not.toBe(model.items);
     });
 });
 

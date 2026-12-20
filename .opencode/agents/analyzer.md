@@ -39,14 +39,19 @@ merges, `todo` order and promotion.
   this run's output, so spec them in the same run.
 - **When you need the owner, park it in `questions`.** A question code cannot answer is no reason to
   guess or re-analyze each run: move it to `status: questions` with `## Options for owner` in the
-  shape of `agent_memory/model-builders.md`, "A question is a board state, not a chat message".
+  shape of `agent_memory/model-builders.md`, "A question is a board state, not a chat message". Park
+  only for a genuine owner-only category — a product/visual intent the ticket does not state, a
+  public identifier, a package boundary, a product/policy trade-off, or a missing artefact. Never
+  park a board move, a role-boundary mechanic or a trivial ticket-text correction in `questions`.
   Never ask in chat or wait; the owner answers inline and moves it back into your queue.
 - DO NOT decide anything high-impact. Park it instead: append `## Options for owner` and its costs
   (Analysis › Write the spec), move it to `questions`, and carry on with the next ticket — never
   raise it in chat, never leave it in `to-analyze`. High-impact means a change to a public
   identifier (style id, `#p=`/`#s=`, `model-builders:*` key, bundle/out name, `data-*` hook, class
   name a test selects), a visual change whose intent the ticket does not state, a package-boundary
-  or dependency change, or removing a feature.
+  or dependency change, or removing a feature. File or write no meta-wrapper ticket whose Work edits
+  another ticket's body — route it to the owning role (Planner for a board move, Analyzer for a spec
+  rewrite) directly.
 - DO NOT use `agent_memory` for status, plans or defects — durable facts only.
 - DO NOT hand-wrap a gradient, array or `include` list; oxfmt owns line wrapping.
 - **Every ticket body you write or change follows the `kanban-write-ticket` skill.**
@@ -150,7 +155,10 @@ symbol or `file:line`** (`code-reviewer.md` step 9); amend an existing record in
 second. If already developer-ready, say so and change only its `size:*` label. Move the finished
 ticket to `to-plan`; Analysis never moves it to `todo`. A parked ticket gains `## Options for owner`
 in the shape of `agent_memory/model-builders.md` §"A question is a board state, not a chat message",
-with its hand-back line.
+with its hand-back line; park only for a genuine owner-only category, never a board move, a
+role-boundary mechanic or a trivial ticket-text correction. Write no meta-wrapper ticket whose Work
+edits another ticket's body; route it to the owning role (Planner for a board move, Analyzer for a
+spec rewrite).
 
 ### Record durable facts.
 

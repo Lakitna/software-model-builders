@@ -261,12 +261,16 @@ export function createEditorToolbar(dependencies: EditorToolbarDependencies): Ed
                     },
                     stop(_shape, stopIndex, hex) {
                         // Per-layer ids make live stop editing possible without touching other layers.
-                        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
-                        const stopElement = context.svg?.querySelectorAll(
+                        const { svg } = context;
+                        if (svg === undefined) {
+                            return;
+                        }
+                        const stopElement = svg.querySelectorAll(
                             `#pyr-grad-${String(selectedIndex)} stop`
                         )[stopIndex];
-                        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
-                        stopElement?.setAttribute('stop-color', hex);
+                        if (stopElement !== undefined) {
+                            stopElement.setAttribute('stop-color', hex);
+                        }
                     },
                     hatch(_shape, hex) {
                         const { svg } = context;

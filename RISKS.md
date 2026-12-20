@@ -10,7 +10,7 @@ restate those rows.
 The workspace and site gates have no declared `REQ` id in `REQUIREMENTS.md`; those entries carry
 `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement, or a requirement with no test, debt.
 
-Medium+ totals: 44 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk      | Tier   | Kind           | Status   |
 | --------- | ------ | -------------- | -------- |
@@ -61,7 +61,6 @@ Medium+ totals: 44 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-69` | medium | model          | tested   |
 | `RISK-70` | medium | model          | tested   |
 | `RISK-71` | medium | test-integrity | tested   |
-| `RISK-72` | medium | test-integrity | partial  |
 | `RISK-73` | medium | test-integrity | tested   |
 | `RISK-74` | medium | test-integrity | tested   |
 | `RISK-75` | medium | test-integrity | tested   |
@@ -182,8 +181,8 @@ Medium+ totals: 44 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Red if       | An `owner-review` ticket cites its own record whose `treePaths` map names a path whose content differs from the checkout and `pnpm board audit` exits 0 (or no reviewer-facing check reports the difference); or the record's `untracked` map drifted after the gate (a changed digest or a path added since) and `pnpm board audit` exits 0, or a record without `untracked` is refused where it is history.                                                                                                                                                                                                                                                                                                                           |
-| Mutation     | Drop the `const drifted = [...treePathDrift(record.treePaths), ...untrackedDrifted]` block from `citationRefusals` in `tools/board/src/commands/audit.ts`, so the `fails …` cases red at their assertion; or read `treeReport()` unconditionally (drop the `record.untracked === undefined` guard) so the oldest-record case reds in a checkout that is not a git repository.                                                                                                                                                                                                                                                                                                                                                           |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Mutation     | Replace the drift block after the `owner-review` guard in `citationRefusals` (`tools/board/src/commands/audit.ts` — the `untrackedDrifted`/`drifted` computation and its refusal) with `return []`, so the treePaths/untracked `fails …` cases red at `expect(exit).toBe(1)`; or read `treeReport()` unconditionally (drop the `record.untracked === undefined` guard) so the `passes a record without untracked, because an older record is history` case reds at `expect(exit).toBe(0)` in a checkout that is not a git repository.                                                                                                                                                                                                   |
+| Verified     | read, 2026-12-20 (mutation re-derived; seven owner-review cases re-read after the admission-only narrowing)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 **Tests**
@@ -1208,36 +1207,6 @@ Medium+ totals: 44 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tests/workspace/canvas-pointer.test.ts` — "RISK-71 every app dispatches presses through
   the @repo/ui canvas-pointer kit > rejects a hand-declared editor-host contract"
 
-### RISK-72 — The root oxlint config drops a documented contract clause or drifts its ignore list
-
-Split per clause into `RISK-73` to `RISK-77`; every cited case reds its own clause mutation. The row
-stays only because `tests/workspace/oxlint-config.test.ts` still cites this id; it is deleted once
-the citations move.
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Failure      | The root `oxlint.config.ts` stops extending the portable factory defaults, drops `typeAware: true` or `reportUnusedDisableDirectives: 'error'` from its linter options, drops a carried-forward documented rule-off or adds an undocumented one, drops or adds a console override, or drifts its ignore list — dropping a still-ignored path (`packages/fonts/scripts/dist/**`), an output, `tmp/` or `.github/**` ignore, or adding `apps/**`, `packages/**` or `tools/**` — so the root lint pass silently stops covering app, package or tool source or reaches a path it should ignore while the workspace suite stays green. |
-| Impact       | 3 (Moderate): an app, package, tool, root config or workspace conformance file stops being guarded (or a live probe in `tmp/` reddens the gate); the config edit is recovered directly.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Likelihood   | 2 (Unlikely): the root config is a small one-file list of documented entries, and the package factory contract is pinned separately; an edit is deliberate.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Red if       | (a) the root config's categories, plugins or limits differ from `strictConfig()`; (b) its `options` is not `{ typeAware: true, reportUnusedDisableDirectives: 'error' }`; (c) its `'off'` rules differ from the documented list; (d) its overrides differ from the two documented console overrides; or (e) its ignore patterns differ from the documented list (the still-ignored `packages/fonts/scripts/dist/**` path, outputs, `tmp/` and `.github/**`, with `apps/**`, package and tool sources covered, not ignored).                                                                                                       |
-| Mutation     | One per clause in `oxlint.config.ts`: (a) replace the `strictConfig(...)` call with a hand-written config whose `categories.nursery` is `'error'`; (b) remove `typeAware: true` or `reportUnusedDisableDirectives: 'error'` from `options`; (c) remove `'oxc/no-async-await': 'off'`; (d) drop the `**/src/index.ts` console override; (e) remove `'tmp/**'` from `ignores`.                                                                                                                                                                                                                                                      |
-| Verified     | read, 2026-12-19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-
-**Tests**
-
-- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-72 the root oxlint config carries the
-  repo-local contract > extends the portable factory defaults with the type-aware option"
-- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-72 the root oxlint config carries the
-  repo-local contract > carries every documented rule exception and no other off rule"
-- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-72 the root oxlint config carries the
-  repo-local contract > carries the two console overrides and no e2e globals block"
-- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-72 the root oxlint config carries the
-  repo-local contract > ignores root tiers, tmp/ and the external .github runtime"
-
 ### RISK-73 — The root oxlint config stops extending the portable factory base
 
 | Field        | Value                                                                                                                                                                                                                                                            |
@@ -1250,13 +1219,13 @@ the citations move.
 | Requirements | —                                                                                                                                                                                                                                                                |
 | Red if       | `rootConfig.categories`, `rootConfig.plugins`, `rootConfig.rules.complexity` or `rootConfig.rules['max-params']` differs from `strictConfig()`.                                                                                                                  |
 | Mutation     | In `oxlint.config.ts`, replace the `strictConfig(...)` call with a hand-written config whose `categories.nursery` is `'error'` and whose `plugins` omits `'oxc'`; the base-defaults case reds at `expect(rootConfig.categories).toStrictEqual(base.categories)`. |
-| Verified     | read, 2026-12-19                                                                                                                                                                                                                                                 |
+| Verified     | read, 2026-12-20                                                                                                                                                                                                                                                 |
 | Status       | tested                                                                                                                                                                                                                                                           |
 
 **Tests**
 
-- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-72 the root oxlint config carries the
-  repo-local contract > extends the portable factory defaults with the type-aware option"
+- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-73 / RISK-74 the root oxlint config extends
+  the portable factory base > extends the portable factory defaults with the type-aware option"
 
 ### RISK-74 — The root oxlint config loses the type-aware or unused-disable linter option
 
@@ -1270,13 +1239,13 @@ the citations move.
 | Requirements | —                                                                                                                                                                                                                                                      |
 | Red if       | `rootConfig.options` is not `{ typeAware: true, reportUnusedDisableDirectives: 'error' }`.                                                                                                                                                             |
 | Mutation     | Remove `typeAware: true` or `reportUnusedDisableDirectives: 'error'` from the `strictConfig` options in `oxlint.config.ts`; the base-defaults case reds at `expect(rootConfig.options).toStrictEqual(...)`.                                            |
-| Verified     | read, 2026-12-19                                                                                                                                                                                                                                       |
+| Verified     | read, 2026-12-20                                                                                                                                                                                                                                       |
 | Status       | tested                                                                                                                                                                                                                                                 |
 
 **Tests**
 
-- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-72 the root oxlint config carries the
-  repo-local contract > extends the portable factory defaults with the type-aware option"
+- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-73 / RISK-74 the root oxlint config extends
+  the portable factory base > extends the portable factory defaults with the type-aware option"
 
 ### RISK-75 — The root oxlint config's documented rule exceptions drift
 
@@ -1290,13 +1259,13 @@ the citations move.
 | Requirements | —                                                                                                                                                                                                               |
 | Red if       | The root config's `'off'` rules differ from the documented list.                                                                                                                                                |
 | Mutation     | Remove `'oxc/no-async-await': 'off'` from `rules` in `oxlint.config.ts`; the exception case reds at `toStrictEqual(EXPECTED_OFF_RULES)`.                                                                        |
-| Verified     | read, 2026-12-19                                                                                                                                                                                                |
+| Verified     | read, 2026-12-20                                                                                                                                                                                                |
 | Status       | tested                                                                                                                                                                                                          |
 
 **Tests**
 
-- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-72 the root oxlint config carries the
-  repo-local contract > carries every documented rule exception and no other off rule"
+- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-75 the root oxlint config carries the
+  documented rule exceptions > carries every documented rule exception and no other off rule"
 
 ### RISK-76 — The root oxlint config's console overrides drift
 
@@ -1310,13 +1279,13 @@ the citations move.
 | Requirements | —                                                                                                                                                                                                                        |
 | Red if       | The root config's `overrides` list differs from the two documented `no-console` overrides.                                                                                                                               |
 | Mutation     | Remove the `**/src/index.ts` `no-console` override from `overrides` in `oxlint.config.ts`; the overrides case reds at `toStrictEqual(EXPECTED_OVERRIDES)`.                                                               |
-| Verified     | read, 2026-12-19                                                                                                                                                                                                         |
+| Verified     | read, 2026-12-20                                                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                                                   |
 
 **Tests**
 
-- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-72 the root oxlint config carries the
-  repo-local contract > carries the two console overrides and no e2e globals block"
+- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-76 the root oxlint config carries the
+  console overrides > carries the two console overrides and no e2e globals block"
 
 ### RISK-77 — The root oxlint config's ignore patterns drift
 
@@ -1330,10 +1299,10 @@ the citations move.
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                |
 | Red if       | The root config's `ignorePatterns` list differs from the documented still-ignored paths (`packages/fonts/scripts/dist/**`), outputs, `tmp/` and `.github/**` ignores, or includes `apps/**`, `packages/**` or `tools/**`.                                                                                                                                                        |
 | Mutation     | Remove `'tmp/**'` from `ignores` in `oxlint.config.ts`; the ignores case reds at `toStrictEqual(EXPECTED_IGNORES)`.                                                                                                                                                                                                                                                              |
-| Verified     | read, 2026-12-19                                                                                                                                                                                                                                                                                                                                                                 |
+| Verified     | read, 2026-12-20                                                                                                                                                                                                                                                                                                                                                                 |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                                                           |
 
 **Tests**
 
-- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-72 the root oxlint config carries the
-  repo-local contract > ignores root tiers, tmp/ and the external .github runtime"
+- unit — `tests/workspace/oxlint-config.test.ts` — "RISK-77 the root oxlint config ignores the
+  documented paths > ignores root tiers, tmp/ and the external .github runtime"

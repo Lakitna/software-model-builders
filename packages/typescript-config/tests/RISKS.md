@@ -7,7 +7,7 @@ config-contract tier is the package's own test tier; every medium row below is p
 low app-meta field row is the exception. The 2026-12-11 pass split the bundled rows: one `Mutation`
 and one `Red if` clause per entry, per `agent_memory/tests.md` ("A `tested` row proves one claim").
 
-Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 37 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind           | Status   |
 | ------------------- | ------ | -------------- | -------- |
@@ -48,6 +48,7 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-tscfg-35` | medium | test-integrity | tested   |
 | `RISK-pkg-tscfg-36` | medium | test-integrity | tested   |
 | `RISK-pkg-tscfg-37` | medium | test-integrity | tested   |
+| `RISK-pkg-tscfg-38` | medium | test-integrity | tested   |
 
 ### RISK-pkg-tscfg-01 — The base preset stops excluding Node types
 
@@ -792,3 +793,24 @@ Medium+ totals: 36 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
   scaffold follows the current app pattern > wires the canvas-pointer kit from @repo/ui into the
   generated editor"
+
+### RISK-pkg-tscfg-38 — The scaffold's playwright config template loses the PlaywrightTestConfig annotation
+
+| Field        | Value                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                          |
+| Failure      | The scaffold's `playwright.config.ts.tmpl` drops the explicit `PlaywrightTestConfig` annotation on its config export, so a freshly scaffolded builder's declaration-emitting `typecheck:config` fails with TS2883 instead of compiling. |
+| Impact       | 3 (Moderate): the next builder fails `typecheck:config` and `build` on its first run; a manual annotation repair or a re-scaffold recovers.                                                                                             |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the package test reads the template on every run.                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                  |
+| Requirements | `REQ-pkg-tscfg-07`                                                                                                                                                                                                                      |
+| Red if       | The scaffold's `playwright.config.ts.tmpl` no longer declares the annotated `const config: PlaywrightTestConfig` binding, so a freshly scaffolded builder's declaration emit fails TS2883.                                              |
+| Mutation     | Delete the `: PlaywrightTestConfig` annotation from the `const config` binding in `tools/scaffold/template-builder/playwright.config.ts.tmpl`.                                                                                          |
+| Verified     | probe (pnpm exec vitest run --root tmp/probe-tscfg-annot, red), 2026-12-20                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
+  scaffold follows the current app pattern > annotates the playwright config so declaration emit
+  stays local"

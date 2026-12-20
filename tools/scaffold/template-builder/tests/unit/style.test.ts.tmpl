@@ -13,10 +13,11 @@ describe('style registry', () => {
     });
 
     it('falls back to the default for an unknown or missing id', () => {
+        const missingStyleId: string | undefined = undefined;
         expect(getStyle('nope')).toBe(STYLES[0]);
-        expect(getStyle(undefined)).toBe(STYLES[0]);
+        expect(getStyle(missingStyleId)).toBe(STYLES[0]);
         expect(isValidStyleId('nope')).toBe(false);
-        expect(isValidStyleId(undefined)).toBe(false);
+        expect(isValidStyleId(missingStyleId)).toBe(false);
         expect(isValidStyleId('classic')).toBe(true);
     });
 });

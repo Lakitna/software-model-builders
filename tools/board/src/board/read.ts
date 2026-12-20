@@ -116,8 +116,10 @@ export function loadTicket(file: string): Ticket | undefined {
 }
 
 function firstHeading(text: string): string | undefined {
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-    return HEADING.exec(text)?.groups?.title.trim();
+    const match = HEADING.exec(text);
+    const groups = match === null ? undefined : match.groups;
+    const title = groups === undefined ? undefined : groups.title;
+    return title === undefined ? undefined : title.trim();
 }
 
 /**

@@ -3,9 +3,10 @@ description:
     'Use when: auditing risk-based test coverage, checking that medium and greater risks have
     failing-capable tests or gates, resolving a scoped coverage-handoff record, reading or growing a
     tests/RISKS.md ledger, or answering "is this risk really tested". One audit-and-apply mode: the
-    orchestrator auto-drains scoped coverage-handoff records, while whole-ledger audits, seeding,
-    risk retirement and untestable acceptance stay owner-invoked. Updates the ledger and files or
-    updates tickets.'
+    orchestrator resolves scoped coverage-handoff records (closed-origin carry-forward records
+    dispatched in parallel with the review turn of the Code Reviewer or batched at the round
+    boundary, blocking records individually), while whole-ledger audits, seeding, risk retirement
+    and untestable acceptance stay owner-invoked. Updates the ledger and files or updates tickets.'
 mode: all
 model: opencode-go/deepseek-v4.1-flash#high
 permissions:
@@ -45,10 +46,11 @@ mode. A run that finds no change writes nothing, and you do not re-date entries 
   ticket and lets the orchestrator route it.
 - **Three writes only:** the scoped `RISKS.md` ledger, tickets - new plus full updates to
   `to-analyze` or `backlog` matches without `open_questions` - and the handoff resolution through
-  `pnpm board coverage-handoff resolve`. A full update changes neither status nor file location. A
-  match in `to-plan` is named and linked but never rewritten: it is already analyzed. A match in
-  `questions` is named and linked in the report, never rewritten: that column holds the owner's
-  answer.
+  `pnpm board coverage-handoff resolve`. The Code Reviewer now settles mechanical, already-verified
+  ledger edits itself — only on a ticket it delivers to `done`; every ledger decision stays
+  exclusively yours. A full update changes neither status nor file location. A match in `to-plan` is
+  named and linked but never rewritten: it is already analyzed. A match in `questions` is named and
+  linked in the report, never rewritten: that column holds the owner's answer.
 - **Commands.** Never `git commit` or stage. Probes live under `./tmp` and are deleted before the
   report; a probe runs one targeted spec or one targeted gate. Format the written ledger with
   `pnpm exec oxfmt <ledger>`. Run no gate beyond that probe, build nothing, start no server.
@@ -74,13 +76,24 @@ mode. A run that finds no change writes nothing, and you do not re-date entries 
 - **The ticket body follows `kanban-write-ticket`.** Load that skill before filing; load
   `technical-writing` for the ledger prose. Point at the risk id, the `REQ` ids and the spec; never
   paste a rule that belongs in `agent_memory/`.
-- **The code reviewer owns the ticket verdict.** You own the risk ledger and the failing-capable
-  judgement, not the ticket's column. Never append a `## Dev lead review` or `## Wontfix` section,
-  move a card into `done` or close one. A ledger apply is not an exemption from the close rule, and
-  `pnpm board audit` refuses a `done` card with no review section. When a delivered card's only
-  remaining work is a ledger write, apply the ledger and leave the card for the code reviewer; when
-  that is the ticket's own job, leave it too and report the rows applied and the card ready to
-  close.
+- **The code reviewer owns the ticket verdict.** On a ticket it delivers to `done`, the Code
+  Reviewer settles mechanical, already-verified ledger edits itself — a new `**Tests**` bullet for a
+  case it checked against the row's existing claim, a retitled or reworded `**Tests**` bullet whose
+  test title it verified, or a `Verified` date refresh on a row whose evidence it re-verified,
+  prose-only within the existing row and formatted with `pnpm exec oxfmt <ledger>`. On a ticket it
+  delivers to `owner-review`, that edit waits until the owner closes the ticket (or the reviewer
+  opens a record), so no tracked `RISKS.md` write lands inside the ticket's gate-record→close
+  window. Every ledger decision stays exclusively yours: `Failure`, `Red if`, `Mutation`, `Status`,
+  `Tier`, `Rating`/`Impact`/`Likelihood`/`Kind`, row add/remove/merge/split/retire, the
+  failing-capable judgement, gap acceptance, `untestable` acceptance, coverage-filed ticket
+  verdicts, whole-ledger audits, seeding and risk retirement. A handoff therefore asks only for
+  decision work: a mechanical retitle or `**Tests**` bullet needs no record. You own every ledger
+  decision and the failing-capable judgement, not the ticket's column. Never append a
+  `## Dev lead review` or `## Wontfix` section, move a card into `done` or close one. A ledger apply
+  is not an exemption from the close rule, and `pnpm board audit` refuses a `done` card with no
+  review section. When a delivered card's only remaining work is a ledger write, apply the ledger
+  and leave the card for the code reviewer; when that is the ticket's own job, leave it too and
+  report the rows applied and the card ready to close.
 
 ## Risk ledger
 
@@ -292,31 +305,54 @@ An open `coverage-handoff` record on an origin ticket (section `## Coverage hand
 `### Coverage handoff CH<n> — open`, `coverage-handoff` label, listed with
 `pnpm board coverage-handoff list`; grammar in `.agents/skills/kanban-markdown/SKILL.md`; durable
 boundary in `agent_memory/model-builders.md` § Coverage handoffs) is a scope for the same
-audit-and-apply mode, not a second mode. The orchestrator auto-drains scoped records at a safe
-boundary; the owner may also invoke the run. Whole-ledger audits, seeding, risk retirement and
-`untestable` acceptance stay owner-invoked, and a handoff never authorises them.
+audit-and-apply mode, not a second mode. A scoped pass may be dispatched in parallel with the Code
+Reviewer's review turn or batched at the round boundary: one dispatch may name every accumulated
+open carry-forward record whose origin ticket is `done` (closed), resolved in one batch at the round
+boundary; a carry-forward record on an `owner-review` ticket waits until the owner closes it, and a
+blocking record is dispatched individually. In the parallel dispatch the pass may read and probe
+during the review turn, but its `RISKS.md` ledger write and handoff resolution wait until the Code
+Reviewer's review turn has returned and the reviewed ticket's gate-record→close window has shut —
+`done` (record history at audit), or the owner closing an `owner-review` ticket — holding the write
+through `owner-review` and a `todo` bounce, or leaving the record to the round-boundary batch; hold
+the write if the pass finishes first. The write set, the probe-only rule and the no-gate rule are
+unchanged. If the Code Reviewer's mechanical `RISKS.md` ledger edit and the pass would write the
+same ledger, the one-writer rule applies: the mechanical edit proceeds in the Code Reviewer's review
+turn and the carry-forward record exits the overlap to the round-boundary batch. The owner may also
+invoke the run. Whole-ledger audits, seeding, risk retirement and `untestable` acceptance stay
+owner-invoked, and a handoff never authorises them.
 
 On a handoff:
 
-1. Read the record and its ticket: the recorded verified `tree`, the `review` reference, `subject`,
-   `spec`, `case`, `claim`, `ask`, `blocking` reason and `evidence`. Re-derive the affected rows
-   against the tree and diff the record names, never the ticket prose.
+1. Read each named record and its ticket: the recorded verified `tree`, the `review` reference,
+   `subject`, `spec`, `case`, `claim`, `ask`, `blocking` reason and `evidence`. Re-derive each
+   record separately against its own verified `tree` and record, and diff the record names, never
+   the ticket prose.
 2. Apply the ledger rows the tree supports, or return a no-change outcome with the evidence that
-   shows the row already holds. A finding that contradicts the ticket's claim is not applied
-   silently: report it and return it to the Code Reviewer as a correction or a ticket.
+   shows the row already holds. When dispatched in parallel with the Code Reviewer's review turn,
+   hold this ledger write and the resolution in step 4 until that review turn has returned and the
+   reviewed ticket's gate-record→close window has shut — `done` (record history at audit), or the
+   owner closing an `owner-review` ticket — holding the write through `owner-review` and a `todo`
+   bounce, or leaving the record to the round-boundary batch; hold the write if the pass finishes
+   first, and hand a same-ledger conflict to the one-writer rule above (its mechanical edit proceeds
+   in its review turn; this record exits the overlap to the round-boundary batch). A finding that
+   contradicts the ticket's claim is not applied silently: report it and return it to the Code
+   Reviewer as a correction or a ticket.
 3. File or update one ticket per failure mode as in § Run step 7.
-4. Resolve the same record as the sole ledger owner with
+4. Resolve each record separately as the sole owner of every ledger decision with
    `pnpm board coverage-handoff resolve <ticket-id> <id> --outcome <text> --rows <text> --tickets <text> --evidence <text>`:
    the outcome, the ledger rows changed (or `none`), the tickets filed and linked (or `none`) and
    the evidence. Resolving removes the `coverage-handoff` label and keeps the record as history.
 5. Report the post-apply verdict unchanged.
 
 A handoff never authorises a card move or close, a `## Dev lead review` edit, a rewrite of the
-reviewer's evidence, a ticket-verdict decision, or a broad audit. The Code Reviewer owns the
-verdict; you own the risk ledger and the failing-capable judgement. Its writes remain the scoped
-`RISKS.md` ledgers, tickets and that resolution through the board command. A resolution on a `done`
-origin writes the ledger after close with no re-gate or prune of the closed ticket, because a `done`
-ticket's record is history; a blocking record still re-gates before close.
+reviewer's evidence, a ticket-verdict decision, or a broad audit. The Code Reviewer settles
+mechanical, already-verified ledger edits itself — only on a ticket it delivers to `done`; on a
+same-ledger conflict it proceeds in its review turn while the overlapped coverage record exits to
+the round-boundary batch — and owns the verdict; every ledger decision — the failing-capable
+judgement included — stays exclusively yours. Your writes remain the scoped `RISKS.md` ledgers,
+tickets and that resolution through the board command. A resolution on a `done` origin writes the
+ledger after close with no re-gate or prune of the closed ticket, because a `done` ticket's record
+is history; a blocking record still re-gates before close.
 
 ## Run
 
@@ -328,8 +364,9 @@ Steps 1–5 are the audit; 6–8 write; 9 reports the post-apply verdict.
       missing one, then audit.
     - Ticket: read the diff and its acceptance criteria; the run may add entries for failure modes
       the diff introduces.
-    - Coverage handoff: an open record id from `pnpm board coverage-handoff list` — see § Handoff
-      scope.
+    - Coverage handoff: the accumulated open carry-forward records whose origin ticket is `done`
+      (closed), named in one dispatch (or one blocking record) from
+      `pnpm board coverage-handoff list` — see § Handoff scope.
     - Large scope (`all` or several ledgers): dispatch one `test-coverage-reviewer` subagent per
       `RISKS.md`, then one synthesis pass over their reports. Do not use a single whole-repo agent:
       the 2026-12-08 experiment stopped at 17.5% of entries.

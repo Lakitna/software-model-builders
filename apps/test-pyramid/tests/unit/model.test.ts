@@ -187,8 +187,7 @@ describe('parseModel', () => {
             }),
             'a non-string title': patched(oneLayer, { title: 5 }),
             'a non-string descriptor': patched(oneLayer, { descriptor: false }),
-            // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
-            'a NaN width': patched(oneLayer, { widths: [0, NaN] }),
+            'a NaN width': patched(oneLayer, { widths: [0, Number.NaN] }),
             'an infinite width': patched(oneLayer, { widths: [0, Infinity] }),
             'a string width': patched(oneLayer, { widths: [0, '50'] }),
         };

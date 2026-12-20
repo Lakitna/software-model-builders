@@ -128,8 +128,7 @@ function appendMarker(
         'stroke-width': layout.borderWidth,
         'data-marker-body': marker.id,
     });
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain; removed with the ESLint stack
-    if (layout.isGradient && marker.fill?.opacity !== undefined) {
+    if (layout.isGradient && marker.fill !== undefined && marker.fill.opacity !== undefined) {
         plate['fill-opacity'] = markerOpacity(marker);
     }
     if (layout.placeholder) {

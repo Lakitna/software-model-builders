@@ -308,8 +308,7 @@ describe('clampPatternScale', () => {
     });
 
     it('falls back to the style density for a non-finite value', () => {
-        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
-        expect(clampPatternScale(NaN)).toBe(1);
+        expect(clampPatternScale(Number.NaN)).toBe(1);
         expect(clampPatternScale(Infinity)).toBe(1);
     });
 });
@@ -357,8 +356,7 @@ describe('normalizeGradientAngle', () => {
 
     it('falls back to the default for a missing or non-finite angle', () => {
         expect(normalizeGradientAngle()).toBe(DEFAULT_GRADIENT_ANGLE);
-        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
-        expect(normalizeGradientAngle(NaN)).toBe(DEFAULT_GRADIENT_ANGLE);
+        expect(normalizeGradientAngle(Number.NaN)).toBe(DEFAULT_GRADIENT_ANGLE);
         expect(normalizeGradientAngle(Infinity)).toBe(DEFAULT_GRADIENT_ANGLE);
     });
 });
@@ -405,7 +403,6 @@ describe('RISK-pkg-styles-01 shapeOpacity', () => {
         expect(shapeOpacity(shape({ opacity: 0 }), 1)).toBe(0.05);
         expect(shapeOpacity(shape({ opacity: 5 }), 1)).toBe(1);
         expect(shapeOpacity(shape({ opacity: 0.4 }), 1)).toBe(0.4);
-        // oxlint-disable-next-line unicorn/prefer-number-properties -- old ESLint unicorn/prefer-global-number-constants forbids Number.NaN
-        expect(shapeOpacity(shape({ opacity: NaN }), 0.5)).toBe(0.5);
+        expect(shapeOpacity(shape({ opacity: Number.NaN }), 0.5)).toBe(0.5);
     });
 });
