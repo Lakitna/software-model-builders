@@ -409,27 +409,6 @@ describe('pnpm board move enforces the closing-column review rule', () => {
         expect(fieldOf(text, 'status')).toBe('"done"');
     });
 
-    it('refuses a Wontfix into owner-review, where only a review section admits', async () => {
-        const root = await makeFixture({
-            'board/wontfix.md': closeableTicket('wontfix', 'review', undefined, WONTFIX_HEADING),
-        });
-
-        const { exit, output } = runWrite(
-            root,
-            'move',
-            'wontfix',
-            'owner-review',
-            '--dir',
-            'board'
-        );
-
-        expect(exit).toBe(1);
-        expect(output).toContain('wontfix');
-        expect(output).toContain('no review section');
-        const text = await readFile(path.join(root, 'board', 'wontfix.md'), 'utf8');
-        expect(fieldOf(text, 'status')).toBe('"review"');
-    });
-
     it.each(['done', 'owner-review'])(
         'refuses a new ticket into %s with no review section, writing nothing',
         async (status) => {

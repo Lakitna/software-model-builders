@@ -51,11 +51,14 @@ Reviewer corrects them mechanically after implementation (`.opencode/agents/arch
 (`.opencode/agents/planner.md`) merges compatible tickets in `to-plan` and `todo`, promotes sized
 `to-plan` tickets and sets initial `todo` order; it reads the board, not the code, and runs no gate.
 The Analyzer moves a finished, sized ticket from `to-analyze` to `to-plan` and never merges,
-promotes or orders. **`backlog` is the owner's intent column:** the Planner never moves a ticket out
-of it, and a ticket enters `to-analyze` only when the owner moves it. **`to-plan` is the analyzed
-queue:** the writer refuses `to-plan` without exactly one `size:*`, the board lints `to-plan`
-checklists and includes `to-plan` and `todo` in merge candidates, and the Planner alone moves
-`to-plan` to `todo`.
+promotes or orders. **Re-analysis demotion is a board move, never a `questions` park:** a `todo` or
+`to-plan` ticket whose spec needs re-analysis is demoted to `to-analyze`
+(`pnpm board move <id> to-analyze`) by the Planner or the Orchestrator; the Analyzer rewrites its
+spec and moves it to `to-plan`. **`backlog` is the owner's intent column:** the Planner never moves
+a ticket out of it, and a `backlog` ticket enters `to-analyze` only when the owner moves it.
+**`to-plan` is the analyzed queue:** the writer refuses `to-plan` without exactly one `size:*`, the
+board lints `to-plan` checklists and includes `to-plan` and `todo` in merge candidates, and the
+Planner alone moves `to-plan` to `todo`.
 
 ## Commits belong to the owner
 

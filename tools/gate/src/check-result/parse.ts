@@ -47,10 +47,10 @@ A full repo-relative path with a file extension the tickets cite. The leading-do
 first group allows `.` and the ticket's `.opencode/agents/...` is read as one path.
 */
 const PATH_TOKEN =
-    /(?<path>(?:\.{1,2}\/)?(?:[\w.-]+\/)+[\w.-]+\.(?:json|tsx|mjs|ya?ml|html|css|txt|js|ts|md))/gu;
+    /(?<path>(?:\.{1,2}\/)?(?:[\w.-]+\/)+[\w.-]+\.(?:json|tsx|mjs|ya?ml|html|css|txt|js|ts|md|tmpl))/gu;
 const ROOT_FILE = /\b(?:package\.json|RISKS\.md|REQUIREMENTS\.md|tsconfig\.json)\b/gu;
 const BARE_FILE =
-    /(?<![\w./-])(?<name>[\w-]+\.(?:mjs|js|ts|tsx|md|json|css|ya?ml|html|txt))(?![\w./-])/gu;
+    /(?<![\w./-])(?<name>[\w-]+\.(?:mjs|js|ts|tsx|md|json|css|ya?ml|html|txt|tmpl))(?![\w./-])/gu;
 const CITATION = /(?<![.\w:/-])(?<path>(?:[.\w-]+\/)*[.\w-]+\.[a-z]+):(?<line>\d+)/gu;
 
 /**
@@ -205,8 +205,11 @@ export const extractIdentifiers = (text: string): Set<string> =>
 
 export const checklistItems = (sectionText: string): string[] =>
     linesOf(sectionText)
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        .map((line) => /^\s*[-*]\s+(?<item>.+)$/u.exec(line)?.groups?.item)
+        .map((line) => {
+            const match = /^\s*[-*]\s+(?<item>.+)$/u.exec(line);
+            const groups = match === null ? undefined : match.groups;
+            return groups === undefined ? undefined : groups.item;
+        })
         .filter((item): item is string => item !== undefined);
 
 export const trackedPathsOf = (records: readonly GateRecordEntry[]): Set<string> =>

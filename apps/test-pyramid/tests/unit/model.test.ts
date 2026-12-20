@@ -1,6 +1,7 @@
 /* oxlint-disable unicorn/no-null -- parseModel must be tested against null input. */
 /**
- * Component tests for the data model (RISK-app-pyr-01, RISK-app-pyr-06, RISK-app-pyr-05).
+ * Component tests for the data model (RISK-app-pyr-01, RISK-app-pyr-06, RISK-app-pyr-05,
+ * RISK-app-pyr-25).
  *
  * These encode the contract the whole app leans on: the `widths` invariant
  * (`layers.length + 1`), what `parseModel` accepts from an untrusted URL, and the exact
@@ -58,6 +59,22 @@ describe('cloneModel', () => {
 
         expect(source.layers[0].label).toBe('A');
         expect(source.widths[1]).toBe(25);
+    });
+
+    it('deep-copies gradientColors', () => {
+        const source = fourLayerModel();
+        source.layers[0].gradientColors = ['#112233', '#445566'];
+        const copy = cloneModel(source);
+
+        const copiedStops = copy.layers[0].gradientColors;
+        expect(copiedStops).toEqual(['#112233', '#445566']);
+        expect(copiedStops).not.toBe(source.layers[0].gradientColors);
+
+        if (copiedStops !== undefined) {
+            copiedStops.push('#000000');
+        }
+
+        expect(source.layers[0].gradientColors).toEqual(['#112233', '#445566']);
     });
 });
 

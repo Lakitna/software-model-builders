@@ -6,7 +6,7 @@
  * app's `tests/e2e` (a `testMatch` change), or an engine-sensitive spec is missing from that app's
  * Firefox list. A third is a spec placed outside `tests/e2e`, where neither project can see it.
  * All three are read from the tree instead of trusted: the package test may not import an app's
- * config (`no-package-to-app` in `.dependency-cruiser.mjs`), so each
+ * config (`no-package-to-app` in `oxcruise.config.ts`), so each
  * `apps/<app>/playwright.config.ts` is scanned as text.
  *
  * The engine reason for the `shift-left-right` export spec: it reads the exported bytes through

@@ -12,7 +12,7 @@ reads but this predicate cannot map — the root manifest, the lockfile, the roo
 shared test/build config, the build family, the assembled site, the gate itself, or a new/deleted
 member — refuses and says the full test gate runs instead; `gate.ts` then fails closed to the full
 suite.
-A path no suite in the tier reads (a ledger, `agent_memory/`, a lint/knip/depcruise config) selects
+A path no suite in the tier reads (a ledger, `agent_memory/`, a lint/knip/oxcruise config) selects
 nothing and records why.
 
 The package closure is not re-derived here: `members` is the workspace member list read from

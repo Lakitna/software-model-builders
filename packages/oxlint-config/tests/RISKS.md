@@ -5,7 +5,7 @@ preset is usually a red lint run, so this file records the silent failures: a ca
 or limit drifts from the owner's strict base, the factory ignores a caller option or embeds a
 repo-specific exception, and an inline disable silences a rule without a reason.
 
-Medium+ totals: 10 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
@@ -19,7 +19,7 @@ Medium+ totals: 10 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-oxlintcfg-10` | medium | test-integrity | tested |
 | `RISK-pkg-oxlintcfg-11` | medium | test-integrity | tested |
 | `RISK-pkg-oxlintcfg-12` | medium | test-integrity | tested |
-| `RISK-pkg-oxlintcfg-13` | medium | test-integrity | gap    |
+| `RISK-pkg-oxlintcfg-13` | medium | test-integrity | tested |
 
 ### RISK-pkg-oxlintcfg-03 — An inline disable silences a rule without a reason
 
@@ -240,7 +240,10 @@ Medium+ totals: 10 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-oxlintcfg-02`                                                                                                                                                                                                                                           |
 | Red if       | `strictConfig({ rules: { complexity: 'off' } }).rules.complexity` is not `off`.                                                                                                                                                                                  |
 | Mutation     | Reverse the merge to `rules: Object.assign({}, options.rules, rules)` in `strictConfig` (`packages/oxlint-config/src/index.ts`); the cited caller-rules case stays green because it passes only `'oxc/no-async-await': 'off'`, which the base does not define.   |
-| Verified     | read, 2026-12-19                                                                                                                                                                                                                                                 |
-| Status       | gap                                                                                                                                                                                                                                                              |
+| Verified     | read, 2026-12-20                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                           |
 
 **Tests**
+
+- unit — `packages/oxlint-config/tests/unit/config-contract.test.ts` — "RISK-pkg-oxlintcfg-13 the
+  caller overrides a base rule > a caller rule override on a base rule wins over the base limit"

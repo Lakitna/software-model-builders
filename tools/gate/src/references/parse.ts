@@ -61,6 +61,9 @@ const PATH_LINE =
 const FENCE = /^\s{0,3}(?<marker>`{3,}|~{3,})/u;
 const FENCE_END = /^\s{0,3}(?<marker>`{3,}|~{3,})\s*$/u;
 
+const groupOf = (match: RegExpExecArray | null, name: string): string | undefined =>
+    match === null || match.groups === undefined ? undefined : match.groups[name];
+
 /**
 Whether each line sits inside a fenced block, index-aligned with `text.split(/\r?\n/u)`. The fence
 markers and the lines between them are inside; the surrounding prose is not.
@@ -69,10 +72,8 @@ export function fencedLineMask(text: string): boolean[] {
     const mask: boolean[] = [];
     let fence: string | undefined;
     for (const line of text.split(/\r?\n/u)) {
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const marker = FENCE.exec(line)?.groups?.marker;
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const end = FENCE_END.exec(line)?.groups?.marker;
+        const marker = groupOf(FENCE.exec(line), 'marker');
+        const end = groupOf(FENCE_END.exec(line), 'marker');
         if (fence === undefined && marker === undefined) {
             mask.push(false);
         } else if (fence === undefined) {
@@ -109,24 +110,20 @@ export function parseDocument(text: string): Document {
             heading === null && lead === null ? wrappedBoldLead(lines, fenced, index) : undefined;
         if (heading !== null) {
             headings.push({
-                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-                level: heading.groups?.marks.length ?? 0,
-                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-                text: heading.groups?.text ?? '',
+                level: (groupOf(heading, 'marks') ?? '').length,
+                text: groupOf(heading, 'text') ?? '',
                 line: index + 1,
             });
         } else if (lead !== null && lead !== undefined) {
             // A bold lead-in (paragraph or list item) is how `agent_memory/` marks a section it does not give a `##`.
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            headings.push({ level: 7, text: lead.groups?.text ?? '', line: index + 1 });
+            headings.push({ level: 7, text: groupOf(lead, 'text') ?? '', line: index + 1 });
         } else if (wrapped !== undefined) {
             // The same lead-in whose opening `**` closes on a later line: a long name wraps.
             headings.push({ level: 7, text: wrapped, line: index + 1 });
         }
         const step = /^\s*(?<number>\d+)\.\s+\S/u.exec(line);
         if (step !== null) {
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            steps.add(Number(step.groups?.number));
+            steps.add(Number(groupOf(step, 'number')));
         }
     }
     return { headings, lines, steps, text };
@@ -193,15 +190,13 @@ function pathReferences(text: string, fenced: readonly boolean[]): Reference[] {
         if (fenced.at(line - 1) === true) {
             continue;
         }
+        const { groups } = match;
         references.push({
             kind: 'path',
             line,
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            target: match.groups?.path ?? '',
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            start: Number(match.groups?.start),
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            end: match.groups?.end === undefined ? undefined : Number(match.groups.end),
+            target: groups === undefined ? '' : (groups.path ?? ''),
+            start: Number(groups === undefined ? undefined : groups.start),
+            end: groups === undefined || groups.end === undefined ? undefined : Number(groups.end),
             index: match.index,
         });
     }
@@ -215,14 +210,13 @@ function stepReferences(text: string, fenced: readonly boolean[]): Reference[] {
         if (fenced.at(line - 1) === true) {
             continue;
         }
+        const { groups } = match;
         references.push({
             kind: 'step',
             line,
             qualifier: qualifierBefore(text, match.index),
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            start: Number(match.groups?.start),
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            end: match.groups?.end === undefined ? undefined : Number(match.groups.end),
+            start: Number(groups === undefined ? undefined : groups.start),
+            end: groups === undefined || groups.end === undefined ? undefined : Number(groups.end),
             index: match.index,
         });
     }
@@ -236,11 +230,12 @@ function anchorReferences(text: string, fenced: readonly boolean[]): Reference[]
         if (fenced.at(line - 1) === true) {
             continue;
         }
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const quoted = match.groups?.quoted;
+        const { groups } = match;
+        const quoted = groups === undefined ? undefined : groups.quoted;
         const anchor =
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            quoted === undefined ? plainAnchor(match.groups?.plain ?? '') : quoted.trim();
+            quoted === undefined
+                ? plainAnchor(groups === undefined ? '' : (groups.plain ?? ''))
+                : quoted.trim();
         if (anchor === '') {
             continue;
         }

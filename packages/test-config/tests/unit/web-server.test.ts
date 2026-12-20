@@ -2,7 +2,7 @@
  * RISK-pkg-testcfg-03 — the GUI factory's web server builds before it serves.
  *
  * Both factories return Playwright's config as plain data, so the command is read directly: no
- * browser, and no app config import (`no-package-to-app` in `.dependency-cruiser.mjs` is why a
+ * browser, and no app config import (`no-package-to-app` in `oxcruise.config.ts` is why a
  * package test reads an app's config as text elsewhere). The build-then-serve contract itself is
  * `agent_memory/tests.md` ("Playwright plumbing"); this case is what keeps it from silently losing
  * its build step, which only a missing or stale `dist/` can hide.

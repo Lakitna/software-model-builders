@@ -178,16 +178,16 @@ Index and rules: `model-builders.md`. Site-wide.
   ``- `RISKS.md`: modified in the shared working tree by a sibling session, not by this ticket``)
   rather than claiming `M path`; a bare path token in `## Work` still puts that path in the claim
   set. `PATH_TOKEN`'s extension alternation is longest-first, so a nested `apps/x/package.json`
-  reads as one whole path. It omits `tmpl`, so a template path in a claim set is read only up to its
-  inner extension; `BARE_FILE` also excludes `.tmpl`. It blocks a missing or foreign record, a
-  claimed-but-unchanged or unclaimed file, an unresolved citation, an undeclared id, an unanswered
-  checklist item, a docs-only mismatch and a task log whose `verify summary` row exited non-zero (a
-  passing task may print). A scoped `test` record is closure evidence only under `tests.md`'s
-  scoped-record rule; `scopeFindings` recomputes the selection and `findFullTestBaseline` finds the
-  baseline. A record with no `scope` reads as full, but a malformed `scope` blocks. The Developer
-  runs it after writing the Result (`developer.md` step 8), the Code Reviewer first
-  (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no
-  gate, test or build and writes nothing.
+  reads as one whole path. Both `PATH_TOKEN` and `BARE_FILE` include `tmpl`, so a
+  `playwright.config.ts.tmpl` path reads whole and `BARE_FILE` matches a single-dot bare name like
+  `model.tmpl`. It blocks a missing or foreign record, a claimed-but-unchanged or unclaimed file, an
+  unresolved citation, an undeclared id, an unanswered checklist item, a docs-only mismatch and a
+  task log whose `verify summary` row exited non-zero (a passing task may print). A scoped `test`
+  record is closure evidence only under `tests.md`'s scoped-record rule; `scopeFindings` recomputes
+  the selection and `findFullTestBaseline` finds the baseline. A record with no `scope` reads as
+  full, but a malformed `scope` blocks. The Developer runs it after writing the Result
+  (`developer.md` step 8), the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking
+  finding is a stop; exit 1 on Blocking. It runs no gate, test or build and writes nothing.
 - **One gate at a time per checkout.** Every gate, `verify` and `test`, shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true`. The Playwright `webServer` in

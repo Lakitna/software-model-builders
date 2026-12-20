@@ -115,7 +115,7 @@ export function cloneModel(source: PyramidModel): PyramidModel {
                 cloned.fillPattern = layer.fillPattern;
             }
             if (layer.gradientColors !== undefined) {
-                cloned.gradientColors = layer.gradientColors;
+                cloned.gradientColors = [...layer.gradientColors];
             }
             if (layer.gradientAngle !== undefined) {
                 cloned.gradientAngle = layer.gradientAngle;

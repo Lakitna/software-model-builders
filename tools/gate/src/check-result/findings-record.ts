@@ -64,8 +64,7 @@ export const driftFindings = (
     const driftPaths = (context.drift ?? []).map((value) => normalizePath(value));
     const startedAt = latest === undefined ? undefined : latest.record.startedAt;
     const fileMtime = (file: string): string =>
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        context.fileMtimes?.[file] ?? '';
+        context.fileMtimes === undefined ? '' : (context.fileMtimes[file] ?? '');
     const added = new Set(
         [...ticketPaths].filter(
             (file) =>

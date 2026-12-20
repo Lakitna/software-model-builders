@@ -509,6 +509,7 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-32 presets > reapplying a
   preset after an edit returns the shipped model"
 - unit — `apps/test-pyramid/tests/unit/model.test.ts` — "cloneModel > deep-copies layers and widths"
+- unit — `apps/test-pyramid/tests/unit/model.test.ts` — "cloneModel > deep-copies gradientColors"
 
 ### RISK-app-pyr-26 — The bottom `+` inserts above the layer or selects another one
 

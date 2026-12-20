@@ -60,8 +60,11 @@ rather than inventing one.
 const failureTitles = (logText: string): string[] =>
     logText
         .split(/\r?\n/u)
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        .map((line) => /^\s*FAIL\b\s*(?<title>\S.*?)\s*$/u.exec(line)?.groups?.title)
+        .map((line) => {
+            const match = /^\s*FAIL\b\s*(?<title>\S.*?)\s*$/u.exec(line);
+            const groups = match === null ? undefined : match.groups;
+            return groups === undefined ? undefined : groups.title;
+        })
         .filter((title): title is string => title !== undefined);
 
 const verifyBlock = (root: string, ticket: string): string[] => {

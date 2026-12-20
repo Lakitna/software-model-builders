@@ -194,8 +194,7 @@ describe('startGate spawns the planned command (RISK-tool-gate-22)', () => {
             'pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "...{apps/test-pyramid}" --filter "!model-builders" test && pnpm test:site',
         ]);
         const { scope } = readGateRecord(gateDirectory(TICKET), 'test');
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        if (scope?.kind !== 'changed') {
+        if (scope === undefined || scope.kind !== 'changed') {
             throw new Error('expected the record to carry a changed scope');
         }
         expect(scope.members).toStrictEqual([

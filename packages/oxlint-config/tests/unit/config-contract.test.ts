@@ -1,6 +1,6 @@
 /**
  * RISK-pkg-oxlintcfg-04 to RISK-pkg-oxlintcfg-07 / RISK-pkg-oxlintcfg-08 to
- * RISK-pkg-oxlintcfg-12 — the portable strict factory is the whole base ruleset and the caller owns
+ * RISK-pkg-oxlintcfg-13 — the portable strict factory is the whole base ruleset and the caller owns
  * every repo-specific choice.
  *
  * Silent regressions on a correct tree:
@@ -11,6 +11,8 @@
  *    run.
  *  - RISK-pkg-oxlintcfg-08 to -12: the factory ignores a caller option, so a consumer's documented
  *    ignore, rule exception, override or linter option is silently lost.
+ *  - RISK-pkg-oxlintcfg-13: the base rules overwrite a caller's rule exception on a base rule, so a
+ *    documented exception on `complexity` or `max-params` is silently lost.
  */
 import { readFileSync } from 'node:fs';
 
@@ -99,6 +101,15 @@ describe('RISK-pkg-oxlintcfg-09 / RISK-pkg-oxlintcfg-10 the caller owns rules ov
         expect(config.rules['oxc/no-async-await']).toBe('off');
         expect(config.rules.complexity).toStrictEqual(['error', { max: 20 }]);
         expect(config.rules['max-params']).toStrictEqual(['error', { max: 5 }]);
+    });
+});
+
+describe('RISK-pkg-oxlintcfg-13 the caller overrides a base rule', () => {
+    it('a caller rule override on a base rule wins over the base limit', () => {
+        const config = strictConfig({ rules: { complexity: 'off', 'max-params': 'off' } });
+
+        expect(config.rules.complexity).toBe('off');
+        expect(config.rules['max-params']).toBe('off');
     });
 });
 

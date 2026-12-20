@@ -99,8 +99,11 @@ export const workspaceMembers = (root: string = process.cwd()): WorkspaceMember[
     const text = readFileSync(path.resolve(root, 'pnpm-workspace.yaml'), 'utf8');
     const patterns = text
         .split('\n')
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        .map((line) => PACKAGE_GLOB.exec(line)?.groups?.glob)
+        .map((line) => {
+            const match = PACKAGE_GLOB.exec(line);
+            const groups = match === null ? undefined : match.groups;
+            return groups === undefined ? undefined : groups.glob;
+        })
         .filter((glob): glob is string => glob !== undefined)
         .map((glob) => globToRegExp(`${glob}/*`));
     const committed = readGitExact(['ls-tree', '-r', '--name-only', '-z', 'HEAD'], root);

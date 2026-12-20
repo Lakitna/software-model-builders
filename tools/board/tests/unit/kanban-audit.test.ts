@@ -76,7 +76,13 @@ A ticket whose frontmatter parses and whose body carries the Reviewer's heading.
 as a `## Result` section when a case needs a citation; `status` chooses the closing column; `review`
 replaces the heading, and an empty string omits it, so a case can prove a close is refused.
 */
-function ticket(id: string, result?: string, status = 'done', review = REVIEW_HEADING): string {
+function ticket(
+    id: string,
+    result?: string,
+    status = 'done',
+    review = REVIEW_HEADING,
+    labels: readonly string[] = []
+): string {
     const lines = [
         '---',
         `id: "${id}"`,
@@ -87,7 +93,7 @@ function ticket(id: string, result?: string, status = 'done', review = REVIEW_HE
         'created: "2026-11-26T00:00:00.000Z"',
         'modified: "2026-11-26T00:00:00.000Z"',
         'completedAt: null',
-        'labels: []',
+        `labels: ${JSON.stringify(labels)}`,
         'order: "a00"',
         '---',
         '',
@@ -574,6 +580,28 @@ describe('pnpm board audit gate records', () => {
         expect(exit).toBe(1);
         expect(output).toContain('alpha-ticket');
         expect(output).toContain('no review section');
+    });
+
+    it('still audits a done ticket carrying only the wontfix label', async () => {
+        // RISK-tool-board-50: the unfenced `## Wontfix` heading is the abandon record, not the label,
+        // so a label-only done ticket with no review section and a foreign citation still fails.
+        const root = await makeFixture({
+            'board/alpha-ticket.md': ticket(
+                'alpha-ticket',
+                'Gate: `tmp/gate/beta-ticket/verify.exit.json`.',
+                'done',
+                '',
+                ['wontfix']
+            ),
+            'board/beta-ticket.md': ticket('beta-ticket'),
+            'tmp/gate/beta-ticket/verify.exit.json': record('beta-ticket'),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('no review section');
+        expect(output).toContain('foreign ticket');
     });
 });
 

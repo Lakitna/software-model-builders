@@ -24,7 +24,7 @@ pnpm test             # unit + per-app e2e (chromium + firefox) + package GUI su
 pnpm test:site        # just the site-level e2e (assembles dist/ first)
 pnpm typecheck        # strict typecheck everywhere: src, configs, tests, and the root tooling
 pnpm lint             # root configs + the one strict flat config, per package
-pnpm boundaries       # module-boundary guardrails (dependency-cruiser)
+pnpm boundaries       # module-boundary guardrails (oxcruise)
 pnpm verify:dist      # deployable-output contract check on dist/
 pnpm verify:workspace # the root workspace conformance gates (style ids, suites, baselines, size budget)
 pnpm verify           # the whole gate: format, typecheck, lint, deadcode, deadcss, requirements,
@@ -85,7 +85,7 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   `verify`/`test` gate, the encoding/baseline/risk checks and the ticket-result helpers) and
   `scaffold/` (`create-builder.ts`).
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
-- `.dependency-cruiser.mjs` — the module-boundary rules behind `pnpm boundaries`.
+- `oxcruise.config.ts` — the module-boundary rules behind `pnpm boundaries`.
 
 ## Testing
 

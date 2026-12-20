@@ -173,8 +173,10 @@ export const collectRiskedRequirements = async (root: string): Promise<RiskedReq
             if (line.startsWith('### ')) {
                 const heading = RISK_HEADING_ID.exec(line);
                 isOpen = heading !== null;
-                // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-                riskId = heading?.groups?.id ?? 'RISK-…';
+                riskId =
+                    heading === null || heading.groups === undefined
+                        ? 'RISK-…'
+                        : (heading.groups.id ?? 'RISK-…');
                 headerPipes = undefined;
                 hasRequirementsRow = false;
                 continue;

@@ -51,8 +51,6 @@ web_modules/
 # Optional npm cache directory
 .npm
 
-# Optional eslint cache
-.eslintcache
 
 # Optional stylelint cache
 .stylelintcache
@@ -138,7 +136,6 @@ blob-report/
 .pnpm-store/
 
 # local tool output
-.eslint-out.json
 
 # Temporary agent files
 /PLAN.md

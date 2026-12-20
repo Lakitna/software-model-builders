@@ -178,12 +178,13 @@ change invalidated, and file a ticket for every defect you will not fix.
       verdict and leave it to the Analyzer. Leave `questions`/`backlog` (the owner's) and
       `done`/`archived` (history) alone too. **Correct the citation, not the spec:** change only the
       path, symbol, line count, command or id the change invalidated, in every section that cites
-      it, preserving intent, order and size. A spec invalidated beyond a citation is re-analysis —
-      file a `to-analyze` ticket naming the invalidating change and name the stale ticket in the
-      verdict; do not rewrite the spec or move the ticket (no role owns a `to-plan`/`todo` →
-      `to-analyze` move). The docs-only fast lane may skip `board cites` when no code, symbol,
-      command or line count moved and no citation is the change's subject. Record the sweep in the
-      `## Dev lead review`: the tickets corrected, or the needles searched and `swept: none`.
+      it, preserving intent, order and size. A spec invalidated beyond a citation is re-analysis:
+      name the stale ticket and the invalidating change in the verdict so the Planner or
+      Orchestrator can demote it to `to-analyze`; do not rewrite its spec, do not move the ticket
+      yourself and do not file a `to-analyze` duplicate/wrapper for the stale ticket. The docs-only
+      fast lane may skip `board cites` when no code, symbol, command or line count moved and no
+      citation is the change's subject. Record the sweep in the `## Dev lead review`: the tickets
+      corrected, or the needles searched and `swept: none`.
     - **`todo` order** — initial order is set by the Planner; you re-sequence only when this change
       makes the order wrong: a ticket whose `Preconditions` need one that landed below it, one that
       must ship before its dependency, one this change made urgent (unblocks or re-blocks a gate),

@@ -270,6 +270,50 @@ describe('check-result analysis (RISK-tool-gate-05)', () => {
         expect(extractPathTokens(`Touch \`${nested}\`.`)).toEqual(new Set([nested]));
     });
 
+    it('reads a dotted .ts.tmpl path as the whole path in ### Changed, ## Work and drift (RISK-tool-gate-33)', () => {
+        const template = 'tools/scaffold/template-builder/playwright.config.ts.tmpl';
+        const truncated = 'tools/scaffold/template-builder/playwright.config.ts';
+        const report = analyseResult(
+            context({
+                ticketBody: ticketBody({
+                    work: [`1. Touch \`${template}\`.`],
+                    changed: [SOURCE, SPEC, template],
+                    changedBullets: [`- \`${template}\` — one row`],
+                }),
+                changed: [SOURCE, SPEC, template],
+                records: [
+                    verifyRecord({
+                        treePaths: {
+                            [SOURCE]: 'aaa',
+                            [SPEC]: 'bbb',
+                            [template]: 'ccc',
+                        },
+                    }),
+                ],
+                drift: [template],
+            })
+        );
+
+        expect(extractPathTokens(`Touch \`${template}\`.`)).toEqual(new Set([template]));
+        expect(extractPathTokens(`Touch \`${template}\`.`)).not.toContain(truncated);
+        expect(blocking(report)).not.toContainEqual(
+            expect.objectContaining({ code: 'claimed-unchanged' })
+        );
+        expect(blocking(report)).not.toContainEqual(
+            expect.objectContaining({ code: 'unclaimed-change' })
+        );
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ severity: 'blocking', code: 'ticket-drift' })
+        );
+        expect(report.findings).not.toContainEqual(
+            expect.objectContaining({ severity: 'reported', code: 'sibling-drift' })
+        );
+    });
+
+    it('reads a bare .tmpl name as a whole path token (RISK-tool-gate-33)', () => {
+        expect(extractPathTokens('Touch `model.tmpl`.')).toEqual(new Set(['model.tmpl']));
+    });
+
     it('does not count a Work git-show or path:line read as a claim', () => {
         const report = analyseResult(
             context({
@@ -1428,6 +1472,21 @@ describe('check-result CLI (RISK-tool-gate-05)', () => {
         const result = run(id);
 
         expect(result.status).toBe(0);
+    });
+
+    it('blocks a null-scope test record as malformed rather than throwing', async () => {
+        const id = 'null-scope-ticket';
+        await writeFile(scriptPath(), 'null-scope\n');
+        await writeTicket(id, cliTicketBody());
+        await writeRecord(id);
+        const head = git(['rev-parse', 'HEAD']).trim();
+        const nullScope: unknown = JSON.parse('null');
+        await writeScopedTestRecord(id, nullScope, head);
+
+        const result = run(id);
+
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain('scope-malformed');
     });
 
     it('blocks a scoped record whose scope omits a changed path', async () => {

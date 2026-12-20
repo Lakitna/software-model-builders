@@ -46,24 +46,21 @@ export const parseVerifySummary = (verifyLogText: string): SummaryRow[] | undefi
         if (match === null) {
             continue;
         }
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const status = match.groups?.status ?? '';
+        const status = match.groups === undefined ? '' : (match.groups.status ?? '');
         const failed = FAILED.exec(status);
         let exit: number | undefined;
         if (failed !== null) {
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            exit = Number(failed.groups?.code);
+            exit = Number(failed.groups === undefined ? undefined : failed.groups.code);
         } else if (/\bok\b/u.test(status)) {
             exit = 0;
         }
         if (exit === undefined) {
             continue;
         }
+        const { groups } = match;
         rows.push({
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            name: match.groups?.name ?? '',
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            duration: match.groups?.duration ?? '',
+            name: groups === undefined ? '' : (groups.name ?? ''),
+            duration: groups === undefined ? '' : (groups.duration ?? ''),
             exit,
         });
     }

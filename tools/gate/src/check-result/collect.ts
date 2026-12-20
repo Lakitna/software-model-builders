@@ -21,6 +21,7 @@ import {
     treeReport,
     untrackedDrift,
 } from '@repo/workspace-state';
+import { isChangedScope } from '../change-scope';
 import { collectRequirements, collectRisks } from '../verify-risks';
 import { taskExitOf } from '../verify-summary';
 import { findFullTestBaseline } from '../test-baseline';
@@ -173,8 +174,7 @@ export const collectResult = async ({
     // record at the same `head` as its baseline. Read them only when a scoped record exists, so an
     // older or full record does not depend on the workspace files.
     const scopedTest = records.find(
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        ({ record }) => record.gate === 'test' && record.scope?.kind === 'changed'
+        ({ record }) => record.gate === 'test' && isChangedScope(record.scope)
     );
     let members: readonly WorkspaceMember[] | undefined;
     let baseline: GateRecordEntry | undefined;

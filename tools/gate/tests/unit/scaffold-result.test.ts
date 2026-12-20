@@ -265,4 +265,38 @@ describe('findMissingRecords (RISK-tool-gate-05)', () => {
             await rm(cwd, { recursive: true, force: true });
         }
     });
+
+    it('renders a null-scope test record as malformed rather than throwing', async () => {
+        const cwd = await mkdtemp(path.join(tmpdir(), 'scaffold-result-null-scope-'));
+        try {
+            const recordDirectory = path.join(cwd, 'tmp', 'gate', 'null-scope-ticket');
+            await mkdir(recordDirectory, { recursive: true });
+            await writeFile(
+                path.join(recordDirectory, 'verify.exit.json'),
+                JSON.stringify({ gate: 'verify', exit: 0, tree: 'aaaa1111bbbb', duration: '51s' })
+            );
+            const nullScope: unknown = JSON.parse('null');
+            await writeFile(
+                path.join(recordDirectory, 'test.exit.json'),
+                JSON.stringify({
+                    gate: 'test',
+                    ticket: 'null-scope-ticket',
+                    exit: 0,
+                    tree: 'cccc2222dddd',
+                    duration: '1m 2s',
+                    scope: nullScope,
+                })
+            );
+
+            const result = spawnSync(process.execPath, [SCRIPT, 'null-scope-ticket'], {
+                cwd,
+                encoding: 'utf8',
+            });
+
+            expect(result.status).toBe(0);
+            expect(result.stdout).toContain('scope `malformed`');
+        } finally {
+            await rm(cwd, { recursive: true, force: true });
+        }
+    });
 });

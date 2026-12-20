@@ -236,8 +236,7 @@ const main = (): void => {
     const changed = paths.length === 0 ? undefined : readChanged(paths);
     const testRecord = records.find((record) => record.gate === 'test');
     let baseline: FullTestBaseline | undefined;
-    // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-    if (testRecord?.scope?.kind === 'changed') {
+    if (testRecord !== undefined && isChangedScope(testRecord.scope)) {
         baseline = findFullTestBaseline(path.dirname(directory), testRecord);
     }
 

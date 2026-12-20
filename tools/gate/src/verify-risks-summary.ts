@@ -68,8 +68,9 @@ const parseLedger = (text: string): ParsedLedger => {
         const isTableLine = line.trimStart().startsWith('|');
         if (line.startsWith('### ')) {
             isSummaryOpen = false;
-            // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-            currentSection = RISK_HEADING_ID.exec(line)?.groups?.id;
+            const heading = RISK_HEADING_ID.exec(line);
+            const groups = heading === null ? undefined : heading.groups;
+            currentSection = groups === undefined ? undefined : groups.id;
             if (currentSection !== undefined) {
                 headings.add(currentSection);
                 fieldsBySection.set(currentSection, new Map());
@@ -103,8 +104,10 @@ const parseLedger = (text: string): ParsedLedger => {
         if (field === undefined) {
             continue;
         }
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        fieldsBySection.get(currentSection)?.set(...field);
+        const section = fieldsBySection.get(currentSection);
+        if (section !== undefined) {
+            section.set(...field);
+        }
     }
     return { headings, rows, fieldsBySection, hasSummary, totals };
 };
@@ -163,10 +166,9 @@ const compareTotals = (document: string, parsed: ParsedLedger, totals: string): 
     const problems: string[] = [];
     const declared = new Map<string, number>();
     for (const match of totals.matchAll(TOTALS_COUNT)) {
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const count = match.groups?.count;
-        // oxlint-disable-next-line oxc/no-optional-chaining -- old ESLint prefers the optional chain
-        const status = match.groups?.status;
+        const { groups } = match;
+        const count = groups === undefined ? undefined : groups.count;
+        const status = groups === undefined ? undefined : groups.status;
         if (count !== undefined && status !== undefined) {
             declared.set(status, Number(count));
         }
