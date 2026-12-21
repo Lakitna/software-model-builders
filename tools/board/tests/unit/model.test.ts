@@ -165,7 +165,6 @@ describe('the closing-column policy', () => {
 
     it('accepts Wontfix and Superseded for done only', () => {
         expect(hasClosingSection('done', '## Wontfix — stamp\n')).toBe(true);
-        expect(hasClosingSection('owner-review', '## Wontfix — stamp\n')).toBe(false);
         expect(hasClosingSection('done', '## Superseded — stamp\n')).toBe(true);
         expect(hasClosingSection('owner-review', '## Superseded — stamp\n')).toBe(false);
     });

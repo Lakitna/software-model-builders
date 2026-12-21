@@ -255,18 +255,18 @@ change invalidated, and file a ticket for every defect you will not fix.
     say what wrong looks like, in one sentence?_ **Then ask whose subject it is: an item about
     `agent_memory/` prose is `verified` by your read, never `owner-review`** — see the
     "`agent_memory/` prose is never an owner item" bullet in `agent_memory/model-builders.md`.
-    - A **yes** to the first makes it a test-shaped claim: leave the ticket in `review` as a
-      Blocking finding, or file the item as a `to-analyze` test ticket. "No test covers it" is a
-      coverage gap, never a subjective judgement, and never an `owner-review` owner item.
+    - A **yes** to the first makes it a test-shaped claim: raise a changes-requested verdict that
+      step 11 moves to `todo`, or file the item as a `to-analyze` test ticket. "No test covers it"
+      is a coverage gap, never a subjective judgement, and never an `owner-review` owner item.
     - A **no** to the second blocks admission to `owner-review`; an item judged against "the way it
       looked before" is not reviewable.
     - A **no** to the third blocks too: an instrument and artifact without a falsifier is Blocking,
       as is an item neither `verified`, tagged `subjective`, nor covered by an explicit empty list —
-      it keeps the ticket in `review`; an unanswered item is not a hand-off. A `subjective` tag
-      earns its place by surviving all three questions and does not excuse them; its definition is
-      in `agent_memory/model-builders.md`. **A behaviour-preserving change — verbatim move, no
-      baseline drift, no requirement edit — has an empty manual checklist and closes to `done`;** an
-      item invented on such a change is Blocking.
+      each raises a changes-requested verdict that step 11 moves to `todo`; an unanswered item is
+      not a hand-off. A `subjective` tag earns its place by surviving all three questions and does
+      not excuse them; its definition is in `agent_memory/model-builders.md`. **A
+      behaviour-preserving change — verbatim move, no baseline drift, no requirement edit — has an
+      empty manual checklist and closes to `done`;** an item invented on such a change is Blocking.
 11. **Deliver the ticket: `done` or `owner-review`.** A review is approved when there are no
     Blocking findings **and** the manual checklist is answered — every item `verified`, or tagged
     `subjective` and written `not verified — owner to run in owner review`, or an explicit `none`
@@ -282,7 +282,7 @@ change invalidated, and file a ticket for every defect you will not fix.
       heading is what unlocks the move** — the writer refuses a closing column without it, so append
       it first. A ticket the orchestrator's `pnpm board audit` names as closed without a review is
       reviewed in place: an approval leaves it where the **Columns** rule puts it, and a finding
-      moves it back to `review`;
+      moves it to `todo`;
     - the column, from the **Columns** rule applied once: a checklist item tagged `subjective` —
       written `not verified — owner to run in owner review` — sends the ticket to `owner-review`,
       where the owner ticks and moves it to `done`; an untagged item is Blocking in step 10, never a
@@ -290,13 +290,14 @@ change invalidated, and file a ticket for every defect you will not fix.
       `todo` or `in-progress`, theirs, not yours;
     - move it with `pnpm board move <id> <column>`.
 
-    Blocking findings keep the ticket in `review`: report what must change — a named defect is a
-    verdict — and an open **blocking** coverage handoff keeps the ticket in `review` until the
-    coverage verdict returns (step 8). Only a genuine owner-only category — a product/visual intent
-    the ticket does not state, a public identifier, a package boundary, a product/policy trade-off,
-    or a missing artefact — is parked in `questions` with options, per the constraint above; never a
-    board move, role-boundary mechanic or trivial ticket-text correction. A purely ticket-body
-    factual claim is returned to the Developer for its in-place correction path, not `questions`.
+    A changes-requested verdict appends `## Dev lead review — <ISO timestamp>` and moves it to
+    `todo` with `pnpm board move <id> todo`; an open **blocking** coverage handoff keeps the ticket
+    in `review` until the coverage verdict returns (step 8). Only a genuine owner-only category — a
+    product/visual intent the ticket does not state, a public identifier, a package boundary, a
+    product/policy trade-off, or a missing artefact — is parked in `questions` with options, per the
+    constraint above; never a board move, role-boundary mechanic or trivial ticket-text correction.
+    A purely ticket-body factual claim is returned to the Developer for its in-place correction
+    path, not `questions`.
 
 ## Re-review
 

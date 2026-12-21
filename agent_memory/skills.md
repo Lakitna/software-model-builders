@@ -21,6 +21,13 @@ loads it, and a role name ties the instruction to one dispatch. Name the step or
 instead. A path to a role's definition file, such as `.opencode/agents/planner.md`, stays because
 the path is the fact.
 
+## A portable skill names harness conventions, never product knowledge
+
+Board commands, `.devtool/features/`, `tools/dist`, `agent_memory/index.md` and the tier layout are
+the opinionated harness's contract; a portable skill may name them. The product's name, builders,
+style ids, output shape and brand rules belong only in product-side docs, never in a portable skill
+(`model-builders.md` § "What belongs to the harness and what belongs to the product").
+
 ## A stale pointer is a lint, not a hand fix
 
 `pnpm verify:references` (`tools/gate/src/verify-references.ts`) scans `.opencode/agents/<name>.md`

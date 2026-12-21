@@ -60,6 +60,27 @@ a ticket out of it, and a `backlog` ticket enters `to-analyze` only when the own
 board lints `to-plan` checklists and includes `to-plan` and `todo` in merge candidates, and the
 Planner alone moves `to-plan` to `todo`.
 
+## What belongs to the harness and what belongs to the product
+
+- **The workspace engine is an opinionated process harness.** Process method, process policy and
+  harness conventions sit hardcoded in it with no config seam and no caller override: tier layout,
+  board columns and closing headings, `.devtool/features/`, `tmp/gate/`, the verify plan and task
+  names, the `REQ`/`RISK` grammar and chain, the coverage-handoff protocol, file-size budget, the
+  `owner-review` limit, memory pruning, the role split, `agent_memory/`, `ARCHITECTURE.md`,
+  `tests/REQUIREMENTS.md`/`RISKS.md`. A new project adopts all of it wholesale; it does not tune it.
+  Tier and `pnpm` script names are harness conventions, not product knowledge.
+- **Product knowledge never enters the engine.** It is what this product ships: the builders'
+  models, geometry and renderers; style ids and their order; `#p=`/`#s=`; `model-builders:*` keys;
+  bundle and download names; `data-*` hooks and classes tests select; the `dist/` output shape;
+  shell, token, font and template content; design constraints and licensing. It lives in the product
+  layer and product runtime packages, never in an engine default or engine template.
+- **Public knowledge is the compatibility surface.** The product's is the public contract in
+  `ARCHITECTURE.md` § 6; changing it is owner-level. Harness conventions named in a portable skill
+  (board commands, `.devtool/features/`, `agent_memory/index.md`) are the harness's contract, not
+  product knowledge, so a portable skill may name them.
+- **Portability means adoption, not configuration.** The engine travels whole; a project writes its
+  product layer fresh. Parameterizing process policy for a hypothetical consumer is not the goal.
+
 ## Commits belong to the owner
 
 **Never run `git commit` or any commit-producing command.** When a change is complete and verified,
@@ -350,7 +371,7 @@ the owner will be asked to tick. Each carries three things:
 3. **One falsifier:** "what wrong looks like", in a sentence.
 
 **The tag is the only key:** an untagged `not verified — owner to run in owner review` is Blocking
-and keeps the card in `review`. The Analyzer (`analyzer.md` § Analysis › Write the spec) and the
+and moves the card to `todo`. The Analyzer (`analyzer.md` § Analysis › Write the spec) and the
 Developer (`developer.md` step 8) author checklist items; the Code Reviewer admits the card against
 this definition.
 

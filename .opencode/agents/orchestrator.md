@@ -386,7 +386,9 @@ that implemented the ticket and the next review reuses the Code Reviewer session
 verdict. A rework that changes only the ticket body (gitignored) leaves the tracked tree untouched.
 `check-result` stays clean at the recorded tree and no re-gate is needed. If any tracked file moved,
 the Developer re-gates. After the verdict returns, check the ticket's column: a changes-requested
-verdict must leave the ticket in `todo`. If it is still in `review`, send the same reviewer session
+verdict must leave the ticket in `todo`, unless an open blocking coverage handoff holds it in
+`review` (the Code Reviewer's blocking-handoff hold; do not follow up a ticket an open blocking
+handoff legitimately holds in `review`). If it is still in `review`, send the same reviewer session
 a one-line follow-up to make its own `pnpm board move <id> todo`; you do not move it yourself.
 
 A Developer return does not close the round, whatever the column. Once the Code Reviewer has run, if

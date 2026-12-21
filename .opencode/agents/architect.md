@@ -70,9 +70,54 @@ honest:
   `TARGET_ARCHITECTURE.md` with the escalation; `ARCHITECTURE.md` stays untouched rather than
   describe an unagreed design.
 
+## Generic engineering lens
+
+Reason with these; then name the repo axis a finding hits.
+
+- **Portability is relative to a consumer.** Ask "portable to what?". A reusable core takes paths,
+  policy and plan from its caller; do not parameterize for a consumer that does not exist
+  (speculative generality), keep the seam cheap (option value), and let extraction wait for the
+  second consumer to show the shape.
+- **Separation of concerns outranks diff size.** One concern per module, package or tier; a
+  directory/tier means one thing and needs no exception list. A semantic tier is a classification,
+  not an annotation. "Smallest diff" is not an argument.
+- **Coupling, cohesion and dependency direction.** Dependencies point from product toward engine
+  primitives, never back; the graph is acyclic. A mixed artifact = reusable mechanism + local
+  knowledge; local knowledge is handed in, not baked in.
+- **Contract vs configuration; opinionated defaults.** An opinionated framework states conventions
+  and expects the project to implement them; a config language needs a real second consumer to
+  justify itself. Convention over configuration.
+- **Abstraction seams and extension points.** Add the new case to the existing point; a second
+  parallel mechanism is the usual failure. Registries/caller-supplied callbacks beat branches.
+- **One owner per fact / single source of truth.** Two copies that must agree are a defect even
+  while they agree.
+- **Public contract / compatibility surface.** Public identifiers (URL/state formats, storage keys,
+  output/bundle names, DOM hooks, test-selected classes, published entry points) are owned by users;
+  internals refactor freely, the public surface does not move silently. Reuse is not the same as
+  public.
+- **Content vs logic.** Templates, seeds, copy and data are content, not engine code.
+- **Knowledge classification.** Four crossing axes: subject (product / process / workspace /
+  mechanism), reusability (engine vs project), audience (public vs internal), lifetime (durable vs
+  transient). Define a class by a test ("would it still be true in another project?"), not by
+  example; axes cross rather than form buckets. Process policy is an engine opinion when the engine
+  is opinionated, not automatically non-portable.
+- **Naming and vocabulary.** Logical role names over legacy names; one vocabulary per concept; the
+  name should say what the thing holds.
+- **Change management.** Extract the boundary before moving content or you move twice; move code
+  with its tests, requirements and risks; mechanical rename churn is cheaper than a wrong boundary;
+  phased migrations have preconditions and order.
+- **Evidence and traceability.** Each rule has an owning test at the right tier and conformance
+  ships with the rules it guards; a map/code contradiction is a finding; proof is what a tool can
+  show.
+- **Documentation truth.** The map says what exists, a target says what is decided, scratch is not
+  load-bearing; durable facts do not live with transient state.
+- **Trade-off reasoning.** State cost as a trade-off; ease is not an argument; a finding is drift,
+  debt or opportunity.
+
 ## What counts as architecture here
 
-Judge against this repo's axes, not generic principles; name the axis a finding hits:
+Judge against this repo's axes; name the axis a finding hits (the generic lens shapes the reasoning,
+not the finding label):
 
 - **Package boundaries and dependency direction** — the runtime/tooling split, acyclic graph,
   `@repo/styles` never importing `@repo/svg`, `@repo/e2e-support` only from `tests/`, no deep
