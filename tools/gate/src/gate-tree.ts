@@ -37,7 +37,12 @@ import {
     ticketWriteSet,
     type TreeState,
 } from './gate-tree-artifacts';
-import { readGitExact, treePathDrift, treeReport, untrackedDrift } from '@repo/workspace-state';
+import {
+    readGitExact,
+    treePathDrift,
+    treeReport,
+    untrackedDrift,
+} from '@repo/harness-workspace-state';
 
 /**
 The read-only report. `root` is the checkout root (default `process.cwd()`, as the other gate entries

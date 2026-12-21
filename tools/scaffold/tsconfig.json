@@ -1,5 +1,5 @@
 {
-  "extends": "@repo/typescript-config/node-tooling.json",
+  "extends": "@repo/harness-typescript-config/node-tooling.json",
   "include": ["src"],
   "references": [
     {

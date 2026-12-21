@@ -54,7 +54,7 @@ describe('gate:wait launch', () => {
 
         expect(readScripts(manifest)['build:wait']).toBeUndefined();
         expect(config).toContain("'wait-for-gate': 'src/wait-for-gate.ts'");
-        expect(config).toContain('outDir: TOOLS_OUT_DIR');
+        expect(config).toContain("outDir: '../../tools/dist'");
         expect(config).not.toContain('dist-wait');
     });
 });

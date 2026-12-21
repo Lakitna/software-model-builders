@@ -2,10 +2,10 @@
 
 Index and rules: `model-builders.md`. Site-wide.
 
-- **Layout:** a pnpm workspace (`apps/*`, `packages/*`, `tools/*`) with no Turborepo. Root scripts
-  delegate to `pnpm -r`; root `test` pins `--workspace-concurrency=1` because two browser suites at
-  once CPU-starve each other. Ports: pyramid 8081, graph 8082, mindsets 8100, `@repo/ui` 8083,
-  `@repo/svg` 8084, `@repo/e2e-support` 8085, site suite 8090.
+- **Layout:** a pnpm workspace (`apps/*`, `harness/*`, `packages/*`, `tools/*`) with no Turborepo.
+  Root scripts delegate to `pnpm -r`; root `test` pins `--workspace-concurrency=1` because two
+  browser suites at once CPU-starve each other. Ports: pyramid 8081, graph 8082, mindsets 8100,
+  `@repo/ui` 8083, `@repo/svg` 8084, `@repo/e2e-support` 8085, site suite 8090.
 - **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`.
 - **No `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`:** exempting packages from pnpm's
   release-age check is a security control bypass (owner rule). A pinned version waits to mature
@@ -17,95 +17,114 @@ Index and rules: `model-builders.md`. Site-wide.
   time; no package compiles its exports and none publishes a `dist`. The only package outputs are
   the gitignored `dist/e2e` harness bundles in `ui` and `svg`, the generated font files in
   `@repo/fonts`, and the built font generator under `packages/fonts/scripts/dist/`. Node strips the
-  types natively, which is how oxlint loads `@repo/oxlint-config` from the root `oxlint.config.ts`.
-  A package entry that a Node config loader imports must be one self-contained module, because
-  Node's ESM resolver cannot follow an extensionless relative import in a JIT barrel; that is why
-  `@repo/build-config`, `@repo/test-config` and `@repo/oxlint-config` are single-file entries. An
-  explicit `./sibling.ts` specifier resolves once the package project and consumers set
-  `allowImportingTsExtensions`, as `tsc` and `tsdown` need: `@repo/workspace-state`'s `src/index.ts`
-  imports `./tree-state.ts`, and `tsdown` inlines it into the compiled `tools/dist/cli.js` and
-  `tools/dist/gate.js`. A JIT package can expose a self-contained subpath for a Node loader:
-  `@repo/styles/chrome-sheets` resolves to `src/chrome/sheets.ts`, which imports nothing, so a
-  `tsdown.config.ts` can read `CHROME_SHEETS` while the barrel stays consumer-only.
+  types natively, which is how oxlint loads `@repo/harness-oxlint-config` from the root
+  `oxlint.config.ts`. A package entry that a Node config loader imports must be one self-contained
+  module, because Node's ESM resolver cannot follow an extensionless relative import in a JIT
+  barrel; that is why `@repo/build-config`, `@repo/harness-node-tool-build`, `@repo/test-config`,
+  `@repo/harness-test-config` and `@repo/harness-oxlint-config` are single-file entries. An explicit
+  `./sibling.ts` specifier resolves once the package project and consumers set
+  `allowImportingTsExtensions`, as `tsc` and `tsdown` need: `@repo/harness-workspace-state`'s
+  `src/index.ts` imports `./tree-state.ts`, and `tsdown` inlines it into the compiled
+  `harness/dist/cli.js` and `tools/dist/gate.js`. A JIT package can expose a self-contained subpath
+  for a Node loader: `@repo/styles/chrome-sheets` resolves to `src/chrome/sheets.ts`, which imports
+  nothing, so a `tsdown.config.ts` can read `CHROME_SHEETS` while the barrel stays consumer-only.
 - **CRITICAL: a `@repo/*` package imported from an app's `src/` is a devDependency, never a
   dependency.** tsdown auto-externalizes `dependencies`, which ships a bare `@repo/…` specifier the
   browser cannot resolve, and the app dies at boot.
 - **The portable oxlint factory's `strictConfig` takes caller `ignores`, `rules`, `overrides` and
   linter `options`,** with the root `oxlint.config.ts` supplying this repo's settings (including
-  `typeAware` and `reportUnusedDisableDirectives`). `@repo/typescript-config`'s `base.json` is
-  self-contained (an `extends` escaping the package breaks under symlink resolution) and carries no
-  `include`.
+  `typeAware` and `reportUnusedDisableDirectives`). `@repo/harness-typescript-config`'s `base.json`
+  is self-contained (an `extends` escaping the package breaks under symlink resolution) and carries
+  no `include`.
 - **Packages:** `theme`, `fonts` (owns the woff2 files), `styles` (primitives, registry, contrast,
   recipes, validation; style data stays per app), `ui` (DOM, controls, history, settings, gestures,
   export plumbing, dialog kit), `svg` (element builders, `serializeSvg`, text metrics, noise),
-  `builder` (the `Builder<TModel>` contract and the shape-fill wire codec), plus the tooling ones.
+  `builder` (the `Builder<TModel>` contract and the shape-fill wire codec). Config tooling lives in
+  `harness/`.
 - **`@repo/e2e-support` owns no storage-key literal.** `packages/e2e-support/src/keys.ts`'s
   `STORAGE_KEYS` re-exports the constants from `@repo/theme` and `@repo/ui`, so a typo in an owner
   constant reaches every suite. Its consumers read `STORAGE_KEYS.theme`, `style`, `colorModel`,
   `pngExport` and `svgExport`.
-- **`@repo/typescript-config` owns the compiler options; apps only extend it.** Every
-  `apps/*/tsconfig.json` extends `@repo/typescript-config/browser-app.json` plus `include: ["src"]`
-  and the node reference; each `tests/tsconfig.json` extends the same preset with `types: ["node"]`.
-  `packages/typescript-config/tests/unit/app-tsconfig.test.ts` fails if an app re-inlines
-  `compilerOptions`. The package carries no `lint` script because `@repo/oxlint-config` and
-  `@repo/test-config` dev-depend on it, so a reverse devDependency would close a workspace task
-  cycle and `pnpm -r typecheck` refuses to run; its vitest config is self-contained. Do not add a
-  wrapper without breaking that cycle first.
+- **`@repo/harness-typescript-config` owns the compiler options; apps only extend it.** Every
+  `apps/*/tsconfig.json` extends `@repo/harness-typescript-config/browser-app.json` plus
+  `include: ["src"]` and the node reference; each `tests/tsconfig.json` extends the same preset with
+  `types: ["node"]`. `tests/workspace/contract/app-tsconfig.test.ts` fails if an app re-inlines
+  `compilerOptions`. The package carries no `lint` script because `@repo/harness-oxlint-config` and
+  `@repo/harness-test-config` dev-depend on it, so a reverse devDependency would close a workspace
+  task cycle and `pnpm -r typecheck` refuses to run; its vitest config is self-contained. Do not add
+  a wrapper without breaking that cycle first.
 - **A preset is proven by its resolved chain, not its file-local keys.**
-  `packages/typescript-config/tests/unit/app-tsconfig.test.ts`'s `resolveConfig` resolves every
+  `harness/typescript-config/tests/unit/app-tsconfig.test.ts`'s `resolveConfig` resolves every
   preset through `tests/unit/tsconfig-reader.ts`, a local JSONC reader that merges the `extends`
   chain because `typescript@7` dropped the classic compiler API from its root export, so the
   asserted values are the inherited ones. Deleting `types: []` from `base.json` reds the base and
   browser cases.
-- **`tools/` is a third workspace tier for root machinery.** `pnpm-workspace.yaml` lists `tools/*`.
-  `tools/build` (`@repo/tool-build`), `tools/gate` (`@repo/tool-gate`), `tools/scaffold`
-  (`@repo/tool-scaffold`) and `tools/board` (`@repo/tool-board`) are private `0.0.0` CLI packages
-  with no `exports` and no `main`: a tool is not an importable library and no app or package may
-  import one. Each has the repo's guards (`tsconfig.json` extending `node-tooling.json`,
+- **`harness/` is the product-free tier for generic tooling.** `pnpm-workspace.yaml` lists
+  `harness/*`; `harness/typescript-config` (`@repo/harness-typescript-config`),
+  `harness/oxlint-config` (`@repo/harness-oxlint-config`), `harness/node-tool-build`
+  (`@repo/harness-node-tool-build`, the generic Node CLI bundling factory and `HARNESS_OUT_DIR`),
+  `harness/test-config` (`@repo/harness-test-config`, the generic unit/component test factories and
+  `createServeCommand`), `harness/workspace-state` (`@repo/harness-workspace-state`, the git and
+  working-tree primitives), `harness/serve` (`@repo/harness-serve`, the zero-dependency static
+  server built to `harness/dist/serve.js`) and `harness/board` (`@repo/harness-board`, the board CLI
+  built to `harness/dist/cli.js`) live there, with the `REQ-harness-<tag>-NN` /
+  `RISK-harness-<tag>-NN` namespace and the `harness` ledger group in
+  `tools/gate/src/verify-risks-ledger.ts` `GROUPS` (id grammar: `tools/gate/src/ids.ts` `MARKER`).
+  Product-shape config-contract tests live product-side in `tests/workspace/contract/`.
+- **`harness/board` is a tsdown bundling package whose script is `build:cli`, not a bare `build`.**
+  `build:harness` skips it; the root `board` script runs its scoped `build:cli` to build one `cli`
+  entry into `harness/dist/cli.js` and runs that compiled file, so `pnpm board` needs no prior
+  `build:harness` and never runs `.ts` source. Its relative imports carry `.ts`, and its
+  `tsconfig.json` sets `allowImportingTsExtensions`. `harness/board`'s `src/model/` owns the
+  frontmatter, order and closing-policy model, `src/board/read.ts` is its one read path,
+  `src/board/{lock,write}.ts` hold the writer lock and write helpers, `src/commands/write/` holds
+  `move`, `new`, `place` and `merge`, and `src/command.ts` with `src/registry.ts` form the command
+  extension point the `src/cli.ts` dispatcher resolves `pnpm board <command>` through.
+- **`tools/` is a workspace tier for root machinery.** `pnpm-workspace.yaml` lists `tools/*`.
+  `tools/gate` (`@repo/tool-gate`) and `tools/scaffold` (`@repo/tool-scaffold`) are private `0.0.0`
+  CLI packages with no `exports` and no `main`: a tool is not an importable library and no app or
+  package may import one. Each has the repo's guards (`tsconfig.json` extending `node-tooling.json`,
   `tsconfig.node.json`); a tool with a test tier also carries a `vitest.config.ts` using
-  `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds the three tools with a bare
-  `build` script (`build`, `gate`, `scaffold`) into the shared, non-destructive `tools/dist/` folder
-  (`TOOLS_OUT_DIR`, `clean: false`), and `pnpm -r build` also builds them. `tools/board` is a fourth
-  tsdown bundling tool whose script is `build:cli`, not a bare `build`, so `build:tools` skips it;
-  the root `board` script runs its scoped `build:cli` to build one `cli` entry into
-  `tools/dist/cli.js` and runs that compiled file, so `pnpm board` needs no prior `build:tools` and
-  never runs `.ts` source. Its relative imports carry `.ts`, and its `tsconfig.json` sets
-  `allowImportingTsExtensions`. A built tool's CLI entry is a `pnpm` script, and a caller uses that
-  script. `tools/board`'s `src/model/` owns the frontmatter, order and closing-policy model,
-  `src/board/read.ts` is its one read path, `src/board/{lock,write}.ts` hold the writer lock and
-  write helpers, `src/commands/write/` holds `move`, `new`, `place` and `merge`, and
-  `src/command.ts` with `src/registry.ts` form the command extension point the `src/cli.ts`
-  dispatcher resolves `pnpm board <command>` through.
-- **`tools/build` has no unit tier.** `RISK-tool-build-03` is `low_risk`; `tools/build` carries no
-  `test` script, no `vitest.config.ts` or `tests/tsconfig.json`, and its `typecheck` is
+  `defineUnitTestConfig({ setupFiles: [] })`. `pnpm build:tools` builds the two tools with a bare
+  `build` script (`gate`, `scaffold`) into the shared, non-destructive `tools/dist/` folder (every
+  config passes its own `'../../tools/dist'` literal, `clean: false`), and `pnpm -r build` also
+  builds them. A built tool's CLI entry is a `pnpm` script, and a caller uses that script.
+- **`harness/serve` has no unit tier.** `RISK-harness-serve-01` is `low_risk`; `harness/serve`
+  carries no `test` script, no `vitest.config.ts` or `tests/tsconfig.json`, and its `typecheck` is
   `typecheck:src && typecheck:config`. `pnpm -r test` skips it; `pnpm -r typecheck` and `lint` still
   cover it. `parseServeArguments` and its `ServeArguments` interface stay module-private: the
-  function's only caller is `startServer`, so no export is offered for a tier that no longer exists.
-- **A primitive two tools share lives in `packages/`, never in one of them.** A tool has no
+  function's only caller is `startServer`, so no export is offered for a tier that does not exist.
+- **The product build entries temporarily live in `packages/build-config`.** `assemble-site`,
+  `verify-build` and `audit-css` are product-side (not in `harness/`), built by
+  `packages/build-config/tsdown.config.ts` to `packages/build-config/dist/`, with
+  `audit-css-declarations.json` at the package root; the tools ticket later moves them into
+  `tools/site-build` and `tools/css-audit`.
+- **A primitive two members share lives in `harness/`, never in one of them.** A tool has no
   `exports` or `main`, and no tool may import another (`no-tool-to-tool`), so git and working-tree
-  primitives live in `@repo/workspace-state`, an importable JIT package under `packages/`. This is
-  why `tree-state.ts` is not under `tools/`.
-- **Boundaries (`pnpm boundaries`):** `oxcruise apps packages tools` with `oxcruise.config.ts`
-  (pinned exactly `0.8.0`, pre-1.0) cruises `apps`, `packages` and `tools`: no app imports another
-  app or a tool, no package imports an app or a tool, no tool imports an app or another tool, no
-  package `src/` imports `@repo/e2e-support`, no deep imports into packages, no runtime cycles and
-  no path into `node_modules`. The `forbid` rules are `no-app-to-app`, the four tier crossings,
-  `no-tool-to-tool`, `no-src-into-e2e-support`, the two deep-import rules (allowing only the public
-  entries `src/index.ts`, `src/theme.ts`, `src/fonts.ts`, `src/tsdown.ts`, `src/chrome/sheets.ts`,
-  the TS entries actually in `packages/*/package.json` `exports`) and `no-path-into-node-modules`.
-  Every `forbid` rule sets `to.typeOnly: false`, so `import type` edges count. Of the six
-  `correctness` rules, only `circular-dependencies` stays `error`; the other five are `off` because
-  only cycles and boundaries run and Knip owns unused code. `circular-dependencies` is runtime-only:
-  oxcruise keeps `import type` edges as `type-only` kinds and the rule ignores them by default, so
-  two modules may reference each other through types only. `categories: { suspicious: "off" }`
-  because Knip stays the dead-code gate. `ignorePatterns` covers `**/dist/**`,
-  `**/node_modules/.pnpm/**` and `**/.baseline/**` rather than all of `node_modules`, so a literal
-  path into `node_modules` outside `.pnpm` stays visible to the forbid rule; `doNotFollow` covers
-  `**/node_modules/**`. Oxcruise always extracts `new URL(..., import.meta.url)`, and with
-  `unresolved-dependencies` off those fixture-root directory specifiers do not report; rules see
-  only resolvable imports. A new package entry name is an `oxcruise.config.ts` deep-import `forbid`
-  edit. `pnpm boundaries` warns that `no-path-into-node-modules` matched no module on a clean tree
-  because no non-`.pnpm` `node_modules` module exists until one is seeded.
+  primitives live in `@repo/harness-workspace-state`, an importable JIT package under `harness/`.
+  This is why `tree-state.ts` is not under `tools/` or under `harness/board`.
+- **Boundaries (`pnpm boundaries`):** `oxcruise apps harness packages tools` with
+  `oxcruise.config.ts` (pinned exactly `0.8.0`, pre-1.0) cruises `apps`, `harness`, `packages` and
+  `tools`: no app imports another app or a tool, no package imports an app or a tool, no tool
+  imports an app or another tool, no package `src/` imports `@repo/e2e-support`, no deep imports
+  into packages, no runtime cycles and no path into `node_modules`. The `forbid` rules are
+  `no-app-to-app`, the four tier crossings, `no-tool-to-tool`, `no-src-into-e2e-support`, the two
+  deep-import rules (allowing only the public entries `src/index.ts`, `src/theme.ts`,
+  `src/fonts.ts`, `src/tsdown.ts`, `src/chrome/sheets.ts`, the TS entries actually in
+  `packages/*/package.json` `exports`) and `no-path-into-node-modules`. Every `forbid` rule sets
+  `to.typeOnly: false`, so `import type` edges count. Of the six `correctness` rules, only
+  `circular-dependencies` stays `error`; the other five are `off` because only cycles and boundaries
+  run and Knip owns unused code. `circular-dependencies` is runtime-only: oxcruise keeps
+  `import type` edges as `type-only` kinds and the rule ignores them by default, so two modules may
+  reference each other through types only. `categories: { suspicious: "off" }` because Knip stays
+  the dead-code gate. `ignorePatterns` covers `**/dist/**`, `**/node_modules/.pnpm/**` and
+  `**/.baseline/**` rather than all of `node_modules`, so a literal path into `node_modules` outside
+  `.pnpm` stays visible to the forbid rule; `doNotFollow` covers `**/node_modules/**`. Oxcruise
+  always extracts `new URL(..., import.meta.url)`, and with `unresolved-dependencies` off those
+  fixture-root directory specifiers do not report; rules see only resolvable imports. A new package
+  entry name is an `oxcruise.config.ts` deep-import `forbid` edit. `pnpm boundaries` warns that
+  `no-path-into-node-modules` matched no module on a clean tree because no non-`.pnpm`
+  `node_modules` module exists until one is seeded.
 - **Package size is not itself a boundary defect (owner rule).** A large package is fine while its
   scope is clear and its internal modules have clear boundaries; a new package needs a distinct
   scope and dependency direction, not a line count. `@repo/ui`'s internal modules follow the folder
@@ -113,11 +132,11 @@ Index and rules: `model-builders.md`. Site-wide.
 - **The canvas-pointer kit belongs in `@repo/ui` (owner rule).** It is a shared control primitive
   beside `gesture.ts` and the inline editor, with no domain; do not create `@repo/editor` for it
   unless editor-specific machinery becomes a distinct scope above the controls.
-- **`createServeCommand()` in `@repo/test-config` is the one owner of the serve command.** Both GUI
-  factories and the root `playwright.config.ts` call it; it builds
-  `"<build> && node \"<abs>/tools/dist/serve.js\" <root> <port>"` with the entry resolved from
+- **`createServeCommand()` in `@repo/harness-test-config` is the one owner of the serve command.**
+  Both GUI factories and the root `playwright.config.ts` call it; it builds
+  `"<build> && node \"<abs>/harness/dist/serve.js\" <root> <port>"` with the entry resolved from
   `import.meta.url` and forward-slashed so Windows and POSIX get one string. Oxcruise reads imports,
-  not command strings, so renaming `tools/dist/serve.js` breaks six suites at runtime while
+  not command strings, so renaming `harness/dist/serve.js` breaks six suites at runtime while
   `pnpm boundaries` stays green; change the one helper. The three app `serve:web` scripts and
   `tools/scaffold/template-builder/package.json.tmpl` spell the same built path.
 - **`@repo/ui` reaches `@repo/builder` for the `Builder<TModel>` type only.** The manifest is
@@ -133,11 +152,10 @@ Index and rules: `model-builders.md`. Site-wide.
 - **`src/app-meta.ts` is the app's identity.** It holds plain constants only (`id`, `title`,
   `pageTitle`, `canvasId`, `canvasLabel`, `toolbarId`, `toolbarLabel`, `fileBase`) with no imports,
   so `tsdown.config.ts` can load it in Node. `id === fileBase === directory`, enforced by
-  `packages/typescript-config/tests/unit/app-meta.test.ts`. A config importing it writes
-  `./src/app-meta.ts` with the extension included, because `allowImportingTsExtensions` is set in
-  every `tsconfig.node.json` and extensionless fails in tsdown. The duplicate-declaration half walks
-  the app's `src/` for `.ts` files matching `export const|let|var APP_META`, so a second declaring
-  file reds the suite.
+  `tests/workspace/contract/app-meta.test.ts`. A config importing it writes `./src/app-meta.ts` with
+  the extension included, because `allowImportingTsExtensions` is set in every `tsconfig.node.json`
+  and extensionless fails in tsdown. The duplicate-declaration half walks the app's `src/` for `.ts`
+  files matching `export const|let|var APP_META`, so a second declaring file reds the suite.
 - **App entry points are wiring only.** `index.ts` imports the manifest and calls
   `createBuilderEntry(manifest)` (`@repo/ui`). The manifest (`src/builder.ts`) is the app's whole
   wiring surface: a `defineBuilder` descriptor; `defineBuilderManifest` with `meta`, `builder`,
@@ -165,5 +183,5 @@ Index and rules: `model-builders.md`. Site-wide.
   template emits the delivered anatomy (import-free `app-meta.ts`, a `builder.ts` manifest that
   `index.ts` boots, `vocabulary.ts`, one `classic` style seed, and `model.ts` with the `#p=` codec).
   Its acceptance gates and the placeholder exception live in `build.md`. It ships one style and no
-  visual spec, so it owes no baselines. `packages/typescript-config/tests/unit/app-template.test.ts`
-  scans the templates so they cannot drift from the preset.
+  visual spec, so it owes no baselines. `tests/workspace/contract/app-template.test.ts` scans the
+  templates so they cannot drift from the preset.

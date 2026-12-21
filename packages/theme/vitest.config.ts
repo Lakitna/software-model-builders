@@ -1,4 +1,4 @@
-import { defineUnitTestConfig } from '@repo/test-config';
+import { defineUnitTestConfig } from '@repo/harness-test-config';
 
 /**
  * Contract tests for theme boot and toggle (REQ-pkg-theme-01, REQ-pkg-theme-02). The three globals

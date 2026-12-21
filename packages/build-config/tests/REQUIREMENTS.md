@@ -40,14 +40,3 @@
   the same typechecks a one-shot build does. The two drifted twice (`build` gained a typecheck step
   `dev` never got), which let watch mode hide errors the build would reject; the parity is asserted
   for every app and for the scaffold template, so a new builder cannot reintroduce the gap.
-
-### REQ-pkg-buildcfg-08 — A Node tool build emits stable ESM bundles
-
-- `defineNodeToolBuild({ entries, outDir })` returns one self-contained tsdown config per entry,
-  each emitting one ESM bundle at `<outDir>/<key>.js` for Node 22, unminified and without type
-  declarations, with code splitting off and `clean: false` on every config. The `.js` extension is
-  fixed, not content-hashed, so a built tool can spawn a sibling by name. Each `tools/*` config
-  passes the shared `TOOLS_OUT_DIR` (`../../tools/dist`) so every tool builds into one folder; the
-  factory never cleans it, because a clean would delete another tool's entry or one a live process
-  is loading. The trade-off is a stale file left by a removed entry, pruned by deleting
-  `tools/dist/` while no gate or build runs.

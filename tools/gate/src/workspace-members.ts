@@ -12,7 +12,7 @@ list would under-select, which the selection exists to avoid.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { readGitExact } from '@repo/workspace-state';
+import { readGitExact } from '@repo/harness-workspace-state';
 
 /**
 A committed workspace member: its directory, whether its `package.json` still exists in the working

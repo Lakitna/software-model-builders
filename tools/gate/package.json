@@ -13,10 +13,10 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@repo/build-config": "workspace:*",
-    "@repo/test-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
-    "@repo/workspace-state": "workspace:*",
+    "@repo/harness-node-tool-build": "workspace:*",
+    "@repo/harness-test-config": "workspace:*",
+    "@repo/harness-typescript-config": "workspace:*",
+    "@repo/harness-workspace-state": "workspace:*",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

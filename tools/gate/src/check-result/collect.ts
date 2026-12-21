@@ -20,7 +20,7 @@ import {
     treePathDrift,
     treeReport,
     untrackedDrift,
-} from '@repo/workspace-state';
+} from '@repo/harness-workspace-state';
 import { isChangedScope } from '../change-scope';
 import { collectRequirements, collectRisks } from '../verify-risks';
 import { taskExitOf } from '../verify-summary';

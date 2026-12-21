@@ -58,7 +58,7 @@ abandoned.
 
 ## ID Generation
 
-The ID is generated from the feature title by `slug()` in `tools/board/src/commands/write/new.ts`,
+The ID is generated from the feature title by `slug()` in `harness/board/src/commands/write/new.ts`,
 which is the source of truth. The writer is the reference implementation, and the VS Code extension
 is expected to follow it rather than define the scheme. The algorithm:
 
@@ -131,8 +131,8 @@ other items.
 
 A `.md` file in the features directory that does not open with a `---` frontmatter block is not a
 ticket. Both the listing's `loadTicket()` (over `readTicket()` in
-`tools/board/src/model/frontmatter.ts`) and the writer's `readAll()`
-(`tools/board/src/board/write.ts`) skip it, so it neither appears on the board nor blocks a write;
+`harness/board/src/model/frontmatter.ts`) and the writer's `readAll()`
+(`harness/board/src/board/write.ts`) skip it, so it neither appears on the board nor blocks a write;
 the writer's `new` still refuses a title whose canonical path that file occupies.
 
 ## Status Transitions

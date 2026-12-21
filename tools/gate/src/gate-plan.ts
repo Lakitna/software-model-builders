@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 import { selectTestScope, testCommand, type GateScope } from './change-scope';
 import type { GateTreeReport } from './gate-record';
 import { workspaceMembers, workspaceRootPackage, type WorkspaceMember } from './workspace-members';
-import { changedFiles } from '@repo/workspace-state';
+import { changedFiles } from '@repo/harness-workspace-state';
 
 /**
 The child surface `gate.ts` reads, so a unit case can drive a run without spawning.

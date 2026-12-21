@@ -21,7 +21,7 @@ import { analyseResult, parseResult } from '../../src/check-result';
 import { LOG_TASKS } from '../../src/check-result/collect';
 import { extractPathTokens } from '../../src/check-result/parse';
 import { gateLogName, parallelLogDirectory, taskLogName } from '../../src/gate-record';
-import { treeReport } from '@repo/workspace-state';
+import { treeReport } from '@repo/harness-workspace-state';
 import { formatSummaryRow, taskExitOf } from '../../src/verify-summary';
 
 interface Finding {

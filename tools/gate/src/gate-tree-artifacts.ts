@@ -10,7 +10,12 @@ import { gateDirectory, gateRecordPath } from './gate-record';
 import { readRecord, readSnapshot, snapshotPath } from './gate-tree-read';
 import { findTicketFile } from './check-result/collect';
 import { parseResult, ticketPathsOf, type GateRecordEntry } from './check-result/parse';
-import { changedFiles, fileMtime, treePathDrift, untrackedDrift } from '@repo/workspace-state';
+import {
+    changedFiles,
+    fileMtime,
+    treePathDrift,
+    untrackedDrift,
+} from '@repo/harness-workspace-state';
 
 export interface TreeState {
     readonly tree: string;

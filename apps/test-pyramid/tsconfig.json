@@ -1,8 +1,8 @@
 {
   // Browser app bundled by tsdown (rolldown). tsc is used for type-checking only, and every
-  // compilerOption comes from the shared preset (REQ-pkg-tscfg-04). `tsdown.config.ts` lives
+  // compilerOption comes from the shared preset. `tsdown.config.ts` lives
   // outside "include" and is loaded by tsdown itself.
-  "extends": "@repo/typescript-config/browser-app.json",
+  "extends": "@repo/harness-typescript-config/browser-app.json",
   "include": ["src"],
   "references": [
     {

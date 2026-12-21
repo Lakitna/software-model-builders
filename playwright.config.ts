@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { createServeCommand } from '@repo/test-config';
+import { createServeCommand } from '@repo/harness-test-config';
 
 /**
  * Site-level e2e: the assembled `dist/` served on one origin. Small on purpose — the per-app

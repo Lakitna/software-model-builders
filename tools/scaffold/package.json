@@ -14,8 +14,8 @@
     "oxfmt": "catalog:"
   },
   "devDependencies": {
-    "@repo/build-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
+    "@repo/harness-node-tool-build": "workspace:*",
+    "@repo/harness-typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"

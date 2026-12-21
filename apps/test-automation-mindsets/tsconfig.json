@@ -1,7 +1,7 @@
 {
   // Browser app bundled by tsdown; tsc only type-checks it. Every compilerOption comes from the
-  // shared preset (REQ-pkg-tscfg-04).
-  "extends": "@repo/typescript-config/browser-app.json",
+  // shared preset.
+  "extends": "@repo/harness-typescript-config/browser-app.json",
   "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

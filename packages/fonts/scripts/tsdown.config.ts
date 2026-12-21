@@ -1,4 +1,4 @@
-import { defineNodeToolBuild } from '@repo/build-config';
+import { defineNodeToolBuild } from '@repo/harness-node-tool-build';
 import path from 'node:path';
 import { defineConfig } from 'tsdown';
 

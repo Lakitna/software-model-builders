@@ -54,7 +54,7 @@
 - The helper runs inside the apps' suites, so this id is proven there rather than by a test in this
   package's `tests/` (the package's own page-only suite proves the page-only config shape and its
   file-to-file proofs — the comparator's fixed fixtures, the settle wait and the encode hold — not
-  the toolbar helpers); `app-e2e-shell.test.ts` in `@repo/typescript-config` proves the registration
+  the toolbar helpers); `tests/workspace/contract/app-e2e-shell.test.ts` proves the registration
   side.
 
 ### REQ-pkg-e2e-09 — A baseline is only taken from a settled canvas

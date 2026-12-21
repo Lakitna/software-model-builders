@@ -17,11 +17,10 @@ nothing and records why.
 
 The package closure is not re-derived here: `members` is the workspace member list read from
 `pnpm-workspace.yaml`, and the command lets pnpm resolve each changed member's dependents. The delta
-is `changedFiles()` in `@repo/workspace-state`, never a second git listing.
+is `changedFiles()` in `@repo/harness-workspace-state`, never a second git listing.
 */
 import type { WorkspaceMember } from './workspace-members';
 import {
-    MEMBER_READERS,
     PACKAGE_SUITE_MEMBERS,
     classify,
     compareStrings,
@@ -118,9 +117,11 @@ const addMember = (
     }
 };
 
+const SHARED_SUITE_ROADS = new Set(['harness/typescript-config']);
+
 const addSuites = (suites: Set<TestSuite>, road: string, isTestOnly: boolean): void => {
     const isPackage = road.startsWith('packages/');
-    if (!isTestOnly && isPackage) {
+    if (!isTestOnly && (isPackage || SHARED_SUITE_ROADS.has(road))) {
         suites.add('test:packages');
         suites.add('test:site');
         return;
@@ -178,15 +179,6 @@ export const selectTestScope = (
         addMember(selected, member.directory, !isTestOnly);
         hasRunnableMember ||= member.hasTestScript;
         addSuites(suites, member.directory, isTestOnly);
-        const readers = MEMBER_READERS[member.directory] ?? [];
-        for (const readerDirectory of readers) {
-            const reader = members.find((candidate) => candidate.directory === readerDirectory);
-            if (reader === undefined) {
-                continue;
-            }
-            addMember(selected, reader.directory, false);
-            hasRunnableMember ||= reader.hasTestScript;
-        }
     }
 
     if (refused.length > 0) {
@@ -240,7 +232,8 @@ export const selectTestScope = (
 /**
 The shell command a selection runs, or `undefined` when no suite reads the delta.
 
-`pnpm run build:tools` is the same pre-step `pnpm test` runs; the member run is
+`pnpm run build:harness` and `pnpm run build:tools` are the same pre-step `pnpm test` runs: the
+harness includes the static server every GUI suite spawns; the member run is
 `pnpm -r --workspace-concurrency=1` with one directory-scoped filter per changed member. `...{<dir>}`
 adds every dependent; `{<dir>}` is the member alone (a test-only change). `--filter "!<root>"`
 removes the workspace root, which devDepends on the shared config packages and whose `test` script is
@@ -252,7 +245,7 @@ export const testCommand = (scope: ChangedScope, rootPackage: string): string | 
     if (members.length === 0 && suites.length === 0) {
         return undefined;
     }
-    const parts = ['pnpm run build:tools'];
+    const parts = ['pnpm run build:harness', 'pnpm run build:tools'];
     if (members.length > 0) {
         const filters = [
             ...members.map((member) => {

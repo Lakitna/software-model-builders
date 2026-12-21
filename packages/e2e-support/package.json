@@ -16,9 +16,9 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
-    "@repo/test-config": "workspace:*",
+    "@repo/harness-test-config": "workspace:*",
     "@repo/theme": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
+    "@repo/harness-typescript-config": "workspace:*",
     "@repo/ui": "workspace:*",
     "@types/node": "catalog:"
   }

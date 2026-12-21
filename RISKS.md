@@ -10,62 +10,95 @@ restate those rows.
 The workspace and site gates have no declared `REQ` id in `REQUIREMENTS.md`; those entries carry
 `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement, or a requirement with no test, debt.
 
-Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk      | Tier   | Kind           | Status   |
-| --------- | ------ | -------------- | -------- |
-| `RISK-01` | medium | test-integrity | tested   |
-| `RISK-04` | high   | test-integrity | tested   |
-| `RISK-07` | high   | test-integrity | tested   |
-| `RISK-08` | medium | test-integrity | tested   |
-| `RISK-09` | high   | test-integrity | tested   |
-| `RISK-10` | high   | test-integrity | tested   |
-| `RISK-13` | medium | test-integrity | tested   |
-| `RISK-14` | low    | test-integrity | low_risk |
-| `RISK-15` | low    | test-integrity | low_risk |
-| `RISK-16` | high   | model          | tested   |
-| `RISK-17` | medium | test-integrity | tested   |
-| `RISK-18` | high   | model          | tested   |
-| `RISK-19` | high   | test-integrity | tested   |
-| `RISK-21` | high   | test-integrity | tested   |
-| `RISK-26` | medium | model          | tested   |
-| `RISK-27` | medium | test-integrity | tested   |
-| `RISK-28` | high   | model          | tested   |
-| `RISK-29` | medium | test-integrity | tested   |
-| `RISK-30` | medium | test-integrity | tested   |
-| `RISK-34` | high   | test-integrity | tested   |
-| `RISK-35` | medium | test-integrity | tested   |
-| `RISK-36` | medium | model          | tested   |
-| `RISK-37` | medium | test-integrity | tested   |
-| `RISK-39` | high   | test-integrity | tested   |
-| `RISK-40` | medium | render         | tested   |
-| `RISK-41` | medium | render         | tested   |
-| `RISK-42` | medium | render         | tested   |
-| `RISK-43` | medium | storage        | tested   |
-| `RISK-44` | medium | storage        | tested   |
-| `RISK-45` | medium | render         | tested   |
-| `RISK-46` | medium | render         | tested   |
-| `RISK-47` | medium | render         | tested   |
-| `RISK-48` | low    | test-integrity | low_risk |
-| `RISK-51` | medium | test-integrity | tested   |
-| `RISK-52` | medium | test-integrity | tested   |
-| `RISK-55` | low    | model          | low_risk |
-| `RISK-57` | low    | model          | low_risk |
-| `RISK-60` | medium | model          | tested   |
-| `RISK-63` | medium | test-integrity | tested   |
-| `RISK-64` | low    | test-integrity | low_risk |
-| `RISK-65` | medium | test-integrity | tested   |
-| `RISK-66` | low    | test-integrity | low_risk |
-| `RISK-67` | low    | test-integrity | low_risk |
-| `RISK-68` | medium | model          | tested   |
-| `RISK-69` | medium | model          | tested   |
-| `RISK-70` | medium | model          | tested   |
-| `RISK-71` | medium | test-integrity | tested   |
-| `RISK-73` | medium | test-integrity | tested   |
-| `RISK-74` | medium | test-integrity | tested   |
-| `RISK-75` | medium | test-integrity | tested   |
-| `RISK-76` | medium | test-integrity | tested   |
-| `RISK-77` | medium | test-integrity | tested   |
+| Risk       | Tier   | Kind           | Status   |
+| ---------- | ------ | -------------- | -------- |
+| `RISK-01`  | medium | test-integrity | tested   |
+| `RISK-04`  | high   | test-integrity | tested   |
+| `RISK-07`  | high   | test-integrity | tested   |
+| `RISK-08`  | medium | test-integrity | tested   |
+| `RISK-09`  | high   | test-integrity | tested   |
+| `RISK-10`  | high   | test-integrity | tested   |
+| `RISK-13`  | medium | test-integrity | tested   |
+| `RISK-14`  | low    | test-integrity | low_risk |
+| `RISK-15`  | low    | test-integrity | low_risk |
+| `RISK-16`  | high   | model          | tested   |
+| `RISK-17`  | medium | test-integrity | tested   |
+| `RISK-18`  | high   | model          | tested   |
+| `RISK-19`  | high   | test-integrity | tested   |
+| `RISK-21`  | high   | test-integrity | tested   |
+| `RISK-26`  | medium | model          | tested   |
+| `RISK-27`  | medium | test-integrity | tested   |
+| `RISK-28`  | high   | model          | tested   |
+| `RISK-29`  | medium | test-integrity | tested   |
+| `RISK-30`  | medium | test-integrity | tested   |
+| `RISK-34`  | high   | test-integrity | tested   |
+| `RISK-35`  | medium | test-integrity | tested   |
+| `RISK-36`  | medium | model          | tested   |
+| `RISK-37`  | medium | test-integrity | tested   |
+| `RISK-39`  | high   | test-integrity | tested   |
+| `RISK-40`  | medium | render         | tested   |
+| `RISK-41`  | medium | render         | tested   |
+| `RISK-42`  | medium | render         | tested   |
+| `RISK-43`  | medium | storage        | tested   |
+| `RISK-44`  | medium | storage        | tested   |
+| `RISK-45`  | medium | render         | tested   |
+| `RISK-46`  | medium | render         | tested   |
+| `RISK-47`  | medium | render         | tested   |
+| `RISK-48`  | low    | test-integrity | low_risk |
+| `RISK-51`  | medium | test-integrity | tested   |
+| `RISK-52`  | medium | test-integrity | tested   |
+| `RISK-55`  | low    | model          | low_risk |
+| `RISK-57`  | low    | model          | low_risk |
+| `RISK-60`  | medium | model          | tested   |
+| `RISK-63`  | medium | test-integrity | tested   |
+| `RISK-64`  | low    | test-integrity | low_risk |
+| `RISK-65`  | medium | test-integrity | tested   |
+| `RISK-66`  | low    | test-integrity | low_risk |
+| `RISK-67`  | low    | test-integrity | low_risk |
+| `RISK-68`  | medium | model          | tested   |
+| `RISK-69`  | medium | model          | tested   |
+| `RISK-70`  | medium | model          | tested   |
+| `RISK-71`  | medium | test-integrity | tested   |
+| `RISK-73`  | medium | test-integrity | tested   |
+| `RISK-74`  | medium | test-integrity | tested   |
+| `RISK-75`  | medium | test-integrity | tested   |
+| `RISK-76`  | medium | test-integrity | tested   |
+| `RISK-77`  | medium | test-integrity | tested   |
+| `RISK-78`  | medium | test-integrity | tested   |
+| `RISK-79`  | low    | model          | low_risk |
+| `RISK-80`  | medium | test-integrity | tested   |
+| `RISK-81`  | medium | test-integrity | tested   |
+| `RISK-82`  | medium | test-integrity | tested   |
+| `RISK-83`  | medium | model          | tested   |
+| `RISK-84`  | medium | test-integrity | tested   |
+| `RISK-85`  | medium | test-integrity | tested   |
+| `RISK-86`  | medium | test-integrity | tested   |
+| `RISK-87`  | medium | test-integrity | tested   |
+| `RISK-88`  | medium | test-integrity | tested   |
+| `RISK-89`  | medium | test-integrity | tested   |
+| `RISK-90`  | medium | test-integrity | tested   |
+| `RISK-91`  | medium | test-integrity | tested   |
+| `RISK-92`  | medium | test-integrity | tested   |
+| `RISK-93`  | medium | test-integrity | tested   |
+| `RISK-94`  | medium | model          | tested   |
+| `RISK-95`  | medium | test-integrity | tested   |
+| `RISK-96`  | medium | test-integrity | tested   |
+| `RISK-97`  | medium | test-integrity | tested   |
+| `RISK-98`  | medium | test-integrity | tested   |
+| `RISK-99`  | medium | test-integrity | tested   |
+| `RISK-100` | medium | test-integrity | tested   |
+| `RISK-101` | medium | test-integrity | tested   |
+| `RISK-102` | medium | test-integrity | tested   |
+| `RISK-103` | medium | model          | tested   |
+| `RISK-104` | medium | test-integrity | tested   |
+| `RISK-105` | medium | test-integrity | tested   |
+| `RISK-106` | medium | test-integrity | tested   |
+| `RISK-107` | medium | test-integrity | tested   |
+| `RISK-108` | medium | test-integrity | tested   |
+| `RISK-109` | medium | test-integrity | tested   |
+| `RISK-110` | medium | test-integrity | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -124,8 +157,8 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `tests/workspace/file-size.test.ts` — "the 400-line budget covers app, package and tool
-  sources"
+- unit — `tests/workspace/file-size.test.ts` — "the 400-line budget covers app, package, harness and
+  tool sources"
 
 ### RISK-08 — A commented-out shell suite satisfies the registration gate
 
@@ -172,35 +205,35 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-10 — A gate record's tree is never checked against the tree it claims
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Failure      | `tools/board/src/commands/audit.ts` checks an `owner-review` ticket's cited record's existence, `ticket` and discussed exit, but not its `treePaths`/`untracked` maps; a record taken before a source edit, or before a sibling write, is accepted as admission evidence, and the maps that exist to catch exactly that are never compared. The untracked `icons/` directory an outside process writes makes a raw hash drift for reasons unrelated to the code. The audit compares the record's `untracked` map beside `treePaths` for an `owner-review` ticket only, so a deliverable added or edited after the gate must red and a record without the map must stay history; a `done` ticket's record is history, present or pruned. |
-| Impact       | 4 (Major): a ticket is admitted on a gate run that did not prove the delivered bytes; the record is the review's only evidence, and a clean re-run is the only recovery.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Likelihood   | 3 (Possible): gates run for minutes, siblings and the outside icon writer touch the tree, and a close can quote a record taken before the last edit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Red if       | An `owner-review` ticket cites its own record whose `treePaths` map names a path whose content differs from the checkout and `pnpm board audit` exits 0 (or no reviewer-facing check reports the difference); or the record's `untracked` map drifted after the gate (a changed digest or a path added since) and `pnpm board audit` exits 0, or a record without `untracked` is refused where it is history.                                                                                                                                                                                                                                                                                                                           |
-| Mutation     | Replace the drift block after the `owner-review` guard in `citationRefusals` (`tools/board/src/commands/audit.ts` — the `untrackedDrifted`/`drifted` computation and its refusal) with `return []`, so the treePaths/untracked `fails …` cases red at `expect(exit).toBe(1)`; or read `treeReport()` unconditionally (drop the `record.untracked === undefined` guard) so the `passes a record without untracked, because an older record is history` case reds at `expect(exit).toBe(0)` in a checkout that is not a git repository.                                                                                                                                                                                                   |
-| Verified     | read, 2026-12-20 (mutation re-derived; seven owner-review cases re-read after the admission-only narrowing)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Failure      | `harness/board/src/commands/audit.ts` checks an `owner-review` ticket's cited record's existence, `ticket` and discussed exit, but not its `treePaths`/`untracked` maps; a record taken before a source edit, or before a sibling write, is accepted as admission evidence, and the maps that exist to catch exactly that are never compared. The untracked `icons/` directory an outside process writes makes a raw hash drift for reasons unrelated to the code. The audit compares the record's `untracked` map beside `treePaths` for an `owner-review` ticket only, so a deliverable added or edited after the gate must red and a record without the map must stay history; a `done` ticket's record is history, present or pruned. |
+| Impact       | 4 (Major): a ticket is admitted on a gate run that did not prove the delivered bytes; the record is the review's only evidence, and a clean re-run is the only recovery.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Likelihood   | 3 (Possible): gates run for minutes, siblings and the outside icon writer touch the tree, and a close can quote a record taken before the last edit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Red if       | An `owner-review` ticket cites its own record whose `treePaths` map names a path whose content differs from the checkout and `pnpm board audit` exits 0 (or no reviewer-facing check reports the difference); or the record's `untracked` map drifted after the gate (a changed digest or a path added since) and `pnpm board audit` exits 0, or a record without `untracked` is refused where it is history.                                                                                                                                                                                                                                                                                                                             |
+| Mutation     | Replace the drift block after the `owner-review` guard in `citationRefusals` (`harness/board/src/commands/audit.ts` — the `untrackedDrifted`/`drifted` computation and its refusal) with `return []`, so the treePaths/untracked `fails …` cases red at `expect(exit).toBe(1)`; or read `treeReport()` unconditionally (drop the `record.untracked === undefined` guard) so the `passes a record without untracked, because an older record is history` case reds at `expect(exit).toBe(0)` in a checkout that is not a git repository.                                                                                                                                                                                                   |
+| Verified     | read, 2026-12-20 (mutation re-derived; seven owner-review cases re-read after the admission-only narrowing)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "passes when the cited record treePaths map
-  matches the checkout"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when a tracked path drifted after
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "passes when the cited record treePaths
+  map matches the checkout"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "fails when a tracked path drifted after
   the gate, naming the path and re-run"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when a path named in treePaths is
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "fails when a path named in treePaths is
   missing from the checkout"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "passes a matching map while an untracked
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "passes a matching map while an untracked
   file sits beside it"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "passes a record without treePaths, because
-  an older record is history"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when the untracked map drifted after
-  the gate, naming the path"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "passes a record without untracked, because
-  an older record is history"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "passes a record without treePaths,
+  because an older record is history"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "fails when the untracked map drifted
+  after the gate, naming the path"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "passes a record without untracked,
+  because an older record is history"
 
 ### RISK-13 — The site suite's builder list is hand-written
 
@@ -273,17 +306,20 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the documented
-  duplicate-id keeper > plans to remove the wrong-folder copy and leaves both bodies in place"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the documented
-  duplicate-id keeper > keeps the copy in the folder its status names and its body intact"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the documented
-  duplicate-id keeper > keeps the active root copy over a newer archived copy for an active ticket"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the documented
-  duplicate-id keeper > keeps the canonical name over its numbered sibling, even when the sibling is
-  newer"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the documented
-  duplicate-id keeper > keeps the later modified copy when the folder and name rules tie"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
+  documented duplicate-id keeper > plans to remove the wrong-folder copy and leaves both bodies in
+  place"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
+  documented duplicate-id keeper > keeps the copy in the folder its status names and its body
+  intact"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
+  documented duplicate-id keeper > keeps the active root copy over a newer archived copy for an
+  active ticket"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
+  documented duplicate-id keeper > keeps the canonical name over its numbered sibling, even when the
+  sibling is newer"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
+  documented duplicate-id keeper > keeps the later modified copy when the folder and name rules tie"
 
 ### RISK-17 — A root text gate reads an agent scratch file it should ignore
 
@@ -324,20 +360,21 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order allocation
-  through the board lock > waits for a held lock before writing a new ticket"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order allocation
-  through the board lock > waits for the same lock before renumbering a placed column"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order allocation
-  through the board lock > does not undo a move made while a place waits for the lock"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order allocation
-  through the board lock > releases the lock when a write inside it is refused"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order allocation
-  through the board lock > recovers a lock left by a dead process"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order allocation
-  through the board lock > gives two concurrent filings distinct ascending orders"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order allocation
-  through the board lock > refuses a concurrent duplicate title instead of overwriting the first"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order
+  allocation through the board lock > waits for a held lock before writing a new ticket"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order
+  allocation through the board lock > waits for the same lock before renumbering a placed column"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order
+  allocation through the board lock > does not undo a move made while a place waits for the lock"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order
+  allocation through the board lock > releases the lock when a write inside it is refused"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order
+  allocation through the board lock > recovers a lock left by a dead process"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order
+  allocation through the board lock > gives two concurrent filings distinct ascending orders"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board new serialises order
+  allocation through the board lock > refuses a concurrent duplicate title instead of overwriting
+  the first"
 
 ### RISK-19 — `--stage done` lists archived history as the live done column
 
@@ -350,35 +387,35 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | high                                                                                                                                                                                                                  |
 | Requirements | —                                                                                                                                                                                                                     |
 | Red if       | A fixture holding one `done/` and one `archived/` ticket, both `status: done`, lists both for `--stage done`, or `--stage done --json` returns the archived id.                                                       |
-| Mutation     | Restore `const listed = tickets;` in `runList()` (`tools/board/src/commands/list.ts`) so the folder filter is skipped.                                                                                                |
+| Mutation     | Restore `const listed = tickets;` in `runList()` (`harness/board/src/commands/list.ts`) so the folder filter is skipped.                                                                                              |
 | Verified     | read, 2026-12-05                                                                                                                                                                                                      |
 | Status       | tested                                                                                                                                                                                                                |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "--stage done lists only the done/
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "--stage done lists only the done/
   ticket"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "the unfiltered listing skips archived/
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "the unfiltered listing skips archived/
   unless --include-archive is passed"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "--stage done --json omits the archived/
-  ticket"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "--stage done excludes a root-level
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "--stage done --json omits the
+  archived/ ticket"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "--stage done excludes a root-level
   status: done file, with or without --include-archive"
 
 ### RISK-21 — The `apps/` classifier misclassifies a workspace member
 
-| Field        | Value                                                                                                                                                                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                    |
-| Failure      | `appNames()` in `tests/workspace/helpers.ts` and its `packages/typescript-config` twin returns a stray directory as an app, or returns a member that lost `src/` instead of naming it, so every workspace and config gate measures the wrong set or crashes with a bare `ENOENT`. |
-| Impact       | 4 (Major): the gates that read `apps/` are the conformance tier; a wrong set is silent, so the file-size, style-menu and suite gates assert the wrong tree.                                                                                                                       |
-| Likelihood   | 2 (Unlikely): the classifier is small and pinned today.                                                                                                                                                                                                                           |
-| Tier         | high                                                                                                                                                                                                                                                                              |
-| Requirements | —                                                                                                                                                                                                                                                                                 |
-| Red if       | A directory under `apps/` with no `package.json` is returned as an app, or a member with `package.json` and no `src/` is returned instead of throwing the named error.                                                                                                            |
-| Mutation     | Drop the `package.json` membership check from `appNames` in `tests/workspace/helpers.ts`, so every directory is an app.                                                                                                                                                           |
-| Verified     | read, 2026-12-05                                                                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                          |
+| Failure      | `appNames()` in `tests/workspace/helpers.ts` returns a stray directory as an app, or returns a member that lost `src/` instead of naming it, so every workspace and config gate measures the wrong set or crashes with a bare `ENOENT`. |
+| Impact       | 4 (Major): the gates that read `apps/` are the conformance tier; a wrong set is silent, so the file-size, style-menu and suite gates assert the wrong tree.                                                                             |
+| Likelihood   | 2 (Unlikely): the classifier is small and pinned today.                                                                                                                                                                                 |
+| Tier         | high                                                                                                                                                                                                                                    |
+| Requirements | —                                                                                                                                                                                                                                       |
+| Red if       | A directory under `apps/` with no `package.json` is returned as an app, or a member with `package.json` and no `src/` is returned instead of throwing the named error.                                                                  |
+| Mutation     | Drop the `package.json` membership check from `appNames` in `tests/workspace/helpers.ts`, so every directory is an app.                                                                                                                 |
+| Verified     | read, 2026-12-21                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                  |
 
 **Tests**
 
@@ -388,120 +425,121 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   to a source walk"
 - unit — `tests/workspace/helpers.test.ts` — "leaves the empty-set floor to report a root with no
   app at all"
-- unit — `packages/typescript-config/tests/unit/apps.test.ts` — "names a member that has lost src
-  instead of leaving it to a reader"
+- unit — `tests/workspace/contract/apps.test.ts` — "names a member that has lost src instead of
+  leaving it to a reader"
 
 ### RISK-26 — The `--cites` report misses a citing ticket or lists archived history
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                          |
-| Failure      | `citedTickets` in `tools/board/src/commands/cites.ts` matches a needle case-sensitively, scans something other than `ticket.body`, or `runCites` fails to skip `archived/` by default, so the Code Reviewer's downstream sweep (reviewer step 8) omits a ticket that clearly cites the file or symbol, or presents an archived ticket as live. |
-| Impact       | 3 (Moderate): a downstream ticket that must change with the one under review is not seen, so it lands stale and is only caught when someone reads the board by hand.                                                                                                                                                                           |
-| Likelihood   | 2 (Unlikely): the scan is a small substring test pinned by the listing suite today.                                                                                                                                                                                                                                                            |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                         |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                              |
-| Red if       | A ticket whose body names `foo.ts:12` is not listed by `--cites foo.ts`, a symbol-only citation is not found by its symbol, a `done/` ticket is missed, an `archived/` ticket is listed without `--include-archive`, a no-match needle exits non-zero, or `--json` omits the matching rows.                                                    |
-| Mutation     | Compare the needle case-sensitively (drop `.toLowerCase()` from `citedTickets` in `tools/board/src/commands/cites.ts`), or include `archived/` by default, so a case reds.                                                                                                                                                                     |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                               |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                         |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                            |
+| Failure      | `citedTickets` in `harness/board/src/commands/cites.ts` matches a needle case-sensitively, scans something other than `ticket.body`, or `runCites` fails to skip `archived/` by default, so the Code Reviewer's downstream sweep (reviewer step 8) omits a ticket that clearly cites the file or symbol, or presents an archived ticket as live. |
+| Impact       | 3 (Moderate): a downstream ticket that must change with the one under review is not seen, so it lands stale and is only caught when someone reads the board by hand.                                                                                                                                                                             |
+| Likelihood   | 2 (Unlikely): the scan is a small substring test pinned by the listing suite today.                                                                                                                                                                                                                                                              |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                           |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                |
+| Red if       | A ticket whose body names `foo.ts:12` is not listed by `--cites foo.ts`, a symbol-only citation is not found by its symbol, a `done/` ticket is missed, an `archived/` ticket is listed without `--include-archive`, a no-match needle exits non-zero, or `--json` omits the matching rows.                                                      |
+| Mutation     | Compare the needle case-sensitively (drop `.toLowerCase()` from `citedTickets` in `harness/board/src/commands/cites.ts`), or include `archived/` by default, so a case reds.                                                                                                                                                                     |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                           |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > finds a
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > finds a
   ticket citing foo.ts:12 by the filename fragment --cites foo.ts (RISK-26)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > finds a
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > finds a
   ticket by a symbol-only citation (RISK-26)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > finds a
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > finds a
   done/ ticket (RISK-26)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > hides an
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > hides an
   archived/ ticket by default and shows it with --include-archive (RISK-26)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > prints the
-  empty result and exits 0 for a needle with no match (RISK-26)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > emits the
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > prints
+  the empty result and exits 0 for a needle with no match (RISK-26)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > emits the
   matching rows as a JSON array (RISK-26)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > refuses a
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > refuses a
   listing filter or --audit in the same shape as the own-report reports (RISK-26)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > matches a
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > matches a
   needle case-insensitively (RISK-26)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > matches an
-  uppercase needle against a lowercase body (RISK-26)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board cites (RISK-26) > matches
+  an uppercase needle against a lowercase body (RISK-26)"
 
 ### RISK-27 — The checklist lint certifies an item that proves nothing
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Failure      | `lintChecklists` in `tools/board/src/commands/lint/checklist.ts` accepts a bare `## Manual checklist` item with no backticked artifact and no `subjective` tag, or accepts a `subjective` item without its backticked artifact or a `wrong`/`fails` falsifier, so `--lint-checklist` certifies the exact item the reviewer's step 10 must reject. It may also red an explicit empty checklist or a history ticket. |
-| Impact       | 3 (Moderate): the Code Reviewer trusts the report as the mechanical half of admission, so a checklist with nothing proving it reaches review as green; the reviewer re-derives the three questions by hand and may miss the bare item.                                                                                                                                                                             |
-| Likelihood   | 2 (Unlikely): the three literal rules are small, and the report is a regression target rather than a hand-run habit today.                                                                                                                                                                                                                                                                                         |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Red if       | A `to-plan`, `todo`, `review` or `owner-review` ticket with a bare checklist item, or a `subjective` item without a backticked artifact or a `wrong`/`fails` falsifier, makes `--lint-checklist` exit 0; or the report flags an explicit empty checklist or a `done/`/`to-analyze` ticket.                                                                                                                         |
-| Mutation     | Return `[]` from `lintChecklists`, so every checklist passes; the bare-item, subjective and backtick-marker cases red. The empty and history cases stay green by design.                                                                                                                                                                                                                                           |
-| Verified     | probe (vitest kanban-audit `--lint-checklist` 12 cases, `return []` mutation red then restored green, 2026-12-05)                                                                                                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Failure      | `lintChecklists` in `harness/board/src/commands/lint/checklist.ts` accepts a bare `## Manual checklist` item with no backticked artifact and no `subjective` tag, or accepts a `subjective` item without its backticked artifact or a `wrong`/`fails` falsifier, so `--lint-checklist` certifies the exact item the reviewer's step 10 must reject. It may also red an explicit empty checklist or a history ticket. |
+| Impact       | 3 (Moderate): the Code Reviewer trusts the report as the mechanical half of admission, so a checklist with nothing proving it reaches review as green; the reviewer re-derives the three questions by hand and may miss the bare item.                                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): the three literal rules are small, and the report is a regression target rather than a hand-run habit today.                                                                                                                                                                                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Red if       | A `to-plan`, `todo`, `review` or `owner-review` ticket with a bare checklist item, or a `subjective` item without a backticked artifact or a `wrong`/`fails` falsifier, makes `--lint-checklist` exit 0; or the report flags an explicit empty checklist or a `done/`/`to-analyze` ticket.                                                                                                                           |
+| Mutation     | Return `[]` from `lintChecklists`, so every checklist passes; the bare-item, subjective and backtick-marker cases red. The empty and history cases stay green by design.                                                                                                                                                                                                                                             |
+| Verified     | probe (vitest kanban-audit `--lint-checklist` 12 cases, `return []` mutation red then restored green, 2026-12-05)                                                                                                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   passes an item that names a proving test with a backticked artifact (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   fails a bare item with no artifact or subjective tag, naming the ticket and item (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   fails a subjective item with no backticked artifact (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   passes a subjective item with an artifact and a falsifier (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   fails a subjective item with an artifact but no falsifier (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   passes an explicit empty checklist, blank or `none` (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   ignores a done/ or to-analyze ticket (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   ignores a done/ ticket whose stale status is review (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   fails an item whose falsifier marker sits inside a backticked artifact (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   passes an item whose subjective tag sits inside a backticked artifact (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) > does
-  not join a paragraph after a blank line into the last item (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+  does not join a paragraph after a blank line into the last item (RISK-27)"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   exits 1 on a --json finding and 0 with [] when clean (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   fails a backticked subjective item with no artifact but a falsifier (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   fails a backticked subjective item with no falsifier (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   passes a backticked subjective item with an artifact and a falsifier (RISK-27)"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board lint-checklist (RISK-27) >
   lints a to-plan ticket (RISK-27)"
 
 ### RISK-28 — A merge retires a member the Developer already holds
 
-| Field        | Value                                                                                                                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                             |
-| Failure      | `assertMergeMember` in `tools/board/src/commands/write/merge.ts` accepts a member whose status is not `to-plan`/`todo` and retires it, so an `in-progress`, `review` or `to-analyze` ticket the Developer already holds is pulled out mid-flight. |
-| Impact       | 4 (Major): retiring a member the Developer already holds pulls work out mid-flight; the merge succeeds and the board loses a live ticket.                                                                                                         |
-| Likelihood   | 2 (Unlikely): the status check is a small branch and only catches a member outside the two columns.                                                                                                                                               |
-| Tier         | high                                                                                                                                                                                                                                              |
-| Requirements | —                                                                                                                                                                                                                                                 |
-| Red if       | `merge` retires a member whose status is `in-progress` or `review`, or accepts a `to-analyze` member.                                                                                                                                             |
-| Mutation     | Return early from `assertMergeMember` in `tools/board/src/commands/write/merge.ts`, so `refuses a member that is in-progress, writing nothing` reds.                                                                                              |
-| Verified     | read, 2026-12-16                                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                               |
+| Failure      | `assertMergeMember` in `harness/board/src/commands/write/merge.ts` accepts a member whose status is not `to-plan`/`todo` and retires it, so an `in-progress`, `review` or `to-analyze` ticket the Developer already holds is pulled out mid-flight. |
+| Impact       | 4 (Major): retiring a member the Developer already holds pulls work out mid-flight; the merge succeeds and the board loses a live ticket.                                                                                                           |
+| Likelihood   | 2 (Unlikely): the status check is a small branch and only catches a member outside the two columns.                                                                                                                                                 |
+| Tier         | high                                                                                                                                                                                                                                                |
+| Requirements | —                                                                                                                                                                                                                                                   |
+| Red if       | `merge` retires a member whose status is `in-progress` or `review`, or accepts a `to-analyze` member.                                                                                                                                               |
+| Mutation     | Return early from `assertMergeMember` in `harness/board/src/commands/write/merge.ts`, so `refuses a member that is in-progress, writing nothing` reds.                                                                                              |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                                              |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member that is in-progress, writing
-  nothing (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a member that is in review, writing
-  nothing (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > refuses a to-analyze merge member (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into
+  its umbrella (RISK-harness-board-32 / RISK-harness-board-33) > refuses a member that is
+  in-progress, writing nothing (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into
+  its umbrella (RISK-harness-board-32 / RISK-harness-board-33) > refuses a member that is in review,
+  writing nothing (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into
+  its umbrella (RISK-harness-board-32 / RISK-harness-board-33) > refuses a to-analyze merge member
+  (RISK-28)"
 
 ### RISK-29 — The visual-baseline matrix drifts from the apps and pictures it governs
 
@@ -548,88 +586,88 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-34 — The audit admits a foreign, missing or undiscussed gate record
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                  |
-| Failure      | `--audit`'s gate-record citation check in `tools/board/src/commands/audit.ts` accepts a record whose `ticket` field names another board id (or a citation of another ticket), accepts an owner-review ticket with no own record or a non-record, or accepts an undiscussed non-zero exit; it may also wrongly refuse a done ticket's pruned record or flag an elided/probe citation as missing. |
-| Impact       | 4 (Major): an unreviewed or unproven close is admitted on evidence that belonged to another run, or a legitimate close is blocked; the record is the review's only evidence.                                                                                                                                                                                                                    |
-| Likelihood   | 2 (Unlikely): the checks are small and pinned today; a regression takes an edit to the citation walk.                                                                                                                                                                                                                                                                                           |
-| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                            |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                               |
-| Red if       | `--audit` exits 0 for a citation of another board ticket, an own-directory record naming another ticket, an owner-review ticket with no own record or a non-record, or an undiscussed non-zero own record; or it refuses a done ticket's pruned record or an elided/probe citation.                                                                                                             |
-| Mutation     | Return `[]` from the citation check in `citationRefusals` in `tools/board/src/commands/audit.ts` so every negative case passes, or fail an absent own record for a `done/` ticket so the pruned case reds.                                                                                                                                                                                      |
-| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                          |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                    |
+| Failure      | `--audit`'s gate-record citation check in `harness/board/src/commands/audit.ts` accepts a record whose `ticket` field names another board id (or a citation of another ticket), accepts an owner-review ticket with no own record or a non-record, or accepts an undiscussed non-zero exit; it may also wrongly refuse a done ticket's pruned record or flag an elided/probe citation as missing. |
+| Impact       | 4 (Major): an unreviewed or unproven close is admitted on evidence that belonged to another run, or a legitimate close is blocked; the record is the review's only evidence.                                                                                                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): the checks are small and pinned today; a regression takes an edit to the citation walk.                                                                                                                                                                                                                                                                                             |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                              |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Red if       | `--audit` exits 0 for a citation of another board ticket, an own-directory record naming another ticket, an owner-review ticket with no own record or a non-record, or an undiscussed non-zero own record; or it refuses a done ticket's pruned record or an elided/probe citation.                                                                                                               |
+| Mutation     | Return `[]` from the citation check in `citationRefusals` in `harness/board/src/commands/audit.ts` so every negative case passes, or fail an absent own record for a `done/` ticket so the pruned case reds.                                                                                                                                                                                      |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "passes when the Result cites its own
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "passes when the Result cites its own
   existing record"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when the Result cites another board
-  ticket, naming both ids"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when an own-directory record's
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "fails when the Result cites another
+  board ticket, naming both ids"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "fails when an own-directory record's
   ticket field names another board id"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails with `missing` when an owner-review
-  ticket's own record does not exist"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "passes when a done ticket's own record has
-  been pruned"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "ignores an elided citation and a probe
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "fails with `missing` when an
+  owner-review ticket's own record does not exist"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "passes when a done ticket's own record
+  has been pruned"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "ignores an elided citation and a probe
   directory"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails with `missing` when an owner-review
-  own record parses but is not a record"
-- unit — `tools/board/tests/unit/kanban-audit.test.ts` — "fails when a non-zero own record is not
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "fails with `missing` when an
+  owner-review own record parses but is not a record"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "fails when a non-zero own record is not
   discussed, and passes when it is"
 
 ### RISK-35 — The board reader treats a stray note as a ticket or overwrites one
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                        |
-| Failure      | `readAll` in `tools/board/src/board/write.ts` reads a `.md` with no frontmatter (a stray note) or with frontmatter but no `id` as a ticket, so a board command throws or counts it, or `new` in `tools/board/src/commands/write/new.ts` writes over a frontmatter-less file already occupying the canonical path instead of refusing. |
-| Impact       | 3 (Moderate): a note left beside the board breaks every command, or a file is silently overwritten; `.devtool/` is untracked, so a lost note has no git recovery.                                                                                                                                                                     |
-| Likelihood   | 2 (Unlikely): a stray note or a poisoned canonical path takes a hand edit in the features tree.                                                                                                                                                                                                                                       |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                     |
-| Red if       | A `.md` with no frontmatter or no `id` field is read as a ticket (a command throws or the count is wrong), or `new` overwrites a frontmatter-less file at its canonical path instead of refusing with `already exists`.                                                                                                               |
-| Mutation     | Drop the frontmatter/`id` guard from `readAll` in `tools/board/src/board/write.ts` so the stray-note cases throw, or drop the canonical-path existence check from `createTicket` in `tools/board/src/commands/write/new.ts` so it overwrites the note.                                                                                |
-| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                      |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                            |
+| Failure      | `readAll` in `harness/board/src/board/write.ts` reads a `.md` with no frontmatter (a stray note) or with frontmatter but no `id` as a ticket, so a board command throws or counts it, or `new` in `harness/board/src/commands/write/new.ts` writes over a frontmatter-less file already occupying the canonical path instead of refusing. |
+| Impact       | 3 (Moderate): a note left beside the board breaks every command, or a file is silently overwritten; `.devtool/` is untracked, so a lost note has no git recovery.                                                                                                                                                                         |
+| Likelihood   | 2 (Unlikely): a stray note or a poisoned canonical path takes a hand edit in the features tree.                                                                                                                                                                                                                                           |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                    |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                         |
+| Red if       | A `.md` with no frontmatter or no `id` field is read as a ticket (a command throws or the count is wrong), or `new` overwrites a frontmatter-less file at its canonical path instead of refusing with `already exists`.                                                                                                                   |
+| Mutation     | Drop the frontmatter/`id` guard from `readAll` in `harness/board/src/board/write.ts` so the stray-note cases throw, or drop the canonical-path existence check from `createTicket` in `harness/board/src/commands/write/new.ts` so it overwrites the note.                                                                                |
+| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                    |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "writes a new ticket while a stray note
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "writes a new ticket while a stray note
   sits in the features tree"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "moves an existing ticket while a stray
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "moves an existing ticket while a stray
   note sits in the features tree"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "still skips a file with frontmatter but no
-  id field"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "still refuses a new ticket whose canonical
-  path a frontmatter-less file occupies"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "still skips a file with frontmatter but
+  no id field"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "still refuses a new ticket whose
+  canonical path a frontmatter-less file occupies"
 
 ### RISK-36 — A move stamps or clears `completedAt` by the wrong previous status
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Failure      | `moveTicket` in `tools/board/src/commands/write/move.ts` reads the folder (`path.basename(path.dirname(ticket.filePath)) === DONE`) instead of the previous `status` for `wasDone`, so a done ticket relocated inside `done` (e.g. from `archived/`) loses its stamp, a move into `done` from another status is not stamped, or a move out of `done` keeps the old stamp.                                          |
-| Impact       | 3 (Moderate): the board's completion record is wrong and `done` history misleads; a hand edit recovers, but the wrong value is silent and `.devtool/` is untracked.                                                                                                                                                                                                                                                |
-| Likelihood   | 2 (Unlikely): the `status` read is a small branch and the four cases pin it; a regression takes a folder check.                                                                                                                                                                                                                                                                                                    |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Red if       | A `move` clears a done ticket's `completedAt` on a relocation inside `done`, does not stamp on entry to `done` from another status, or keeps the stamp on a move out of `done`.                                                                                                                                                                                                                                    |
-| Mutation     | Read `path.basename(path.dirname(ticket.filePath)) === DONE` instead of the previous `status` for `wasDone` in `moveTicket` (`tools/board/src/commands/write/move.ts`) (the archived-relocation and archived-leaves cases red), drop the `completedAt` stamp on entry to `done` (the review-stamp case reds), or drop the `else if (wasDone) set('completedAt', '')` clear branch (the clear-from-done case reds). |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Failure      | `moveTicket` in `harness/board/src/commands/write/move.ts` reads the folder (`path.basename(path.dirname(ticket.filePath)) === DONE`) instead of the previous `status` for `wasDone`, so a done ticket relocated inside `done` (e.g. from `archived/`) loses its stamp, a move into `done` from another status is not stamped, or a move out of `done` keeps the old stamp.                                          |
+| Impact       | 3 (Moderate): the board's completion record is wrong and `done` history misleads; a hand edit recovers, but the wrong value is silent and `.devtool/` is untracked.                                                                                                                                                                                                                                                  |
+| Likelihood   | 2 (Unlikely): the `status` read is a small branch and the four cases pin it; a regression takes a folder check.                                                                                                                                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Red if       | A `move` clears a done ticket's `completedAt` on a relocation inside `done`, does not stamp on entry to `done` from another status, or keeps the stamp on a move out of `done`.                                                                                                                                                                                                                                      |
+| Mutation     | Read `path.basename(path.dirname(ticket.filePath)) === DONE` instead of the previous `status` for `wasDone` in `moveTicket` (`harness/board/src/commands/write/move.ts`) (the archived-relocation and archived-leaves cases red), drop the `completedAt` stamp on entry to `done` (the review-stamp case reds), or drop the `else if (wasDone) set('completedAt', '')` clear branch (the clear-from-done case reds). |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "keeps the stamp on a done ticket relocated
-  inside done from archived/"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "stamps a review ticket that moves into
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "keeps the stamp on a done ticket
+  relocated inside done from archived/"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "stamps a review ticket that moves into
   done"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "clears the stamp when a done ticket leaves
-  done"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "clears the stamp when a done ticket in
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "clears the stamp when a done ticket
+  leaves done"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "clears the stamp when a done ticket in
   archived/ leaves done"
 
 ### RISK-37 — The style-registry gates stop reading an app's real registry
@@ -690,7 +728,7 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                                                                                               |
 | Requirements | —                                                                                                                                                                                                                                                                                                                    |
 | Red if       | A landing card navigates to a path that does not render that builder's canvas.                                                                                                                                                                                                                                       |
-| Mutation     | Drop one builder from the copy loop in `tools/build/src/assemble-site.ts`, so its card opens the site 404 and the canvas assertion reds.                                                                                                                                                                             |
+| Mutation     | Drop one builder from the copy loop in `packages/build-config/src/assemble-site.ts`, so its card opens the site 404 and the canvas assertion reds.                                                                                                                                                                   |
 | Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                     |
 | Status       | tested                                                                                                                                                                                                                                                                                                               |
 
@@ -783,11 +821,11 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Kind         | render                                                                                                                                                                                                                                                   |
 | Failure      | The site's static server returns the 404 page with a 200 status (or another page) for an unknown path, so a visitor and a crawler treat a missing page as present; `verify:dist` proves `dist/404.html` exists, not that it is served with a 404 status. |
 | Impact       | 3 (Moderate): a broken URL reads as a live page and search engines may index it; a server fix recovers.                                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): the fallback is one branch in `tools/build/src/serve.ts`; a status edit reaches it.                                                                                                                                                        |
+| Likelihood   | 2 (Unlikely): the fallback is one branch in `harness/serve/src/serve.ts`; a status edit reaches it.                                                                                                                                                      |
 | Tier         | medium                                                                                                                                                                                                                                                   |
 | Requirements | —                                                                                                                                                                                                                                                        |
 | Red if       | An unknown path responds 200 instead of the 404 page's 404 status.                                                                                                                                                                                       |
-| Mutation     | Change the fallback's `writeHead(404, …)` to `writeHead(200, …)` in `tools/build/src/serve.ts`, so the response status assertion reds.                                                                                                                   |
+| Mutation     | Change the fallback's `writeHead(404, …)` to `writeHead(200, …)` in `harness/serve/src/serve.ts`, so the response status assertion reds.                                                                                                                 |
 | Verified     | read, 2026-12-06                                                                                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                                                                                   |
 
@@ -836,89 +874,89 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-48 — The landing page ships stale builder copy
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                       |
-| Failure      | The landing page's static `<meta name="description">` omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards, because `tools/build/src/assemble-site.ts` copies `site/index.html` verbatim and nothing forces a copy edit when a builder card is added, renamed or removed; a visitor reads a sentence that disagrees with the page. |
-| Impact       | 2 (Minor): the site still works and the wrong sentence is a small copy edit from correct; no task is affected.                                                                                                                                                                                                                                                                                       |
-| Likelihood   | 2 (Unlikely): a builder is added, renamed or removed without its meta and lede updated; the copy is static, and a one-sentence edit recovers it.                                                                                                                                                                                                                                                     |
-| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Red if       | The description omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards.                                                                                                                                                                                                                                                              |
-| Mutation     | Add a builder `<h2>` card to `site/index.html` without updating the meta description or the lede count.                                                                                                                                                                                                                                                                                              |
-| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                                                     |
-| Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Failure      | The landing page's static `<meta name="description">` omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards, because `packages/build-config/src/assemble-site.ts` copies `site/index.html` verbatim and nothing forces a copy edit when a builder card is added, renamed or removed; a visitor reads a sentence that disagrees with the page. |
+| Impact       | 2 (Minor): the site still works and the wrong sentence is a small copy edit from correct; no task is affected.                                                                                                                                                                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): a builder is added, renamed or removed without its meta and lede updated; the copy is static, and a one-sentence edit recovers it.                                                                                                                                                                                                                                                               |
+| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Red if       | The description omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards.                                                                                                                                                                                                                                                                        |
+| Mutation     | Add a builder `<h2>` card to `site/index.html` without updating the meta description or the lede count.                                                                                                                                                                                                                                                                                                        |
+| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                                                               |
+| Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 **Tests**
 
 ### RISK-51 — The command-trap lint misses a trap or flags the correction it recommends
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Failure      | `lintCommands`/`commandFindings` in `tools/board/src/commands/lint/commands.ts` and `sectionLines`/`COMMAND_TRAPS` in `tools/board/src/board/sections.ts` miss a known trap, flag the `Get-Content -Encoding utf8` form it recommends, or treat a blockquote, a prose comparison or a fenced `## ` as a capture or a section end, so `--lint-commands` certifies a spec whose commands cannot run here or reds a clean one. |
-| Impact       | 3 (Moderate): the Developer trusts the report as the mechanical half of the command-trap rule, so a missed trap reaches the gate as a command that cannot run, and a false positive costs a re-read of a clean ticket.                                                                                                                                                                                                      |
-| Likelihood   | 2 (Unlikely): each pattern is one table entry and the section read is shared.                                                                                                                                                                                                                                                                                                                                               |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Red if       | A Work, Read first or Evidence line with `rg`, the arg-dropping `pnpm --filter … -- ` form, `Get-Date -Format '…Z'`, a `*>`/`>` redirect target or an unqualified `Get-Content`/`Set-Content` is not reported; the `-Encoding utf8` correction, a blockquote, `count > 5`, a fenced `## ` before a trap line, or a clean ticket is reported; or `--json` omits the row.                                                     |
-| Mutation     | Make `sectionLines` in `tools/board/src/board/sections.ts` break on the first `## ` regardless of fences (the fenced-trap case reds), return the content pattern in `COMMAND_TRAPS` to `/\b(?:Get\|Set)-Content\b/u` (the corrected-form case reds), or drop the `Get-Content` entry from `COMMAND_TRAPS` (the trap case reds).                                                                                             |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Failure      | `lintCommands`/`commandFindings` in `harness/board/src/commands/lint/commands.ts` and `sectionLines`/`COMMAND_TRAPS` in `harness/board/src/board/sections.ts` miss a known trap, flag the `Get-Content -Encoding utf8` form it recommends, or treat a blockquote, a prose comparison or a fenced `## ` as a capture or a section end, so `--lint-commands` certifies a spec whose commands cannot run here or reds a clean one. |
+| Impact       | 3 (Moderate): the Developer trusts the report as the mechanical half of the command-trap rule, so a missed trap reaches the gate as a command that cannot run, and a false positive costs a re-read of a clean ticket.                                                                                                                                                                                                          |
+| Likelihood   | 2 (Unlikely): each pattern is one table entry and the section read is shared.                                                                                                                                                                                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Red if       | A Work, Read first or Evidence line with `rg`, the arg-dropping `pnpm --filter … -- ` form, `Get-Date -Format '…Z'`, a `*>`/`>` redirect target or an unqualified `Get-Content`/`Set-Content` is not reported; the `-Encoding utf8` correction, a blockquote, `count > 5`, a fenced `## ` before a trap line, or a clean ticket is reported; or `--json` omits the row.                                                         |
+| Mutation     | Make `sectionLines` in `harness/board/src/board/sections.ts` break on the first `## ` regardless of fences (the fenced-trap case reds), return the content pattern in `COMMAND_TRAPS` to `/\b(?:Get\|Set)-Content\b/u` (the corrected-form case reds), or drop the `Get-Content` entry from `COMMAND_TRAPS` (the trap case reds).                                                                                               |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) > flags
-  the Get-Content trap and names its section and line"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) > passes
-  a Select-String or grep proof and a clean ticket"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) > passes
-  the corrected Get-Content/Set-Content encoding form it recommends"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) > still
-  reads Work after a fenced heading"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) > does
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) >
+  flags the Get-Content trap and names its section and line"
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) >
+  passes a Select-String or grep proof and a clean ticket"
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) >
+  passes the corrected Get-Content/Set-Content encoding form it recommends"
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) >
+  still reads Work after a fenced heading"
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) > does
   not flag a blockquote or a prose comparison as a redirect"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) > emits
-  one row per finding as JSON and exits 1"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) >
+  emits one row per finding as JSON and exits 1"
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-commands (RISK-51) >
   ignores a done/ or archived/ ticket"
 
 ### RISK-52 — The Read-first lint misses a Work input or judges prose
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Failure      | `lintReadFirst` in `tools/board/src/commands/lint/read-first.ts` and `workSteps`/`isWorkPath`/`isSymbolToken` in `tools/board/src/board/sections.ts` miss a Work path or symbol, treat a nested bullet as a new step, end a section at a fenced `## `, exempt a lone test path, or flag a `RISK-*`/`REQ-*` id, a prose word or a glob, so `--lint-read-first` passes an incomplete spec or reds the live board with non-inputs.        |
-| Impact       | 3 (Moderate): the report is the mechanical half of the spec-completeness rule, so a missed input reaches review as a missing Read first, and a false positive drowns the real findings.                                                                                                                                                                                                                                                |
-| Likelihood   | 2 (Unlikely): each predicate is a small pure branch pinned by one spec.                                                                                                                                                                                                                                                                                                                                                                |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Red if       | A Work file absent from Read first is not reported; a symbol in a file Read first gives is reported; a test path is exempt without a same-step non-test file; a fenced `## ` truncates the section; an indented bullet starts a step; a `RISK-*`/`REQ-*` id, a capitalized prose word or a glob is reported; or `--json` omits the row.                                                                                                |
-| Mutation     | Restore `WORK_ITEM` in `tools/board/src/board/sections.ts` to `/^\s*(?:\d+\.\|[-*+])\s+/u` (the nested-bullet case reds), restore the unconditional `isTestPath` skip in `tools/board/src/commands/lint/read-first.ts` (the lone-test case reds), stop comparing Work inputs with Read first (the absent-file and lone-symbol cases red), or treat a `RISK-*`/`REQ-*` id, a prose word or a glob as a Work input (the span case reds). |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Failure      | `lintReadFirst` in `harness/board/src/commands/lint/read-first.ts` and `workSteps`/`isWorkPath`/`isSymbolToken` in `harness/board/src/board/sections.ts` miss a Work path or symbol, treat a nested bullet as a new step, end a section at a fenced `## `, exempt a lone test path, or flag a `RISK-*`/`REQ-*` id, a prose word or a glob, so `--lint-read-first` passes an incomplete spec or reds the live board with non-inputs.        |
+| Impact       | 3 (Moderate): the report is the mechanical half of the spec-completeness rule, so a missed input reaches review as a missing Read first, and a false positive drowns the real findings.                                                                                                                                                                                                                                                    |
+| Likelihood   | 2 (Unlikely): each predicate is a small pure branch pinned by one spec.                                                                                                                                                                                                                                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Red if       | A Work file absent from Read first is not reported; a symbol in a file Read first gives is reported; a test path is exempt without a same-step non-test file; a fenced `## ` truncates the section; an indented bullet starts a step; a `RISK-*`/`REQ-*` id, a capitalized prose word or a glob is reported; or `--json` omits the row.                                                                                                    |
+| Mutation     | Restore `WORK_ITEM` in `harness/board/src/board/sections.ts` to `/^\s*(?:\d+\.\|[-*+])\s+/u` (the nested-bullet case reds), restore the unconditional `isTestPath` skip in `harness/board/src/commands/lint/read-first.ts` (the lone-test case reds), stop comparing Work inputs with Read first (the absent-file and lone-symbol cases red), or treat a `RISK-*`/`REQ-*` id, a prose word or a glob as a Work input (the span case reds). |
+| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   flags a Work file absent from Read first, naming both"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   passes a symbol in a file Read first already names"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   exempts a test path only when the step names a file Read first gives"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   reads Read first after a fenced heading"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   keeps an indented bullet in its parent step"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   stays silent for the RISK-52 span"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   flags a symbol with no file named in Read first"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   emits { id, work, missing } as JSON and exits 1"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   passes a clean ticket"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-read-first (RISK-52) >
   refuses a combining flag in the same shape as the other reports"
 
 ### RISK-55 — The process-stats report misreads size, reviews, merges or duration
@@ -926,7 +964,7 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Failure      | `buildStats`/`sizeStats`/`gateDurationMs`/`reviewRoundStats`/`mergeStats`/`flakeStats` in `tools/board/src/commands/stats.ts` counts a superseded merge member as a delivered ticket, reads the size from the wrong label, misses a `## Dev lead review` heading, counts a `## Dev lead review` or `## Superseded` heading quoted in a fenced example as a real section, reads a `Merged into` example quoted in a fence as the umbrella of the real trailing close, treats a pruned gate record as a zero-duration sample, or counts a table cell instead of a ledger row, so `--stats` reports a number the board and records do not back.                        |
+| Failure      | `buildStats`/`sizeStats`/`gateDurationMs`/`reviewRoundStats`/`mergeStats`/`flakeStats` in `harness/board/src/commands/stats.ts` counts a superseded merge member as a delivered ticket, reads the size from the wrong label, misses a `## Dev lead review` heading, counts a `## Dev lead review` or `## Superseded` heading quoted in a fenced example as a real section, reads a `Merged into` example quoted in a fence as the umbrella of the real trailing close, treats a pruned gate record as a zero-duration sample, or counts a table cell instead of a ledger row, so `--stats` reports a number the board and records do not back.                      |
 | Impact       | 2 (Minor): the stats are descriptive, so a wrong number misleads the process review rather than shipping a defect; re-reading the raw records recovers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Likelihood   | 2 (Unlikely): each figure is one pure reader pinned by a fixture case.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -957,26 +995,26 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-60 — A backlog ticket leaves the owner's intent column
 
-| Field        | Value                                                                                                                                                                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                           |
-| Failure      | `moveTicket` in `tools/board/src/commands/write/move.ts` accepts a move of a ticket whose current status is `backlog` to another status, so an agent or Planner can pull the owner's shelved work into `to-analyze` and it is analysed against explicit intent. |
-| Impact       | 3 (Moderate): the Planner's queue is wrong — work the owner parked is pulled into analysis; recovering means moving the tickets back to `backlog` and discarding the analysis done on them.                                                                     |
-| Likelihood   | 2 (Unlikely): the move guard refuses every backlog exit today; the trigger is an edit that drops or bypasses `assertBacklogExit`.                                                                                                                               |
-| Tier         | medium                                                                                                                                                                                                                                                          |
-| Requirements | —                                                                                                                                                                                                                                                               |
-| Red if       | A `move` of a ticket whose current status is `backlog` to any status other than `backlog` is accepted and the ticket leaves `backlog`.                                                                                                                          |
-| Mutation     | Remove the `assertBacklogExit(ticket, previousStatus, status)` call in `moveTicket` (`tools/board/src/commands/write/move.ts:61`), so a backlog ticket can be moved to another column.                                                                          |
-| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                                                                                          |
+| Field        | Value                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                             |
+| Failure      | `moveTicket` in `harness/board/src/commands/write/move.ts` accepts a move of a ticket whose current status is `backlog` to another status, so an agent or Planner can pull the owner's shelved work into `to-analyze` and it is analysed against explicit intent. |
+| Impact       | 3 (Moderate): the Planner's queue is wrong — work the owner parked is pulled into analysis; recovering means moving the tickets back to `backlog` and discarding the analysis done on them.                                                                       |
+| Likelihood   | 2 (Unlikely): the move guard refuses every backlog exit today; the trigger is an edit that drops or bypasses `assertBacklogExit`.                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                            |
+| Requirements | —                                                                                                                                                                                                                                                                 |
+| Red if       | A `move` of a ticket whose current status is `backlog` to any status other than `backlog` is accepted and the ticket leaves `backlog`.                                                                                                                            |
+| Mutation     | Remove the `assertBacklogExit(ticket, previousStatus, status)` call in `moveTicket` (`harness/board/src/commands/write/move.ts:61`), so a backlog ticket can be moved to another column.                                                                          |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                                            |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move refuses every backlog
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board move refuses every backlog
   exit > refuses a move from backlog to to-analyze and leaves the ticket in place (RISK-60)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move refuses every backlog
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board move refuses every backlog
   exit > refuses a move from backlog to todo, the Planner promotion path (RISK-60)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move refuses every backlog
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board move refuses every backlog
   exit > refuses a move from backlog to done with a review heading (RISK-60)"
 
 ### RISK-63 — A root text gate reads the external `.github` runtime or hides its source
@@ -1029,20 +1067,20 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                   |
 | Requirements | —                                                                                                                                                                                                                                        |
 | Red if       | A ticket body in `## Goal`–`## Assumptions` carries a board-count phrase, or a board column with a nearby numeral, and `pnpm board lint-premises` exits 0.                                                                               |
-| Mutation     | Return `undefined` from `premiseReason` in `tools/board/src/commands/lint/premises.ts`, so every pasted count is reported clean.                                                                                                         |
+| Mutation     | Return `undefined` from `premiseReason` in `harness/board/src/commands/lint/premises.ts`, so every pasted count is reported clean.                                                                                                       |
 | Verified     | read, 2026-12-15                                                                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                                                                   |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) > flags
-  a pasted board count in Goal, naming the ticket and the line"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) > flags
-  a column with a nearby numeral without a ticket count"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) > flags
-  a ticket-count phrase without a board column"
-- unit — `tools/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) > emits
-  { id, item, reason } as JSON and exits 1"
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) >
+  flags a pasted board count in Goal, naming the ticket and the line"
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) >
+  flags a column with a nearby numeral without a ticket count"
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) >
+  flags a ticket-count phrase without a board column"
+- unit — `harness/board/tests/unit/kanban-lint.test.ts` — "pnpm board lint-premises (RISK-65) >
+  emits { id, item, reason } as JSON and exits 1"
 
 ### RISK-66 — The Planner definition loses the owner's no-backlog rule
 
@@ -1083,72 +1121,72 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-68 — The merge-candidate listing reports a non-mergeable member or misses a live pair
 
-| Field        | Value                                                                                                                                                                                                                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                              |
-| Failure      | `isMergeCandidate` in `tools/board/src/commands/merge-candidates.ts` reports a ticket outside the live `to-plan`/`todo` columns (an `in-progress`, `review` or `done` member), or omits a `todo` or `to-plan` + `todo` pair, so Planning is handed a group it must not merge or misses one it can. |
-| Impact       | 3 (Moderate): Planning must refuse a reported group or misses a mergeable pair; re-running the advisory recovers.                                                                                                                                                                                  |
-| Likelihood   | 2 (Unlikely): the two-column predicate is a small status check.                                                                                                                                                                                                                                    |
-| Tier         | medium                                                                                                                                                                                                                                                                                             |
-| Requirements | —                                                                                                                                                                                                                                                                                                  |
-| Red if       | `--merge-candidates` fails to list a `todo` pair or a `to-plan` + `todo` pair, or lists an `in-progress` or `to-analyze` pair.                                                                                                                                                                     |
-| Mutation     | Narrow `isMergeCandidate` to `to-plan`, so `groups two sub-m todo tickets that share an area (RISK-28)` reds.                                                                                                                                                                                      |
-| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                |
+| Failure      | `isMergeCandidate` in `harness/board/src/commands/merge-candidates.ts` reports a ticket outside the live `to-plan`/`todo` columns (an `in-progress`, `review` or `done` member), or omits a `todo` or `to-plan` + `todo` pair, so Planning is handed a group it must not merge or misses one it can. |
+| Impact       | 3 (Moderate): Planning must refuse a reported group or misses a mergeable pair; re-running the advisory recovers.                                                                                                                                                                                    |
+| Likelihood   | 2 (Unlikely): the two-column predicate is a small status check.                                                                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                                                               |
+| Requirements | —                                                                                                                                                                                                                                                                                                    |
+| Red if       | `--merge-candidates` fails to list a `todo` pair or a `to-plan` + `todo` pair, or lists an `in-progress` or `to-analyze` pair.                                                                                                                                                                       |
+| Mutation     | Narrow `isMergeCandidate` to `to-plan`, so `groups two sub-m todo tickets that share an area (RISK-28)` reds.                                                                                                                                                                                        |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                                                                                               |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  groups two sub-m todo tickets that share an area (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  groups a to-plan ticket with a todo ticket that share an area (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  does not report an in-progress pair (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  does not report a to-analyze pair (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  groups two sub-m tickets that share an area and lists the union risk and test-gap labels
-  (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  excludes a member sized m from the group (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  excludes a member named in another ticket’s Preconditions (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  does not report a lone sub-m ticket (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates (RISK-28) >
-  lists the pair in the text report and omits the barred member (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates
+  (RISK-28) > groups two sub-m todo tickets that share an area (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates
+  (RISK-28) > groups a to-plan ticket with a todo ticket that share an area (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates
+  (RISK-28) > does not report an in-progress pair (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates
+  (RISK-28) > does not report a to-analyze pair (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates
+  (RISK-28) > groups two sub-m tickets that share an area and lists the union risk and test-gap
+  labels (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates
+  (RISK-28) > excludes a member sized m from the group (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates
+  (RISK-28) > excludes a member named in another ticket’s Preconditions (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates
+  (RISK-28) > does not report a lone sub-m ticket (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board merge-candidates
+  (RISK-28) > lists the pair in the text report and omits the barred member (RISK-28)"
 
 ### RISK-69 — A move or new into `to-plan` skips the one-size-label guard
 
-| Field        | Value                                                                                                                                                                                                                                                             |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                             |
-| Failure      | `assertPlanSized` is dropped from `moveTicket`/`createTicket` (`tools/board/src/commands/write/`), so a `move` or `new` into `to-plan` stores a ticket without exactly one `size:*` label, accepts two size labels, or re-checks the size when leaving `to-plan`. |
-| Impact       | 3 (Moderate): Planning receives an unsized or multiply sized ticket; a board edit and move recover.                                                                                                                                                               |
-| Likelihood   | 2 (Unlikely): the guard is a small check on one transition.                                                                                                                                                                                                       |
-| Tier         | medium                                                                                                                                                                                                                                                            |
-| Requirements | —                                                                                                                                                                                                                                                                 |
-| Red if       | A `move`/`new` into `to-plan` without exactly one `size:*` label is accepted, a two-label `to-plan` move is accepted, or a move out of `to-plan` is refused for its size.                                                                                         |
-| Mutation     | Drop the `assertPlanSized` call from `moveTicket` in `tools/board/src/commands/write/`, so `refuses a move to to-plan without one size label (RISK-28)` reds.                                                                                                     |
-| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                               |
+| Failure      | `assertPlanSized` is dropped from `moveTicket`/`createTicket` (`harness/board/src/commands/write/`), so a `move` or `new` into `to-plan` stores a ticket without exactly one `size:*` label, accepts two size labels, or re-checks the size when leaving `to-plan`. |
+| Impact       | 3 (Moderate): Planning receives an unsized or multiply sized ticket; a board edit and move recover.                                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): the guard is a small check on one transition.                                                                                                                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                                                                              |
+| Requirements | —                                                                                                                                                                                                                                                                   |
+| Red if       | A `move`/`new` into `to-plan` without exactly one `size:*` label is accepted, a two-label `to-plan` move is accepted, or a move out of `to-plan` is refused for its size.                                                                                           |
+| Mutation     | Drop the `assertPlanSized` call from `moveTicket` in `harness/board/src/commands/write/`, so `refuses a move to to-plan without one size label (RISK-28)` reds.                                                                                                     |
+| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                                                              |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
   (RISK-28) > refuses a move to to-plan without one size label (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
   (RISK-28) > moves to to-plan with one size label and keeps its order (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
   (RISK-28) > refuses a move to to-plan with two size labels (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
   (RISK-28) > refuses a new ticket in to-plan without one size label (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
   (RISK-28) > creates a new ticket in to-plan with a size label (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board move guards the to-plan size
   (RISK-28) > moves out of to-plan without rechecking the size (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-listing.test.ts` — "pnpm board list lists the to-plan column
-  (RISK-28) > lists a to-plan ticket"
+- unit — `harness/board/tests/unit/kanban-listing.test.ts` — "pnpm board list lists the to-plan
+  column (RISK-28) > lists a to-plan ticket"
 
 ### RISK-70 — Merging a `todo` member is refused while the column head is unclaimed
 
@@ -1161,18 +1199,18 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                |
 | Requirements | —                                                                                                                                                                                                     |
 | Red if       | A `todo` member, head or not, is refused by `merge`.                                                                                                                                                  |
-| Mutation     | Narrow `assertMergeMember` to `to-plan` in `tools/board/src/commands/write/merge.ts`, so `merges a todo member that is not the head, retiring it (RISK-28)` reds.                                     |
+| Mutation     | Narrow `assertMergeMember` to `to-plan` in `harness/board/src/commands/write/merge.ts`, so `merges a todo member that is not the head, retiring it (RISK-28)` reds.                                   |
 | Verified     | read, 2026-12-16                                                                                                                                                                                      |
 | Status       | tested                                                                                                                                                                                                |
 
 **Tests**
 
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a todo member that is not the head,
-  retiring it (RISK-28)"
-- unit — `tools/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into its
-  umbrella (RISK-tool-board-32 / RISK-tool-board-33) > merges a todo member that is the head of
-  todo, retiring it (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into
+  its umbrella (RISK-harness-board-32 / RISK-harness-board-33) > merges a todo member that is not
+  the head, retiring it (RISK-28)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board merge retires a group into
+  its umbrella (RISK-harness-board-32 / RISK-harness-board-33) > merges a todo member that is the
+  head of todo, retiring it (RISK-28)"
 
 ### RISK-71 — An app drops the canvas-pointer kit or re-declares the editor-host contract
 
@@ -1301,3 +1339,673 @@ Medium+ totals: 44 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tests/workspace/oxlint-config.test.ts` — "RISK-77 the root oxlint config ignores the
   documented paths > ignores root tiers, tmp/ and the external .github runtime"
+
+### RISK-78 — A package or harness member re-declares a compiler option and drifts
+
+| Field        | Value                                                                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                        |
+| Failure      | A package or harness member `tsconfig.json` re-declares a compiler option outside its pinned exemption alongside the preset, so that member's source is checked under a weaker option and a type error slips through. |
+| Impact       | 3 (Moderate): one member's source tier is checked with a weaker option; a type error slips through and the editor and gate disagree.                                                                                  |
+| Likelihood   | 2 (Unlikely): every package and harness member extends a preset today, and the only intentional re-declarations are the pinned maps.                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                |
+| Requirements | —                                                                                                                                                                                                                     |
+| Red if       | A package or harness member `tsconfig.json` declares a `compilerOptions` key other than its pinned map (`e2e-support`'s `types: ["node"]`, `board`/`workspace-state`'s `allowImportingTsExtensions`).                 |
+| Mutation     | Add `"strict": false` to the `compilerOptions` of `packages/theme/tsconfig.json` (the package case reds), or to `harness/board/tsconfig.json` (the harness board case reds).                                          |
+| Verified     | read, 2026-12-21                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "package tsconfigs > theme extends a
+  shared preset with only its pinned compilerOptions: RISK-78"
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "harness tsconfigs > board extends the
+  node preset with only its pinned compilerOptions: RISK-78"
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "harness tsconfigs > workspace-state
+  extends the node preset with only its pinned compilerOptions: RISK-78"
+
+### RISK-79 — An app-meta identity field ships under the wrong name
+
+| Field        | Value                                                                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                           |
+| Failure      | An app's `title`, `pageTitle`, `canvasLabel` or `toolbarLabel` is copied from another app or swapped; the identity gate reads only `id`, `fileBase` and `canvasId`, so the page heading, tab title or toolbar label ships under the wrong name. |
+| Impact       | 2 (Minor): a visible label or page title is wrong; a code fix and rebuild recover, no core flow is blocked.                                                                                                                                     |
+| Likelihood   | 2 (Unlikely): the scaffold copies the fields and the apps are hand-edited; a copy-paste is the usual path.                                                                                                                                      |
+| Tier         | low                                                                                                                                                                                                                                             |
+| Requirements | —                                                                                                                                                                                                                                               |
+| Red if       | An app's `title`, `pageTitle`, `canvasLabel` or `toolbarLabel` is another app's or does not match the app's own identity.                                                                                                                       |
+| Mutation     | Change `title` in `apps/shift-left-right/src/app-meta.ts` to `'Test Pyramid'`.                                                                                                                                                                  |
+| Verified     | read, 2026-12-01                                                                                                                                                                                                                                |
+| Status       | low_risk                                                                                                                                                                                                                                        |
+
+**Tests**
+
+### RISK-80 — An app re-inlines compilerOptions and strictness drifts
+
+| Field        | Value                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                    |
+| Failure      | An app re-declares `compilerOptions` in its root tsconfig, so its strictness drifts from every other builder.     |
+| Impact       | 3 (Moderate): one app is checked under different rules; a type error can pass in that app and fail in the others. |
+| Likelihood   | 2 (Unlikely): the gate reads every app root and the scaffold emits the chain.                                     |
+| Tier         | medium                                                                                                            |
+| Requirements | —                                                                                                                 |
+| Red if       | An app's `tsconfig.json` declares `compilerOptions`.                                                              |
+| Mutation     | Add `"compilerOptions": { "strict": false }` to `apps/test-pyramid/tsconfig.json`.                                |
+| Verified     | read, 2026-12-19                                                                                                  |
+| Status       | tested                                                                                                            |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "app tsconfigs > test-pyramid extends the
+  shared preset without re-declaring compilerOptions"
+
+### RISK-81 — A builder's shell spec stops calling the shared suite
+
+| Field        | Value                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                |
+| Failure      | An app's `tests/e2e/shell.spec.ts` no longer calls `describeShellFrame`, so the builder loses the shared frame check while the rest of its suite stays green. |
+| Impact       | 3 (Moderate): the shell chrome can ship bare (the 2026-11-01 mindset failure) and no test names it.                                                           |
+| Likelihood   | 2 (Unlikely): the gate runs over every app and the scaffold emits the spec.                                                                                   |
+| Tier         | medium                                                                                                                                                        |
+| Requirements | —                                                                                                                                                             |
+| Red if       | Any app's shell spec does not contain `describeShellFrame(`.                                                                                                  |
+| Mutation     | Delete the `describeShellFrame(` call from `apps/test-pyramid/tests/e2e/shell.spec.ts`.                                                                       |
+| Verified     | read, 2026-12-11                                                                                                                                              |
+| Status       | tested                                                                                                                                                        |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-e2e-shell.test.ts` — "RISK-81 every builder registers the
+  shared shell suite > test-pyramid has a shell spec calling describeShellFrame"
+
+### RISK-82 — The scaffold's shell template stops calling the shared suite
+
+| Field        | Value                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                 |
+| Failure      | The scaffold's `tests/e2e/shell.spec.ts` template stops calling `describeShellFrame`, so a freshly scaffolded builder ships without the shared frame check and fails the app gate only after someone edits it. |
+| Impact       | 3 (Moderate): the next builder starts broken and the scaffold's promises are false; a manual repair is needed.                                                                                                 |
+| Likelihood   | 2 (Unlikely): the template test reads the templates and two prior drifts are recorded.                                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                              |
+| Red if       | The scaffold's shell spec template does not contain `describeShellFrame(`.                                                                                                                                     |
+| Mutation     | Remove `describeShellFrame(` from `tools/scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                                                              |
+| Verified     | read, 2026-12-19                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > registers the shared shell suite"
+
+### RISK-83 — An app declares its identity twice
+
+| Field        | Value                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                    |
+| Failure      | An app ships two `app-meta` declarations, so the identity the scaffold and the config-contract gate read is ambiguous and one copy wins by import order. |
+| Impact       | 3 (Moderate): the app's identity is unreadable or the wrong copy is used; a code fix and rebuild recover.                                                |
+| Likelihood   | 2 (Unlikely): the scaffold writes one declaration; a hand copy or a rename reaches the second.                                                           |
+| Tier         | medium                                                                                                                                                   |
+| Requirements | —                                                                                                                                                        |
+| Red if       | Two declarations export the same `APP_META` identity fields.                                                                                             |
+| Mutation     | Add a second `apps/test-pyramid/src/app-meta-2.ts` exporting another `APP_META`.                                                                         |
+| Verified     | probe (a second `APP_META` export reds the new case), 2026-12-04                                                                                         |
+| Status       | tested                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-meta.test.ts` — "RISK-83 one app-meta per builder >
+  test-pyramid declares APP_META exactly once"
+
+### RISK-84 — The rendered scaffold risks ledger goes off-scheme
+
+| Field        | Value                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                    |
+| Failure      | The scaffold's rendered `tests/RISKS.md` no longer declares six risks mapping one-to-one to `REQ-app-<name>-01..05` plus `REQ-07`, so a freshly scaffolded builder ships a ledger that no longer maps its requirements and the suite stays green. |
+| Impact       | 3 (Moderate): the next builder starts with a broken ledger; a manual repair or a re-scaffold is needed.                                                                                                                                           |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders every template on each run.                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                            |
+| Requirements | —                                                                                                                                                                                                                                                 |
+| Red if       | The rendered `tests/RISKS.md` does not declare `RISK-app-<name>-01..06` with the matching requirements.                                                                                                                                           |
+| Mutation     | Drop `RISK-app-__APP_NAME__-04` from `tools/scaffold/template-builder/tests/RISKS.md.tmpl`.                                                                                                                                                       |
+| Verified     | read, 2026-12-19                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                            |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
+  cleanly > renders the risks ledger with six risks mapped to the generated requirements"
+
+### RISK-85 — The tier discovers fewer builder apps than its floor
+
+| Field        | Value                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                           |
+| Failure      | The config-contract tier discovers fewer builder apps than its floor, so the matching `it.each` loop covers fewer members than the tier and a truncation can leave the app half vacuous. |
+| Impact       | 3 (Moderate): apps outside the discovered set escape the shared-preset contract; recovery is a classifier fix and a re-run.                                                              |
+| Likelihood   | 2 (Unlikely): the classifier is small and pinned today, but a deleted `apps/<name>/package.json` or a moved directory silently shrinks the set.                                          |
+| Tier         | medium                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                        |
+| Red if       | `APP_NAMES` holds fewer than three members.                                                                                                                                              |
+| Mutation     | Return `[]` from `appNames` in `tests/workspace/helpers.ts`.                                                                                                                             |
+| Verified     | read, 2026-12-19                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                   |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "app tsconfigs > finds every builder app"
+
+### RISK-86 — A tool re-declares a compiler option and drifts
+
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                             |
+| Failure      | A tool `tsconfig.json` re-declares a compiler option outside its pinned exemption alongside the node preset, so that tool is checked under a weaker option and a type error slips through. |
+| Impact       | 3 (Moderate): one tool's source tier is checked with a weaker option; a type error slips through and the editor and gate disagree.                                                         |
+| Likelihood   | 2 (Unlikely): every tool extends the node preset today, and the only intentional re-declaration is the pinned map.                                                                         |
+| Tier         | medium                                                                                                                                                                                     |
+| Requirements | —                                                                                                                                                                                          |
+| Red if       | A tool `tsconfig.json` declares a `compilerOptions` key other than its pinned map (`gate`'s `allowImportingTsExtensions`; `scaffold` re-declares nothing).                                 |
+| Mutation     | Add `"strict": false` to the `compilerOptions` of `tools/scaffold/tsconfig.json`.                                                                                                          |
+| Verified     | read, 2026-12-21                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > gate extends the node
+  preset with only its pinned compilerOptions: RISK-78"
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > scaffold extends the
+  node preset with only its pinned compilerOptions: RISK-78"
+
+### RISK-87 — A tests tsconfig re-declares a compiler option
+
+| Field        | Value                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                               |
+| Failure      | An app, package, harness member or tool `tests/tsconfig.json` re-declares a compiler option beyond the Node opt-in, so that member's test tier is checked under weaker rules and a type error slips through. |
+| Impact       | 3 (Moderate): one member's test tier is checked with a weaker option; a type error slips through and the editor and gate disagree.                                                                           |
+| Likelihood   | 2 (Unlikely): every tests config declares only `types: ["node"]` today; adding a key is a deliberate edit.                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                       |
+| Requirements | —                                                                                                                                                                                                            |
+| Red if       | Any app, package, harness member or tool `tests/tsconfig.json` declares a `compilerOptions` key other than `types: ["node"]`.                                                                                |
+| Mutation     | Add `"strict": false` to the `compilerOptions` of `packages/theme/tests/tsconfig.json` (the package case reds), or to `harness/board/tests/tsconfig.json` (the harness case reds).                           |
+| Verified     | read, 2026-12-21                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "package tsconfigs > theme test config
+  extends the package root with Node globals only: RISK-78"
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "harness tsconfigs > board test config
+  extends the harness root with Node globals only: RISK-78"
+
+### RISK-88 — A package stops extending a shared preset
+
+| Field        | Value                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                       |
+| Failure      | A package `tsconfig.json` stops extending a shared preset, so that member's options drift from the contract and the tier no longer checks it against the same rules. |
+| Impact       | 3 (Moderate): one member is checked under different rules; a type error can pass in that member and fail in the others.                                              |
+| Likelihood   | 2 (Unlikely): every package extends a preset today; removing the `extends` is a deliberate edit.                                                                     |
+| Tier         | medium                                                                                                                                                               |
+| Requirements | —                                                                                                                                                                    |
+| Red if       | A package `tsconfig.json` extends neither `@repo/harness-typescript-config/browser-app.json` nor `node-tooling.json`.                                                |
+| Mutation     | Remove `"extends"` from `packages/theme/tsconfig.json`.                                                                                                              |
+| Verified     | read, 2026-12-21                                                                                                                                                     |
+| Status       | tested                                                                                                                                                               |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "package tsconfigs > theme extends a
+  shared preset with only its pinned compilerOptions: RISK-78"
+
+### RISK-89 — An app stops extending the browser preset
+
+| Field        | Value                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                    |
+| Failure      | An app stops extending the shared browser preset, so its strictness drifts from every other builder.              |
+| Impact       | 3 (Moderate): one app is checked under different rules; a type error can pass in that app and fail in the others. |
+| Likelihood   | 2 (Unlikely): the gate reads every app root and the scaffold emits the chain.                                     |
+| Tier         | medium                                                                                                            |
+| Requirements | —                                                                                                                 |
+| Red if       | An app's `tsconfig.json` does not extend `@repo/harness-typescript-config/browser-app.json`.                      |
+| Mutation     | Change `"extends"` in `apps/test-pyramid/tsconfig.json` to `@repo/harness-typescript-config/node-tooling.json`.   |
+| Verified     | read, 2026-12-19                                                                                                  |
+| Status       | tested                                                                                                            |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "app tsconfigs > test-pyramid extends the
+  shared preset without re-declaring compilerOptions"
+
+### RISK-90 — A tests tsconfig stops extending its base
+
+| Field        | Value                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                |
+| Failure      | A member's `tests/tsconfig.json` stops extending its required base (the browser preset for apps, the member root for packages, harness members and tools), so its test tier is checked under different rules. |
+| Impact       | 3 (Moderate): one member's test tier is checked under different rules; a type error can pass there and fail in the others.                                                                                    |
+| Likelihood   | 2 (Unlikely): every tests config extends its base today; removing the `extends` is a deliberate edit.                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                        |
+| Requirements | —                                                                                                                                                                                                             |
+| Red if       | A member's `tests/tsconfig.json` does not extend the base the contract pins (`../tsconfig.json` for a package, harness member or tool, the browser preset for an app).                                        |
+| Mutation     | Remove `"extends"` from `packages/theme/tests/tsconfig.json` (the package case reds), or from `harness/board/tests/tsconfig.json` (the harness case reds).                                                    |
+| Verified     | read, 2026-12-21                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "package tsconfigs > theme test config
+  extends the package root with Node globals only: RISK-78"
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "harness tsconfigs > board test config
+  extends the harness root with Node globals only: RISK-78"
+
+### RISK-91 — A tool or harness member stops extending the node preset
+
+| Field        | Value                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                    |
+| Failure      | A tool or harness member `tsconfig.json` stops extending the node preset, so that member's options drift from the contract.                       |
+| Impact       | 3 (Moderate): one member is checked under different rules; a type error can pass in that member and fail in the others.                           |
+| Likelihood   | 2 (Unlikely): every tool and harness member extends the node preset today; removing the `extends` is a deliberate edit.                           |
+| Tier         | medium                                                                                                                                            |
+| Requirements | —                                                                                                                                                 |
+| Red if       | A tool or harness member `tsconfig.json` does not extend `@repo/harness-typescript-config/node-tooling.json`.                                     |
+| Mutation     | Remove `"extends"` from `tools/scaffold/tsconfig.json` (the tool case reds), or from `harness/board/tsconfig.json` (the harness board case reds). |
+| Verified     | read, 2026-12-21                                                                                                                                  |
+| Status       | tested                                                                                                                                            |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > scaffold extends the
+  node preset with only its pinned compilerOptions: RISK-78"
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "harness tsconfigs > board extends the
+  node preset with only its pinned compilerOptions: RISK-78"
+
+### RISK-92 — A builder ships without the shell spec file
+
+| Field        | Value                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                  |
+| Failure      | An app ships no `tests/e2e/shell.spec.ts`, so the builder loses the shared frame check while the rest of its suite stays green. |
+| Impact       | 3 (Moderate): the shell chrome can ship bare and no test names it.                                                              |
+| Likelihood   | 2 (Unlikely): the gate runs over every app and the scaffold emits the spec.                                                     |
+| Tier         | medium                                                                                                                          |
+| Requirements | —                                                                                                                               |
+| Red if       | Any app has no `tests/e2e/shell.spec.ts`.                                                                                       |
+| Mutation     | Delete `apps/test-pyramid/tests/e2e/shell.spec.ts`.                                                                             |
+| Verified     | read, 2026-12-11                                                                                                                |
+| Status       | tested                                                                                                                          |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-e2e-shell.test.ts` — "RISK-81 every builder registers the
+  shared shell suite > test-pyramid has a shell spec calling describeShellFrame"
+
+### RISK-93 — The scaffold ships no shell spec template
+
+| Field        | Value                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                              |
+| Failure      | The scaffold ships no shell spec template, so a freshly scaffolded builder lacks the shared frame check and fails the app gate only after someone edits it. |
+| Impact       | 3 (Moderate): the next builder starts broken and the scaffold's promises are false; a manual repair is needed.                                              |
+| Likelihood   | 2 (Unlikely): a template edit or deletion is the only path in; the template test reads the templates.                                                       |
+| Tier         | medium                                                                                                                                                      |
+| Requirements | —                                                                                                                                                           |
+| Red if       | The scaffold's shell spec template is missing.                                                                                                              |
+| Mutation     | Delete `tools/scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                                      |
+| Verified     | read, 2026-12-19                                                                                                                                            |
+| Status       | tested                                                                                                                                                      |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > registers the shared shell suite"
+
+### RISK-94 — An app declares no identity
+
+| Field        | Value                                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                  |
+| Failure      | An app ships no `app-meta` declaration, so the identity the scaffold and the config-contract gate read is missing and the build, entry, descriptor and exporter cannot derive from it. |
+| Impact       | 3 (Moderate): the app's identity is unreadable; a code fix and rebuild recover.                                                                                                        |
+| Likelihood   | 2 (Unlikely): the scaffold writes one declaration; a rename or a removal reaches the zero state.                                                                                       |
+| Tier         | medium                                                                                                                                                                                 |
+| Requirements | —                                                                                                                                                                                      |
+| Red if       | An app's `src/app-meta.ts` does not carry its `id`, `fileBase` and a `canvasId`.                                                                                                       |
+| Mutation     | Remove the `export const APP_META` declaration from `apps/test-pyramid/src/app-meta.ts`.                                                                                               |
+| Verified     | read, 2026-12-11                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-meta.test.ts` — "RISK-83 one app-meta per builder >
+  test-pyramid declares its identity in src/app-meta.ts"
+
+### RISK-95 — A scaffold template renders with a leftover token
+
+| Field        | Value                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                               |
+| Failure      | A scaffold template keeps a placeholder after substitution, so a freshly scaffolded builder ships a literal `__TOKEN__` in a file and the suite stays green. |
+| Impact       | 3 (Moderate): the next builder starts with a visible placeholder; a manual repair or a re-scaffold is needed.                                                |
+| Likelihood   | 2 (Unlikely): only a template or substitution-table edit reaches it; the test renders every template on each run.                                            |
+| Tier         | medium                                                                                                                                                       |
+| Requirements | —                                                                                                                                                            |
+| Red if       | A rendered template still matches `__[A-Z][A-Z\d_]*__`.                                                                                                      |
+| Mutation     | Put a placeholder inside a `SUBSTITUTIONS` value in `tests/workspace/contract/app-template.test.ts`.                                                         |
+| Verified     | read, 2026-12-19                                                                                                                                             |
+| Status       | tested                                                                                                                                                       |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
+  cleanly > renders every template with no placeholder left"
+
+### RISK-96 — A scaffold template uses a token create-builder does not substitute
+
+| Field        | Value                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                            |
+| Failure      | A raw template gains a token `create-builder` does not substitute, so a freshly scaffolded builder ships a literal token. |
+| Impact       | 3 (Moderate): the next builder starts with a visible placeholder; a manual repair or a re-scaffold is needed.             |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders every template on each run.                           |
+| Tier         | medium                                                                                                                    |
+| Requirements | —                                                                                                                         |
+| Red if       | A raw template uses a token `create-builder` does not substitute.                                                         |
+| Mutation     | Add an unknown `__FOO__` token to a template file under `tools/scaffold/template-builder/`.                               |
+| Verified     | read, 2026-12-19                                                                                                          |
+| Status       | tested                                                                                                                    |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
+  cleanly > uses only the placeholders create-builder substitutes"
+
+### RISK-97 — A scaffold test template cites a REQ marker
+
+| Field        | Value                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                   |
+| Failure      | A rendered `.ts` test template cites a `REQ` marker, so a freshly scaffolded builder's suite fails the requirements gate until someone edits it. |
+| Impact       | 3 (Moderate): the next builder starts with a suite the gate reds; a manual repair is needed.                                                     |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders every test template on each run.                                             |
+| Tier         | medium                                                                                                                                           |
+| Requirements | —                                                                                                                                                |
+| Red if       | A rendered `.ts` test template cites a `REQ` marker.                                                                                             |
+| Mutation     | Add a `REQ` marker to `tests/unit/style.test.ts.tmpl` under `tools/scaffold/template-builder/`.                                                  |
+| Verified     | read, 2026-12-19                                                                                                                                 |
+| Status       | tested                                                                                                                                           |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
+  cleanly > renders the test templates without a requirement marker"
+
+### RISK-98 — The tier discovers fewer packages than the committed list
+
+| Field        | Value                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                     |
+| Failure      | The tier's package classifier discovers fewer packages than the committed list, so the matching `it.each` loop covers fewer members than its tier. |
+| Impact       | 3 (Moderate): packages outside the discovered set escape the shared-preset contract; recovery is a classifier fix and a re-run.                    |
+| Likelihood   | 2 (Unlikely): a deleted `packages/<name>/package.json` silently shrinks the set.                                                                   |
+| Tier         | medium                                                                                                                                             |
+| Requirements | —                                                                                                                                                  |
+| Red if       | `PACKAGE_NAMES` does not equal the committed `EXPECTED_PACKAGE_NAMES`.                                                                             |
+| Mutation     | Delete `packages/*/package.json` files so `packageNames()` discovers fewer members.                                                                |
+| Verified     | read, 2026-12-19                                                                                                                                   |
+| Status       | tested                                                                                                                                             |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "package tsconfigs > finds every
+  workspace package"
+
+### RISK-99 — The tier's package tree reading shrinks below the committed list
+
+| Field        | Value                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                       |
+| Failure      | The tier's package tree reading shrinks below the committed list, so the matching `it.each` loop covers fewer members than its tier. |
+| Impact       | 3 (Moderate): packages outside the discovered set escape the shared-preset contract; recovery is a classifier fix and a re-run.      |
+| Likelihood   | 2 (Unlikely): a moved `packages/<name>` directory silently shrinks the set.                                                          |
+| Tier         | medium                                                                                                                               |
+| Requirements | —                                                                                                                                    |
+| Red if       | `packageDirectories()` differs from the committed `EXPECTED_PACKAGE_NAMES`.                                                          |
+| Mutation     | Move `packages/*` directories out of the tree.                                                                                       |
+| Verified     | read, 2026-12-19                                                                                                                     |
+| Status       | tested                                                                                                                               |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "package tsconfigs > pins the expected
+  package list to the packages/ tree"
+
+### RISK-100 — The tier discovers fewer tools than the committed list
+
+| Field        | Value                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                               |
+| Failure      | The tier's tool classifier discovers fewer tools than the committed list, so the matching `it.each` loop covers fewer members than its tier. |
+| Impact       | 3 (Moderate): tools outside the discovered set escape the shared-preset contract; recovery is a classifier fix and a re-run.                 |
+| Likelihood   | 2 (Unlikely): a deleted `tools/<name>/package.json` silently shrinks the set.                                                                |
+| Tier         | medium                                                                                                                                       |
+| Requirements | —                                                                                                                                            |
+| Red if       | `TOOL_NAMES` does not equal the committed `EXPECTED_TOOL_NAMES`.                                                                             |
+| Mutation     | Delete `tools/gate/package.json` so `toolNames()` discovers three.                                                                           |
+| Verified     | read, 2026-12-19                                                                                                                             |
+| Status       | tested                                                                                                                                       |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > finds every tool:
+  RISK-78"
+
+### RISK-101 — The tier's tool tree reading shrinks below the committed list
+
+| Field        | Value                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                    |
+| Failure      | The tier's tool tree reading shrinks below the committed list, so the matching `it.each` loop covers fewer members than its tier. |
+| Impact       | 3 (Moderate): tools outside the discovered set escape the shared-preset contract; recovery is a classifier fix and a re-run.      |
+| Likelihood   | 2 (Unlikely): a moved `tools/<name>` directory silently shrinks the set.                                                          |
+| Tier         | medium                                                                                                                            |
+| Requirements | —                                                                                                                                 |
+| Red if       | `toolDirectories()` differs from the committed `EXPECTED_TOOL_NAMES`.                                                             |
+| Mutation     | Move `tools/scaffold` out of the tree.                                                                                            |
+| Verified     | read, 2026-12-19                                                                                                                  |
+| Status       | tested                                                                                                                            |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > pins the expected tool
+  list to the tools/ tree: RISK-78"
+
+### RISK-102 — An app that loses src/ passes the tier unnamed
+
+| Field        | Value                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                              |
+| Failure      | An app that has lost `src/` passes the contract tier silently, so the tier claims every app is checked while a broken member walks through. |
+| Impact       | 3 (Moderate): the tier's coverage promise is false for that app; recovery is a classifier fix and a re-run.                                 |
+| Likelihood   | 2 (Unlikely): a botched move or rename is the path to a member with `package.json` but no `src/`.                                           |
+| Tier         | medium                                                                                                                                      |
+| Requirements | —                                                                                                                                           |
+| Red if       | `appNames()` returns a member with no `src/` instead of naming it.                                                                          |
+| Mutation     | Remove the broken-member throw from `appNames` in `tests/workspace/helpers.ts`.                                                             |
+| Verified     | read, 2026-12-11                                                                                                                            |
+| Status       | tested                                                                                                                                      |
+
+**Tests**
+
+- unit — `tests/workspace/contract/apps.test.ts` — "the app-name helper classifies a workspace
+  member, not any directory > names a member that has lost src instead of leaving it to a reader"
+
+### RISK-103 — An app stops deriving its wiring from APP_META
+
+| Field        | Value                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                               |
+| Failure      | An app stops deriving its build, boot or export wiring from `APP_META` and hardcodes a name, so the bundle, canvas or download names drift from the app's identity. |
+| Impact       | 3 (Moderate): the built page, export file names or canvas wiring disagree with the declared identity; a code fix and rebuild recover.                               |
+| Likelihood   | 2 (Unlikely): the scaffold and the current apps derive everything; a hand edit replacing one reference is the path.                                                 |
+| Tier         | medium                                                                                                                                                              |
+| Requirements | —                                                                                                                                                                   |
+| Red if       | An app's `tsdown.config.ts` does not read `APP_META.id`, `APP_META.canvasId` and `APP_META.fileBase`.                                                               |
+| Mutation     | Delete `APP_META.canvasId` from `apps/test-pyramid/tsdown.config.ts`.                                                                                               |
+| Verified     | read, 2026-12-11                                                                                                                                                    |
+| Status       | tested                                                                                                                                                              |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-meta.test.ts` — "RISK-83 one app-meta per builder >
+  test-pyramid builds, boots and exports from APP_META"
+
+### RISK-104 — The scaffold's tsconfig templates drift from the chain
+
+| Field        | Value                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                       |
+| Failure      | The scaffold's tsconfig templates drift from the chain, so a freshly scaffolded builder fails the app gate before anyone touches it. |
+| Impact       | 3 (Moderate): the next builder starts broken; a manual repair or a re-scaffold is needed.                                            |
+| Likelihood   | 2 (Unlikely): the template fell behind this gate before; the test reads the templates directly.                                      |
+| Tier         | medium                                                                                                                               |
+| Requirements | —                                                                                                                                    |
+| Red if       | The scaffold's `tsconfig.json.tmpl` does not extend the browser preset with no re-declared `compilerOptions`.                        |
+| Mutation     | Add `"compilerOptions": { "strict": false }` to `tools/scaffold/template-builder/tsconfig.json.tmpl`.                                |
+| Verified     | read, 2026-12-19                                                                                                                     |
+| Status       | tested                                                                                                                               |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > emits the shared tsconfig chain"
+
+### RISK-105 — The scaffold's identity and boot templates drift
+
+| Field        | Value                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                     |
+| Failure      | The scaffold's identity and boot templates drift, so a freshly scaffolded builder boots wrong or ships the removed export wrapper. |
+| Impact       | 3 (Moderate): the next builder starts with broken wiring; a manual repair or a re-scaffold is needed.                              |
+| Likelihood   | 2 (Unlikely): the template is read by the test on every run; a template edit is the only path in.                                  |
+| Tier         | medium                                                                                                                             |
+| Requirements | —                                                                                                                                  |
+| Red if       | The scaffold's `src/app-meta.ts.tmpl` is missing.                                                                                  |
+| Mutation     | Delete `tools/scaffold/template-builder/src/app-meta.ts.tmpl`.                                                                     |
+| Verified     | read, 2026-12-19                                                                                                                   |
+| Status       | tested                                                                                                                             |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > declares identity in app-meta and boots through the shared entry"
+
+### RISK-106 — The scaffold's style templates bypass the factory
+
+| Field        | Value                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                  |
+| Failure      | The scaffold's style templates drift, so a freshly scaffolded builder's style registry diverges from the shared assembly order. |
+| Impact       | 3 (Moderate): the next builder seeds its style outside the factory; a manual repair or a re-scaffold is needed.                 |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test reads the templates.                                                |
+| Tier         | medium                                                                                                                          |
+| Requirements | —                                                                                                                               |
+| Red if       | The scaffold's `style.ts.tmpl` calls `assembleStyle` instead of the style factory.                                              |
+| Mutation     | Add `assembleStyle(` to `tools/scaffold/template-builder/src/style.ts.tmpl`.                                                    |
+| Verified     | read, 2026-12-19                                                                                                                |
+| Status       | tested                                                                                                                          |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > states the visual language in a vocabulary and seeds through the factory"
+
+### RISK-107 — An obsolete module reappears in the scaffold template
+
+| Field        | Value                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                         |
+| Failure      | A module the manifest replaced (`export`, `url-state` or `validate`) reappears in the template, so a freshly scaffolded builder ships a stale module its boot ignores. |
+| Impact       | 3 (Moderate): the next builder starts with dead wiring; a manual repair or a re-scaffold is needed.                                                                    |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test reads the templates.                                                                                       |
+| Tier         | medium                                                                                                                                                                 |
+| Requirements | —                                                                                                                                                                      |
+| Red if       | The template ships an `src/export.ts.tmpl`.                                                                                                                            |
+| Mutation     | Add `src/export.ts.tmpl` to `tools/scaffold/template-builder/`.                                                                                                        |
+| Verified     | read, 2026-12-19                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > ships no module the manifest replaced"
+
+### RISK-108 — The scaffold template drops the canvas-pointer kit wiring
+
+| Field        | Value                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                  |
+| Failure      | The scaffold template stops importing `createCanvasPointer` from `@repo/ui` or calling it, so a freshly scaffolded builder ships a hand-built press-dispatch skeleton or no wired editor and the template's promises are false. |
+| Impact       | 3 (Moderate): the next builder starts without the shared press-dispatch entry point; a manual repair or a re-scaffold is needed.                                                                                                |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the package test reads the template on every run.                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                          |
+| Requirements | —                                                                                                                                                                                                                               |
+| Red if       | Comment-stripped `src/editor/pointer.ts.tmpl` does not import `createCanvasPointer` from `@repo/ui`, does not call it with an empty candidate list, or hand-builds a `pointerdown` listener.                                    |
+| Mutation     | Remove the `createCanvasPointer` import from `tools/scaffold/template-builder/src/editor/pointer.ts.tmpl`.                                                                                                                      |
+| Verified     | read, 2026-12-19                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > wires the canvas-pointer kit from @repo/ui into the generated editor"
+
+### RISK-109 — The scaffold's playwright config template loses the PlaywrightTestConfig annotation
+
+| Field        | Value                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                          |
+| Failure      | The scaffold's `playwright.config.ts.tmpl` drops the explicit `PlaywrightTestConfig` annotation on its config export, so a freshly scaffolded builder's declaration-emitting `typecheck:config` fails with TS2883 instead of compiling. |
+| Impact       | 3 (Moderate): the next builder fails `typecheck:config` and `build` on its first run; a manual annotation repair or a re-scaffold recovers.                                                                                             |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the package test reads the template on every run.                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                  |
+| Requirements | —                                                                                                                                                                                                                                       |
+| Red if       | The scaffold's `playwright.config.ts.tmpl` no longer declares the annotated `const config: PlaywrightTestConfig` binding, so a freshly scaffolded builder's declaration emit fails TS2883.                                              |
+| Mutation     | Delete the `: PlaywrightTestConfig` annotation from the `const config` binding in `tools/scaffold/template-builder/playwright.config.ts.tmpl`.                                                                                          |
+| Verified     | probe (pnpm exec vitest run --root tmp/probe-tscfg-annot, red), 2026-12-20                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > annotates the playwright config so declaration emit stays local"
+
+### RISK-110 — The tier discovers fewer harness members than the committed list
+
+| Field        | Value                                                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                             |
+| Failure      | The tier's harness classifier discovers fewer harness members than the committed list, so the matching `it.each` loop covers fewer members than its tier and their tsconfig contract and source-size budget go unenforced. |
+| Impact       | 3 (Moderate): harness members outside the discovered set escape the shared-preset contract and the 400-line budget; recovery is a classifier fix and a re-run.                                                             |
+| Likelihood   | 2 (Unlikely): a deleted `harness/<name>/package.json` or a filter edit across the small helper silently shrinks the set.                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                     |
+| Requirements | —                                                                                                                                                                                                                          |
+| Red if       | The harness member list holds fewer members than the committed seven (a member is dropped), so the harness tsconfig contract and size walk skip it.                                                                        |
+| Mutation     | Filter `board` out of `harnessNames()` in `tests/workspace/helpers.ts`; the harness list case and `harness tsconfigs > finds every harness member: RISK-78` red.                                                           |
+| Verified     | read, 2026-12-21                                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `tests/workspace/helpers.test.ts` — "the harness-name helper reads the harness tier > lists
+  every harness member from the harness/ tree"
+- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "harness tsconfigs > finds every harness
+  member: RISK-78"

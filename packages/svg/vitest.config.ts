@@ -1,4 +1,4 @@
-import { defineUnitTestConfig } from '@repo/test-config';
+import { defineUnitTestConfig } from '@repo/harness-test-config';
 
 /**
  * Package contract tier: the deterministic noise core and the measured-width text helpers (with a

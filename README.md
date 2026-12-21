@@ -37,7 +37,7 @@ pnpm dev              # typecheck once, then tsdown watch for every app
 `/shift-left-right/` and `/test-automation-mindsets/`. To view a single builder on its own port
 during e2e-style work, use its `serve:web` script (`pnpm --filter @repo/app-test-pyramid serve:web`
 → `dist/web` on 8080); the shared server (`pnpm serve [rootDir] [port]`, the built
-`tools/dist/serve.js`) resolves `rootDir` relative to the CWD.
+`harness/dist/serve.js`) resolves `rootDir` relative to the CWD.
 
 ## Deploying
 
@@ -69,8 +69,13 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   lines; `vocabulary.ts` states the app's visual language and `styles/<id>.ts` are its seeds. **Size
   budget, enforced by the workspace gate:** no `src/**/*.ts` file over **400** lines, `editor.ts`
   within **120** where an app ships one (a fresh scaffold has only the inline view).
-- `packages/typescript-config/` — shared tsconfig bases (`@repo/typescript-config`).
-- `packages/oxlint-config/` — the one portable strict oxlint config factory (`@repo/oxlint-config`).
+- `harness/serve/` - the zero-dependency static server (`@repo/harness-serve`).
+- `harness/board/` - the kanban board CLI (`@repo/harness-board`).
+- `harness/workspace-state/` - shared git and working-tree primitives
+  (`@repo/harness-workspace-state`).
+- `harness/typescript-config/` - shared tsconfig bases (`@repo/harness-typescript-config`).
+- `harness/oxlint-config/` — the one portable strict oxlint config factory
+  (`@repo/harness-oxlint-config`).
 - `packages/build-config/` — shared tsdown factory (`@repo/build-config`).
 - `packages/theme/`, `packages/fonts/`, `packages/styles/`, `packages/ui/`, `packages/svg/`,
   `packages/builder/` — the runtime shared packages: chrome theme with site-wide keys, the woff2
@@ -80,10 +85,9 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
 - `tools/scaffold/template-builder/` — the `pnpm run create builder` template (`.tmpl` files with
   placeholders).
 - `site/` — the landing page (`index.html`, self-contained).
-- `tools/` — the three CLI workspace packages: `build/` (the zero-dep static server for the site or
-  one app's `dist/web`, the site assembler and the output-contract check), `gate/` (the
-  `verify`/`test` gate, the encoding/baseline/risk checks and the ticket-result helpers) and
-  `scaffold/` (`create-builder.ts`).
+- `tools/` - the CLI workspace packages: `gate/` (the `verify`/`test` gate, the
+  encoding/baseline/risk checks and the ticket-result helpers) and `scaffold/`
+  (`create-builder.ts`).
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
 - `oxcruise.config.ts` — the module-boundary rules behind `pnpm boundaries`.
 

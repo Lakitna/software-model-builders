@@ -3,7 +3,7 @@
  * must keep the strict base, carry the documented rule exceptions and console overrides, and ignore
  * the font generator output (plus `tmp/` and the external `.github` runtime).
  */
-import { strictConfig } from '@repo/oxlint-config';
+import { strictConfig } from '@repo/harness-oxlint-config';
 import { describe, expect, it } from 'vitest';
 
 import rootConfig from '../../oxlint.config';
@@ -59,7 +59,15 @@ const EXPECTED_IGNORES = [
 
 const EXPECTED_OVERRIDES = [
     {
-        files: ['scripts/**/*.ts', 'packages/*/scripts/**/*.ts', 'tools/*/src/**/*.ts'],
+        files: [
+            'scripts/**/*.ts',
+            'packages/*/scripts/**/*.ts',
+            'packages/build-config/src/assemble-site.ts',
+            'packages/build-config/src/verify-build.ts',
+            'packages/build-config/src/audit-css.ts',
+            'tools/*/src/**/*.ts',
+            'harness/*/src/**/*.ts',
+        ],
         rules: { 'no-console': 'off' },
     },
     {

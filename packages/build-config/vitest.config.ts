@@ -1,4 +1,4 @@
-import { defineUnitTestConfig } from '@repo/test-config';
+import { defineUnitTestConfig } from '@repo/harness-test-config';
 
 /**
  * Package contract tier: the shared shell's placeholder/`values` contract (pure file reading, `node`

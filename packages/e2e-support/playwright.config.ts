@@ -1,5 +1,5 @@
 import type { PlaywrightTestConfig } from '@playwright/test';
-import { defineComponentTestConfig } from '@repo/test-config';
+import { defineComponentTestConfig } from '@repo/harness-test-config';
 
 /**
  * The page-only GUI suite for the helpers that need a browser but no app.

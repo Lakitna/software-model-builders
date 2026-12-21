@@ -2,11 +2,10 @@
 
 The scaffolder's template asset and the `create-builder` script. There is no
 `tools/scaffold/tests/unit` tier: the template is covered by
-`packages/typescript-config/tests/unit/app-template.test.ts` (which also owns `RISK-pkg-tscfg-07`
-and `RISK-pkg-tscfg-09`) and the script's guards by
-`packages/typescript-config/tests/unit/create-builder.test.ts`, so this ledger cites a package spec
-throughout. Every row is one claim with one `Mutation` and the case or gate that reds it; the four
-bundled rows from the 2026-12-09 seed were split per `agent_memory/tests.md`, and
+`tests/workspace/contract/app-template.test.ts` (which also owns `RISK-82` and `RISK-84`) and the
+script's guards by `tests/workspace/contract/create-builder.test.ts`, so this ledger cites a
+product-side spec throughout. Every row is one claim with one `Mutation` and the case or gate that
+reds it; the four bundled rows from the 2026-12-09 seed were split per `agent_memory/tests.md`, and
 `RISK-tool-scaffold-04` flipped from `gap` to `tested` when the 2026-12-10 landing-card fix and its
 case landed.
 
@@ -34,23 +33,23 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-tool-scaffold-01 — The template's tsconfig chain drifts from the shared preset
 
-| Field        | Value                                                                                                                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                    |
-| Failure      | The root or tests tsconfig template stops extending `@repo/typescript-config/browser-app.json` or re-inlines `compilerOptions`, so a freshly scaffolded builder is checked under different rules than every other app and fails the shared chain. |
-| Impact       | 3 (Moderate): the next builder starts off-chain and the scaffold's promises are false; a template edit and a re-scaffold recover.                                                                                                                 |
-| Likelihood   | 2 (Unlikely): the template test reads the files directly; a template edit is the only path in.                                                                                                                                                    |
-| Tier         | medium                                                                                                                                                                                                                                            |
-| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                            |
-| Red if       | `tsconfig.json.tmpl` or `tests/tsconfig.json.tmpl` stops extending the preset, or declares `compilerOptions` beyond the pinned `types: ['node']`.                                                                                                 |
-| Mutation     | Re-inline `compilerOptions` in `tools/scaffold/template-builder/tsconfig.json.tmpl` (reds the case's `root.compilerOptions` `toBeUndefined()`; dropping either `extends` reds its `toBe(PRESET)`).                                                |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                            |
+| Failure      | The root or tests tsconfig template stops extending `@repo/harness-typescript-config/browser-app.json` or re-inlines `compilerOptions`, so a freshly scaffolded builder is checked under different rules than every other app and fails the shared chain. |
+| Impact       | 3 (Moderate): the next builder starts off-chain and the scaffold's promises are false; a template edit and a re-scaffold recover.                                                                                                                         |
+| Likelihood   | 2 (Unlikely): the template test reads the files directly; a template edit is the only path in.                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                    |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                                    |
+| Red if       | `tsconfig.json.tmpl` or `tests/tsconfig.json.tmpl` stops extending the preset, or declares `compilerOptions` beyond the pinned `types: ['node']`.                                                                                                         |
+| Mutation     | Re-inline `compilerOptions` in `tools/scaffold/template-builder/tsconfig.json.tmpl` (reds the case's `root.compilerOptions` `toBeUndefined()`; dropping either `extends` reds its `toBe(PRESET)`).                                                        |
+| Verified     | read, 2026-12-11                                                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                                                    |
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > emits the shared tsconfig chain"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > emits the shared tsconfig chain"
 
 ### RISK-tool-scaffold-02 — A template gains a token `create-builder` does not substitute
 
@@ -69,8 +68,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
-  scaffold templates render cleanly > uses only the placeholders create-builder substitutes"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
+  cleanly > uses only the placeholders create-builder substitutes"
 
 ### RISK-tool-scaffold-03 — The scaffolder accepts a name it must refuse
 
@@ -89,8 +88,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
-  scaffolder refuses a bad input > refuses a name outside the lowercase-dash pattern"
+- unit — `tests/workspace/contract/create-builder.test.ts` — "RISK-tool-scaffold-03 the scaffolder
+  refuses a bad input > refuses a name outside the lowercase-dash pattern"
 
 ### RISK-tool-scaffold-04 — A landing-card failure leaves a half-written app the next run refuses to replace
 
@@ -109,8 +108,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
-  scaffolder refuses a bad input > throws instead of splicing when the marker is missing"
+- unit — `tests/workspace/contract/create-builder.test.ts` — "RISK-tool-scaffold-03 the scaffolder
+  refuses a bad input > throws instead of splicing when the marker is missing"
 
 ### RISK-tool-scaffold-05 — The template's shell spec drops the shared suite
 
@@ -129,8 +128,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > registers the shared shell suite"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > registers the shared shell suite"
 
 ### RISK-tool-scaffold-06 — The template loses the app identity declaration
 
@@ -149,9 +148,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > declares identity in app-meta and boots through the
-  shared entry"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > declares identity in app-meta and boots through the shared entry"
 
 ### RISK-tool-scaffold-07 — The template drops the shared boot
 
@@ -170,9 +168,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > declares identity in app-meta and boots through the
-  shared entry"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > declares identity in app-meta and boots through the shared entry"
 
 ### RISK-tool-scaffold-08 — A module the manifest replaced returns to the template
 
@@ -191,9 +188,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > declares identity in app-meta and boots through the
-  shared entry"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > declares identity in app-meta and boots through the shared entry"
 
 ### RISK-tool-scaffold-09 — The template bypasses the style factory
 
@@ -212,9 +208,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > states the visual language in a vocabulary and seeds
-  through the factory"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > states the visual language in a vocabulary and seeds through the factory"
 
 ### RISK-tool-scaffold-10 — An obsolete module reappears in the template
 
@@ -233,8 +228,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-07 the
-  scaffold follows the current app pattern > ships no module the manifest replaced"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
+  app pattern > ships no module the manifest replaced"
 
 ### RISK-tool-scaffold-11 — The substitution map loses a token its templates use
 
@@ -274,9 +269,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
-  scaffold templates render cleanly > renders the risks ledger with six risks mapped to the
-  generated requirements"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
+  cleanly > renders the risks ledger with six risks mapped to the generated requirements"
 
 ### RISK-tool-scaffold-13 — A rendered test template cites a REQ marker
 
@@ -295,8 +289,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/app-template.test.ts` — "RISK-pkg-tscfg-09 the
-  scaffold templates render cleanly > renders the test templates without a requirement marker"
+- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
+  cleanly > renders the test templates without a requirement marker"
 
 ### RISK-tool-scaffold-14 — The scaffolder overwrites an existing app
 
@@ -315,8 +309,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
-  scaffolder refuses a bad input > refuses an existing app directory"
+- unit — `tests/workspace/contract/create-builder.test.ts` — "RISK-tool-scaffold-03 the scaffolder
+  refuses a bad input > refuses an existing app directory"
 
 ### RISK-tool-scaffold-15 — The scaffolder writes past a broken render
 
@@ -335,8 +329,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
-  scaffolder refuses a bad input > writes nothing when a template does not render"
+- unit — `tests/workspace/contract/create-builder.test.ts` — "RISK-tool-scaffold-03 the scaffolder
+  refuses a bad input > writes nothing when a template does not render"
 
 ### RISK-tool-scaffold-16 — A missing marker splices the landing page
 
@@ -355,8 +349,8 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-03 the
-  scaffolder refuses a bad input > throws instead of splicing when the marker is missing"
+- unit — `tests/workspace/contract/create-builder.test.ts` — "RISK-tool-scaffold-03 the scaffolder
+  refuses a bad input > throws instead of splicing when the marker is missing"
 
 ### RISK-tool-scaffold-17 — A dry run writes the app it should only preview
 
@@ -375,5 +369,5 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- unit — `packages/typescript-config/tests/unit/create-builder.test.ts` — "RISK-tool-scaffold-17 a
-  dry run previews without writing > previews every file and writes nothing"
+- unit — `tests/workspace/contract/create-builder.test.ts` — "RISK-tool-scaffold-17 a dry run
+  previews without writing > previews every file and writes nothing"

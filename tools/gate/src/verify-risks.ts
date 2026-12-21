@@ -1,5 +1,5 @@
 // Requirement ids are declared once, in a REQUIREMENTS.md: `REQ-NN` is generic (the repo-root file
-// only), `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN` and `REQ-tool-<name>-NN` are namespaced. A test cites
+// only), `REQ-app-<name>-NN`, `REQ-harness-<name>-NN`, `REQ-pkg-<name>-NN` and `REQ-tool-<name>-NN` are namespaced. A test cites
 // the `RISK` id that proves the requirement, never the requirement itself. Risk ids follow the same shapes
 // under `RISK`, but they are an independent sequence: a risk names the requirements it can fail, it
 // never derives its suffix from one.

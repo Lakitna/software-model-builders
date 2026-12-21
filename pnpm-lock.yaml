@@ -217,18 +217,18 @@ importers:
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.64.1
-      '@repo/oxlint-config':
+      '@repo/harness-oxlint-config':
         specifier: workspace:*
-        version: link:packages/oxlint-config
+        version: link:harness/oxlint-config
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:harness/test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:harness/typescript-config
       '@repo/styles':
         specifier: workspace:*
         version: link:packages/styles
-      '@repo/test-config':
-        specifier: workspace:*
-        version: link:packages/test-config
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:packages/typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -271,6 +271,9 @@ importers:
       '@repo/e2e-support':
         specifier: workspace:*
         version: link:../../packages/e2e-support
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:../../harness/test-config
       '@repo/styles':
         specifier: workspace:*
         version: link:../../packages/styles
@@ -313,6 +316,9 @@ importers:
       '@repo/e2e-support':
         specifier: workspace:*
         version: link:../../packages/e2e-support
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:../../harness/test-config
       '@repo/styles':
         specifier: workspace:*
         version: link:../../packages/styles
@@ -358,6 +364,9 @@ importers:
       '@repo/fonts':
         specifier: workspace:*
         version: link:../../packages/fonts
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:../../harness/test-config
       '@repo/styles':
         specifier: workspace:*
         version: link:../../packages/styles
@@ -386,6 +395,135 @@ importers:
         specifier: 'catalog:'
         version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
+  harness/board:
+    devDependencies:
+      '@repo/harness-node-tool-build':
+        specifier: workspace:*
+        version: link:../node-tool-build
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:../test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@repo/harness-workspace-state':
+        specifier: workspace:*
+        version: link:../workspace-state
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)(unrun@0.2.39)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  harness/node-tool-build:
+    devDependencies:
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:../test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)(unrun@0.2.39)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  harness/oxlint-config:
+    devDependencies:
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  harness/serve:
+    devDependencies:
+      '@repo/harness-node-tool-build':
+        specifier: workspace:*
+        version: link:../node-tool-build
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)(unrun@0.2.39)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  harness/test-config:
+    devDependencies:
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.64.1
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  harness/typescript-config:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  harness/workspace-state:
+    devDependencies:
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:../test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
   packages/build-config:
     dependencies:
       clean-css:
@@ -394,13 +532,19 @@ importers:
       html-minifier-terser:
         specifier: 'catalog:'
         version: 7.2.0
+      purgecss:
+        specifier: 'catalog:'
+        version: 8.0.0
     devDependencies:
-      '@repo/test-config':
+      '@repo/harness-node-tool-build':
         specifier: workspace:*
-        version: link:../test-config
-      '@repo/typescript-config':
+        version: link:../../harness/node-tool-build
+      '@repo/harness-test-config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../../harness/typescript-config
       '@types/clean-css':
         specifier: 'catalog:'
         version: 4.2.11
@@ -422,15 +566,15 @@ importers:
 
   packages/builder:
     devDependencies:
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../../harness/typescript-config
       '@repo/styles':
         specifier: workspace:*
         version: link:../styles
-      '@repo/test-config':
-        specifier: workspace:*
-        version: link:../test-config
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -446,15 +590,15 @@ importers:
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.64.1
-      '@repo/test-config':
+      '@repo/harness-test-config':
         specifier: workspace:*
-        version: link:../test-config
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../../harness/typescript-config
       '@repo/theme':
         specifier: workspace:*
         version: link:../theme
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
       '@repo/ui':
         specifier: workspace:*
         version: link:../ui
@@ -491,15 +635,15 @@ importers:
       '@fontsource/quicksand':
         specifier: ^5.3.0
         version: 5.3.0
-      '@repo/build-config':
+      '@repo/harness-node-tool-build':
         specifier: workspace:*
-        version: link:../build-config
-      '@repo/test-config':
+        version: link:../../harness/node-tool-build
+      '@repo/harness-test-config':
         specifier: workspace:*
-        version: link:../test-config
-      '@repo/typescript-config':
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../../harness/typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -513,29 +657,14 @@ importers:
         specifier: 'catalog:'
         version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
-  packages/oxlint-config:
-    devDependencies:
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
-
   packages/styles:
     devDependencies:
-      '@repo/test-config':
+      '@repo/harness-test-config':
         specifier: workspace:*
-        version: link:../test-config
-      '@repo/typescript-config':
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../../harness/typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -551,15 +680,15 @@ importers:
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.64.1
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../../harness/typescript-config
       '@repo/styles':
         specifier: workspace:*
         version: link:../styles
-      '@repo/test-config':
-        specifier: workspace:*
-        version: link:../test-config
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -578,9 +707,12 @@ importers:
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.64.1
-      '@repo/typescript-config':
+      '@repo/harness-test-config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../../harness/typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -593,24 +725,12 @@ importers:
 
   packages/theme:
     devDependencies:
-      '@repo/test-config':
+      '@repo/harness-test-config':
         specifier: workspace:*
-        version: link:../test-config
-      '@repo/typescript-config':
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
         specifier: workspace:*
-        version: link:../typescript-config
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
-
-  packages/typescript-config:
-    devDependencies:
+        version: link:../../harness/typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -632,21 +752,21 @@ importers:
       '@repo/fonts':
         specifier: workspace:*
         version: link:../fonts
+      '@repo/harness-test-config':
+        specifier: workspace:*
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
+        specifier: workspace:*
+        version: link:../../harness/typescript-config
       '@repo/styles':
         specifier: workspace:*
         version: link:../styles
       '@repo/svg':
         specifier: workspace:*
         version: link:../svg
-      '@repo/test-config':
-        specifier: workspace:*
-        version: link:../test-config
       '@repo/theme':
         specifier: workspace:*
         version: link:../theme
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -659,88 +779,21 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
-
-  packages/workspace-state:
-    devDependencies:
-      '@repo/test-config':
-        specifier: workspace:*
-        version: link:../test-config
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
-
-  tools/board:
-    devDependencies:
-      '@repo/build-config':
-        specifier: workspace:*
-        version: link:../../packages/build-config
-      '@repo/test-config':
-        specifier: workspace:*
-        version: link:../../packages/test-config
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:../../packages/typescript-config
-      '@repo/workspace-state':
-        specifier: workspace:*
-        version: link:../../packages/workspace-state
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      tsdown:
-        specifier: 'catalog:'
-        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)(unrun@0.2.39)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.5(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
-
-  tools/build:
-    dependencies:
-      purgecss:
-        specifier: 'catalog:'
-        version: 8.0.0
-    devDependencies:
-      '@repo/build-config':
-        specifier: workspace:*
-        version: link:../../packages/build-config
-      '@repo/typescript-config':
-        specifier: workspace:*
-        version: link:../../packages/typescript-config
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      tsdown:
-        specifier: 'catalog:'
-        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)(unrun@0.2.39)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   tools/gate:
     devDependencies:
-      '@repo/build-config':
+      '@repo/harness-node-tool-build':
         specifier: workspace:*
-        version: link:../../packages/build-config
-      '@repo/test-config':
+        version: link:../../harness/node-tool-build
+      '@repo/harness-test-config':
         specifier: workspace:*
-        version: link:../../packages/test-config
-      '@repo/typescript-config':
+        version: link:../../harness/test-config
+      '@repo/harness-typescript-config':
         specifier: workspace:*
-        version: link:../../packages/typescript-config
-      '@repo/workspace-state':
+        version: link:../../harness/typescript-config
+      '@repo/harness-workspace-state':
         specifier: workspace:*
-        version: link:../../packages/workspace-state
+        version: link:../../harness/workspace-state
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
@@ -760,12 +813,12 @@ importers:
         specifier: 'catalog:'
         version: 0.83.0
     devDependencies:
-      '@repo/build-config':
+      '@repo/harness-node-tool-build':
         specifier: workspace:*
-        version: link:../../packages/build-config
-      '@repo/typescript-config':
+        version: link:../../harness/node-tool-build
+      '@repo/harness-typescript-config':
         specifier: workspace:*
-        version: link:../../packages/typescript-config
+        version: link:../../harness/typescript-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5

@@ -1,0 +1,13 @@
+{
+  "extends": "@repo/harness-typescript-config/node-tooling.json",
+  "compilerOptions": {
+    // The CLI is compiled by tsdown into the shared `harness/dist/`; tsdown and `tsc --noEmit` both resolve `.ts` imports.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
+}

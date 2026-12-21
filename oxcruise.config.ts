@@ -1,5 +1,5 @@
 /**
- * Module-boundary rules for `pnpm boundaries` (`oxcruise apps packages tools`).
+ * Module-boundary rules for `pnpm boundaries` (`oxcruise apps harness packages tools`).
  * The rule set matches the former `.dependency-cruiser.mjs`: no app to app, package to app,
  * tool to app, package to tool, app to tool or tool to tool; no src into e2e-support; no deep
  * imports into packages; no runtime cycles; no path into node_modules. Every `forbid` rule has
@@ -10,7 +10,7 @@
 import { defineConfig } from 'oxcruise';
 
 export default defineConfig({
-    entries: ['apps', 'packages', 'tools'],
+    entries: ['apps', 'harness', 'packages', 'tools'],
     ignorePatterns: ['**/dist/**', '**/node_modules/.pnpm/**', '**/.baseline/**'],
     doNotFollow: ['**/node_modules/**'],
     resolve: {

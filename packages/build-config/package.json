@@ -2,25 +2,29 @@
   "name": "@repo/build-config",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared tsdown config factories: the builder apps' copy+minify pipeline and the Node CLI tool bundles.",
+  "description": "Shared tsdown config factory for the builder apps' copy+minify web build, plus the product build entries: site assembly, output-contract verification and dead-CSS audit.",
   "type": "module",
   "exports": {
     ".": "./src/tsdown.ts"
   },
   "scripts": {
-    "typecheck": "npm run typecheck:src && npm run typecheck:tests",
+    "build": "tsdown",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
     "typecheck:src": "tsc --noEmit",
+    "typecheck:config": "tsc -p tsconfig.node.json",
     "typecheck:tests": "tsc -p tests/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
     "clean-css": "catalog:",
-    "html-minifier-terser": "catalog:"
+    "html-minifier-terser": "catalog:",
+    "purgecss": "catalog:"
   },
   "devDependencies": {
-    "@repo/test-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
+    "@repo/harness-node-tool-build": "workspace:*",
+    "@repo/harness-test-config": "workspace:*",
+    "@repo/harness-typescript-config": "workspace:*",
     "@types/clean-css": "catalog:",
     "@types/html-minifier-terser": "catalog:",
     "@types/node": "catalog:",

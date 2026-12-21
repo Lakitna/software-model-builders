@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { readGitExact, treeReport } from '@repo/workspace-state';
+import { readGitExact, treeReport } from '@repo/harness-workspace-state';
 import { renderTreeReport } from '../../src/gate-tree';
 
 const SCRIPT = fileURLToPath(new URL('../../../dist/gate-tree.js', import.meta.url));

@@ -1,6 +1,6 @@
 /**
 Helpers for the workspace conformance gates. The gates take no fixture: they read the real apps, the
-way `packages/typescript-config/tests/unit/app-meta.test.ts` does, because a manifest cannot be
+way `tests/workspace/contract/app-meta.test.ts` does, because a manifest cannot be
 imported under Node (it reaches browser code). The one remaining fixture under
 `tests/workspace/fixtures/`, `styles-spread.txt`, is the scanner's contract in `helpers.test.ts`, not
 a gate's.
@@ -14,7 +14,7 @@ import { STYLE_MENU } from '@repo/styles';
 /**
 Repository root, resolved from this file so the gates run from any working directory.
 */
-const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
+export const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
 /**
 Read a repo-relative file as UTF-8 text.
@@ -50,9 +50,10 @@ An app is a workspace member, so its directory carries a `package.json`; a stray
 leftover from a deleted scaffold, invisible to `git status`) is not an app. A member that has lost
 its `src/` is named here instead of being left to `listFiles`' `ENOENT`, so every gate that iterates
 the app list reddens with the app and the tier in the message. `root` is injectable so a test can
-build its own `apps/` instead of mutating the real tree.
+build its own `apps/` instead of mutating the real tree; `tier` labels the error for a gate that
+calls the helper under another tier name.
 */
-export function appNames(root: string = ROOT): string[] {
+export function appNames(root: string = ROOT, tier = 'workspace'): string[] {
     const apps = path.join(root, 'apps');
     const names = readdirSync(apps, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
@@ -62,21 +63,47 @@ export function appNames(root: string = ROOT): string[] {
 
     const broken = names.filter((name) => !existsSync(path.join(apps, name, 'src')));
     if (broken.length > 0) {
-        throw new Error(`the workspace tier found apps with no src/: ${broken.join(', ')}`);
+        throw new Error(`the ${tier} tier found apps with no src/: ${broken.join(', ')}`);
     }
 
     return names;
 }
 
 /**
-Every directory under `packages/`, sorted. The mirror of `appNames()`, except a package may be
-config-only (`packages/typescript-config` ships no `src/`), so a caller that walks sources guards on
-`hasPath('<package>/src')`.
+A file inside an app, named in the throw when it does not exist. The files a gate reads beyond
+`appNames()` (`tsconfig.json`, `tests/tsconfig.json`, `tsdown.config.ts`, `src/builder.ts`,
+`src/styles.css`) need their own named throw, because `src/` may exist while one of them is gone.
+*/
+export function appFile(app: string, ...segments: string[]): string {
+    const file = path.join(ROOT, 'apps', app, ...segments);
+    if (!existsSync(file)) {
+        throw new Error(`${app} has no ${segments.join('/')}`);
+    }
+
+    return file;
+}
+
+/**
+Every directory under `packages/`, sorted. The mirror of `appNames()` for the product runtime
+tier; a caller that walks sources guards on `hasPath('<package>/src')`.
 */
 export function packageNames(): string[] {
     return readdirSync(path.join(ROOT, 'packages'), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
+        .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
+Every harness member under `harness/`, sorted: a directory carrying `package.json`, so the shared
+`harness/dist/` output folder is not mistaken for a member. A harness member may be config-only, so a
+caller that walks sources guards on `hasPath('harness/<name>/src')`.
+*/
+export function harnessNames(): string[] {
+    return readdirSync(path.join(ROOT, 'harness'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .filter((name) => existsSync(path.join(ROOT, 'harness', name, 'package.json')))
         .toSorted((left, right) => left.localeCompare(right));
 }
 
@@ -91,6 +118,18 @@ export function toolNames(): string[] {
         .map((entry) => entry.name)
         .filter((name) => existsSync(path.join(ROOT, 'tools', name, 'package.json')))
         .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
+A file inside a tool, named in the throw when it does not exist.
+*/
+export function toolFile(tool: string, ...segments: string[]): string {
+    const file = path.join(ROOT, 'tools', tool, ...segments);
+    if (!existsSync(file)) {
+        throw new Error(`${tool} has no ${segments.join('/')}`);
+    }
+
+    return file;
 }
 
 /**

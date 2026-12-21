@@ -8,7 +8,7 @@ import path from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { appNames, nonEmpty, visualStyleIds } from './helpers';
+import { appNames, harnessNames, nonEmpty, visualStyleIds } from './helpers';
 
 // The app argument is read only by the `STYLES` branch, which none of these fixtures reach, so
 // `test-pyramid` is a placeholder that stands in for all three builders.
@@ -43,6 +43,20 @@ describe('the non-empty helper asserts a gate has a subject', () => {
         expect(() => nonEmpty([], 'apps with a style registry')).toThrow(
             /the workspace tier found no apps with a style registry/u
         );
+    });
+});
+
+describe('the harness-name helper reads the harness tier', () => {
+    it('lists every harness member from the harness/ tree', () => {
+        expect(harnessNames()).toEqual([
+            'board',
+            'node-tool-build',
+            'oxlint-config',
+            'serve',
+            'test-config',
+            'typescript-config',
+            'workspace-state',
+        ]);
     });
 });
 

@@ -3,7 +3,7 @@
   // globals. Kept separate from the root tsconfig so `npm run build` (which includes only "src")
   // never sees test files, while `npm run typecheck:tests` still gets real `strict` checking. The
   // DOM lib is inherited from the preset — that is what types the browser APIs the app modules use.
-  "extends": "@repo/typescript-config/browser-app.json",
+  "extends": "@repo/harness-typescript-config/browser-app.json",
   "compilerOptions": {
     "types": ["node"]
   },

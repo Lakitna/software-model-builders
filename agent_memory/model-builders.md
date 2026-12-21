@@ -341,7 +341,7 @@ Writer facts for changing or running `pnpm board`:
   detect the exit.
 - `pnpm board stats` reads the board and gate records, never a second ledger; missing records are
   gaps, not zeros; it writes nothing.
-- `compareOrder` in `tools/board/src/model/order.ts` is the only comparator; a `place` or `merge`
+- `compareOrder` in `harness/board/src/model/order.ts` is the only comparator; a `place` or `merge`
   renumber, a `new` allocation and `list --stage <column> --limit 1` name the same ticket. A
   present-but-empty `order:` is dropped on read; a quoted `order: ""` stays the empty string.
 - **Cite the symbol or anchor _and_ the `file:line`; the anchor is what survives a shift.** A bare
@@ -407,9 +407,9 @@ board writer meanwhile, and let the sweep finish or defer it to a follow-up pass
 its next run. The next pass diffs that snapshot against the new tree: differing `treePaths` keys and
 differing `untracked` membership or digests are the delta, and the Approach runs only over the delta
 and prior findings. Both maps are needed because a fix adds untracked files (`treePaths` is built
-from `git ls-files`). `treeReport()` in `@repo/workspace-state` produces all three in one call and
-`untrackedDrift()` names the differences. The coarse `tree` moves for untracked `icons/` churn, so
-it is never the delta. The mode is in `code-reviewer.md` § Re-review.
+from `git ls-files`). `treeReport()` in `@repo/harness-workspace-state` produces all three in one
+call and `untrackedDrift()` names the differences. The coarse `tree` moves for untracked `icons/`
+churn, so it is never the delta. The mode is in `code-reviewer.md` § Re-review.
 
 **Review findings carry ticket-scoped stable ids (`B1`, `S1`, `N1`).** A finding keeps its id across
 re-reviews and is never renumbered; a new finding appends to its group's series, and a resolved one
@@ -461,9 +461,10 @@ it, so a re-export comment only disambiguates a name the export alone does not.
   (`src/builder.ts` via `defineBuilderManifest`, booted by a four-line `index.ts`), one toolbar
   composer (`createToolbarComposer`), one key dispatcher (`defineKeymap`/`bindKeymap`), and
   `STYLE_MENU` as the only style-id list. The size budget — **400** lines per source file, app
-  (`apps/*/src/**/*.ts`), package (`packages/*/src/**/*.ts`) or tool (`tools/*/src/**/*.ts`), with
-  no exceptions, and **120** for the `editor.ts` entry where an app ships one (a scaffold weighs
-  only its 400s) — is a gate (`tests/workspace/file-size.test.ts`), not a guideline. Its
-  `lineCount()` is `read().split('\n').length`, so a file at the `<=400` budget holds 399 content
-  lines plus the trailing newline and has no headroom.
+  (`apps/*/src/**/*.ts`), package (`packages/*/src/**/*.ts`), harness member
+  (`harness/*/src/**/*.ts`) or tool (`tools/*/src/**/*.ts`), with no exceptions, and **120** for the
+  `editor.ts` entry where an app ships one (a scaffold weighs only its 400s) — is a gate
+  (`tests/workspace/file-size.test.ts`), not a guideline. Its `lineCount()` is
+  `read().split('\n').length`, so a file at the `<=400` budget holds 399 content lines plus the
+  trailing newline and has no headroom.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.

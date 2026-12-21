@@ -1,4 +1,4 @@
-import { defineUnitTestConfig } from '@repo/test-config';
+import { defineUnitTestConfig } from '@repo/harness-test-config';
 
 /**
 Component tier: pure logic only, in the plain `node` environment. The environment, the include

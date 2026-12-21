@@ -17,8 +17,8 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "@repo/test-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
+    "@repo/harness-test-config": "workspace:*",
+    "@repo/harness-typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

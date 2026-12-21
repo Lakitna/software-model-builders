@@ -14,7 +14,7 @@ Usage: pnpm verify:baselines
 */
 import { pathToFileURL } from 'node:url';
 
-import { readGitExact } from '@repo/workspace-state';
+import { readGitExact } from '@repo/harness-workspace-state';
 
 export const RESEED_VARIABLE = 'GATE_BASELINE_RESEED';
 

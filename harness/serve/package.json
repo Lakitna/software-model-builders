@@ -1,0 +1,20 @@
+{
+  "name": "@repo/harness-serve",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zero-dependency static file server for a built directory.",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config",
+    "typecheck:src": "tsc --noEmit",
+    "typecheck:config": "tsc -p tsconfig.node.json"
+  },
+  "devDependencies": {
+    "@repo/harness-node-tool-build": "workspace:*",
+    "@repo/harness-typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

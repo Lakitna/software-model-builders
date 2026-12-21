@@ -1,6 +1,6 @@
 /**
- * RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 — the GUI factory's projects collect every spec the tree
- * ships.
+ * RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 — the app GUI factory's projects collect every spec the
+ * tree ships.
  *
  * Two silent losses are possible: the Chromium project stops collecting a `*.spec.ts` under an
  * app's `tests/e2e` (a `testMatch` change), or an engine-sensitive spec is missing from that app's
@@ -14,9 +14,6 @@
  * Its behaviour is exactly what the second engine is for, like `test-pyramid`'s `downloads.spec.ts`.
  * `test-automation-mindsets`'s `export-details.spec.ts` still waits on the event, so it stays
  * Chromium-only.
- *
- * RISK-pkg-testcfg-02 is cited here because the last describe asserts the unit factory's own
- * defaults so the citation is proof, not a comment.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -24,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { defineBrowserTestConfig, defineUnitTestConfig } from '../../src/index';
+import { defineBrowserTestConfig } from '../../src/index';
 
 /**
 Repository root, resolved from this file so the test runs from any working directory.
@@ -213,7 +210,7 @@ describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the
             ).toBe(true);
         }
 
-        // An override replaces the factory default (`src/index.ts:160`), so a declared list that
+        // An override replaces the factory default (`src/index.ts`), so a declared list that
         // forgets **/visual.spec.ts silently drops the visual suite from that app's Firefox project.
         // An app that omits the option inherits the default and is RISK-pkg-testcfg-07's, not this
         // case's, so only a non-empty list is held to the visual guard.
@@ -256,25 +253,5 @@ describe('RISK-pkg-testcfg-01 / RISK-pkg-testcfg-05 the GUI projects collect the
             doesCollect(crossEngineSpecs('test-pyramid'), 'downloads.spec.ts'),
             "test-pyramid's crossEngineSpecs must name downloads.spec.ts"
         ).toBe(true);
-    });
-});
-
-describe('RISK-pkg-testcfg-02 the unit factory keeps its one shape', () => {
-    it('runs node with explicit imports, restored mocks and shuffled order', () => {
-        const unit = defineUnitTestConfig();
-        const testOptions = unit.test;
-        if (testOptions === undefined) {
-            throw new Error('unit.test is missing');
-        }
-        const { sequence } = testOptions;
-
-        expect(testOptions.environment).toBe('node');
-        expect(globs(testOptions.include)).toEqual(['tests/unit/**/*.test.ts']);
-        expect(testOptions.globals).toBe(false);
-        expect(testOptions.restoreMocks).toBe(true);
-        expect(sequence === undefined ? undefined : sequence.shuffle).toEqual({
-            files: true,
-            tests: true,
-        });
     });
 });

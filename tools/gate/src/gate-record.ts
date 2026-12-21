@@ -37,7 +37,7 @@ export interface GateRecord {
 }
 
 /**
-The report `startGate` writes: `treeReport()` in `@repo/workspace-state` produces all three parts, so
+The report `startGate` writes: `treeReport()` in `@repo/harness-workspace-state` produces all three parts, so
 the record can never disagree with the tree the gate proved.
 */
 export interface GateTreeReport {

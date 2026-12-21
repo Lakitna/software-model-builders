@@ -35,9 +35,9 @@ const MEMBERS: WorkspaceMember[] = [
     { directory: 'apps/test-pyramid', hasManifest: true, hasTestScript: true },
     { directory: 'packages/svg', hasManifest: true, hasTestScript: true },
     { directory: 'packages/theme', hasManifest: true, hasTestScript: true },
-    { directory: 'packages/typescript-config', hasManifest: true, hasTestScript: true },
+    { directory: 'harness/typescript-config', hasManifest: true, hasTestScript: true },
     { directory: 'packages/ui', hasManifest: true, hasTestScript: true },
-    { directory: 'tools/board', hasManifest: true, hasTestScript: true },
+    { directory: 'harness/board', hasManifest: true, hasTestScript: true },
     { directory: 'tools/scaffold', hasManifest: true, hasTestScript: false },
 ];
 
@@ -191,7 +191,7 @@ describe('startGate spawns the planned command (RISK-tool-gate-22)', () => {
         recorder.finish();
 
         expect(recorder.commands).toStrictEqual([
-            'pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "...{apps/test-pyramid}" --filter "!model-builders" test && pnpm test:site',
+            'pnpm run build:harness && pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "...{apps/test-pyramid}" --filter "!model-builders" test && pnpm test:site',
         ]);
         const { scope } = readGateRecord(gateDirectory(TICKET), 'test');
         if (scope === undefined || scope.kind !== 'changed') {

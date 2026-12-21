@@ -38,16 +38,18 @@ const MEMBERS: WorkspaceMember[] = [
     { directory: 'packages/builder', hasManifest: true, hasTestScript: true },
     { directory: 'packages/e2e-support', hasManifest: true, hasTestScript: false },
     { directory: 'packages/fonts', hasManifest: true, hasTestScript: true },
-    { directory: 'packages/oxlint-config', hasManifest: true, hasTestScript: true },
+    { directory: 'harness/node-tool-build', hasManifest: true, hasTestScript: true },
+    { directory: 'harness/oxlint-config', hasManifest: true, hasTestScript: true },
+    { directory: 'harness/test-config', hasManifest: true, hasTestScript: true },
+    { directory: 'harness/typescript-config', hasManifest: true, hasTestScript: true },
     { directory: 'packages/styles', hasManifest: true, hasTestScript: true },
     { directory: 'packages/svg', hasManifest: true, hasTestScript: true },
     { directory: 'packages/test-config', hasManifest: true, hasTestScript: true },
     { directory: 'packages/theme', hasManifest: true, hasTestScript: true },
-    { directory: 'packages/typescript-config', hasManifest: true, hasTestScript: true },
     { directory: 'packages/ui', hasManifest: true, hasTestScript: true },
-    { directory: 'packages/workspace-state', hasManifest: true, hasTestScript: true },
-    { directory: 'tools/board', hasManifest: true, hasTestScript: true },
-    { directory: 'tools/build', hasManifest: true, hasTestScript: false },
+    { directory: 'harness/workspace-state', hasManifest: true, hasTestScript: true },
+    { directory: 'harness/board', hasManifest: true, hasTestScript: true },
+    { directory: 'harness/serve', hasManifest: true, hasTestScript: false },
     { directory: 'tools/gate', hasManifest: true, hasTestScript: true },
     { directory: 'tools/scaffold', hasManifest: true, hasTestScript: false },
 ];
@@ -151,19 +153,42 @@ describe('selectTestScope (RISK-tool-gate-22)', () => {
         ]);
         expect(scope.suites).toStrictEqual(['test:packages', 'test:site']);
         expect(testCommand(scope, 'model-builders')).toBe(
-            'pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "...{packages/styles}" --filter "!model-builders" test && pnpm test:packages && pnpm test:site'
+            'pnpm run build:harness && pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "...{packages/styles}" --filter "!model-builders" test && pnpm test:packages && pnpm test:site'
         );
     });
 
-    // RISK-tool-gate-22: packages/typescript-config is the other root devDependency whose fan-out
-    // reaches the root; it is excluded the same way, and the appended suites still run.
-    it('selects packages/typescript-config and excludes the root package', () => {
-        const scope = selectedScope(['packages/typescript-config/base.json']);
+    // RISK-tool-gate-22: harness/typescript-config is the other root devDependency whose fan-out
+    // reaches the root; it is excluded the same way, and the shared preset adds the package GUI
+    // and site suites because every app and package config bootstraps through it.
+    it('selects harness/typescript-config and excludes the root package', () => {
+        const scope = selectedScope(['harness/typescript-config/base.json']);
 
         expect(scope.members).toStrictEqual([
-            { directory: 'packages/typescript-config', hasDependents: true },
+            { directory: 'harness/typescript-config', hasDependents: true },
         ]);
+        expect(scope.suites).toStrictEqual(['test:packages', 'test:site']);
         expect(testCommand(scope, 'model-builders')).toContain('--filter "!model-builders"');
+        expect(testCommand(scope, 'model-builders')).toContain(
+            'test && pnpm test:packages && pnpm test:site'
+        );
+    });
+
+    // RISK-tool-gate-22: harness/test-config owns createServeCommand and both factory halves, the
+    // shared config every GUI suite boots through; its delta refuses and names the full gate.
+    it('refuses a harness/test-config delta, naming the full gate', () => {
+        const refusal = refusalOf(['harness/test-config/src/index.ts']);
+
+        expect(refusal.paths).toStrictEqual(['harness/test-config/src/index.ts']);
+        expect(refusal.reason).toContain('the full test gate runs instead');
+    });
+
+    // RISK-tool-gate-22: harness/node-tool-build is the shared CLI bundling factory every bundle
+    // build boots through; its delta refuses and names the full gate too.
+    it('refuses a harness/node-tool-build delta, naming the full gate', () => {
+        const refusal = refusalOf(['harness/node-tool-build/src/index.ts']);
+
+        expect(refusal.paths).toStrictEqual(['harness/node-tool-build/src/index.ts']);
+        expect(refusal.reason).toContain('the full test gate runs instead');
     });
 
     // RISK-tool-gate-22: a spec edit cannot break a dependent, so only the owning member's suite
@@ -231,24 +256,24 @@ describe('selectTestScope (RISK-tool-gate-22)', () => {
         expect(scope.reason).toContain('no test suite reads the changed paths');
     });
 
-    // RISK-tool-gate-22: a tool with no dependents and no app suite runs only itself.
-    it('selects a tool alone, with no app suite', () => {
-        const scope = selectedScope(['tools/board/src/cli.ts']);
+    // RISK-tool-gate-22: a harness member with no dependents and no app suite runs only itself.
+    it('selects a harness member alone, with no app suite', () => {
+        const scope = selectedScope(['harness/board/src/cli.ts']);
 
-        expect(scope.members).toStrictEqual([{ directory: 'tools/board', hasDependents: true }]);
+        expect(scope.members).toStrictEqual([{ directory: 'harness/board', hasDependents: true }]);
         expect(scope.suites).toStrictEqual([]);
     });
 
-    // RISK-tool-gate-22: `packages/typescript-config` spawns the scaffolder from its tests, which no
-    // `package.json` edge records; the selection adds that reader so the coupling is not missed.
-    it('adds the scaffolder’s typescript-config reader outside the dependency graph', () => {
-        const scope = selectedScope(['tools/scaffold/src/create-builder.ts']);
+    // RISK-tool-gate-22: tools/scaffold has no runnable test script and its template/create-builder
+    // tests live in tests/workspace, which is outside the `test` tier; a scaffolder delta must
+    // refuse the selection rather than report a vacuous pass.
+    it('refuses a scaffolder delta whose template tests live outside the test tier', () => {
+        const refusal = refusalOf(['tools/scaffold/src/create-builder.ts']);
 
-        expect(scope.members).toStrictEqual([
-            { directory: 'packages/typescript-config', hasDependents: false },
-            { directory: 'tools/scaffold', hasDependents: true },
-        ]);
-        expect(scope.suites).toStrictEqual([]);
+        expect(refusal.paths).toStrictEqual(['tools/scaffold']);
+        expect(refusal.reason).toContain(
+            'no selected workspace member has a runnable `test` script'
+        );
     });
 
     // RISK-tool-gate-22: the root manifest, lockfile and test configs reach the whole tier through a
@@ -273,16 +298,18 @@ describe('selectTestScope (RISK-tool-gate-22)', () => {
             'packages/test-config/src/index.ts',
             'site/index.html',
             'tests/site/visual.spec.ts',
-            'tools/build/src/serve.ts',
+            'harness/serve/src/serve.ts',
+            'harness/test-config/src/index.ts',
             'tools/gate/src/change-scope.ts',
         ]);
 
         expect(refusal.paths).toStrictEqual([
+            'harness/serve/src/serve.ts',
+            'harness/test-config/src/index.ts',
             'packages/build-config/src/tsdown.ts',
             'packages/test-config/src/index.ts',
             'site/index.html',
             'tests/site/visual.spec.ts',
-            'tools/build/src/serve.ts',
             'tools/gate/src/change-scope.ts',
         ]);
     });
@@ -318,7 +345,7 @@ describe('testCommand (RISK-tool-gate-22)', () => {
         const scope = selectedScope(['apps/test-pyramid/src/index.ts']);
 
         expect(testCommand(scope, 'model-builders')).toBe(
-            'pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "...{apps/test-pyramid}" --filter "!model-builders" test && pnpm test:site'
+            'pnpm run build:harness && pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "...{apps/test-pyramid}" --filter "!model-builders" test && pnpm test:site'
         );
     });
 
@@ -327,7 +354,7 @@ describe('testCommand (RISK-tool-gate-22)', () => {
         const scope = selectedScope(['packages/theme/tests/unit/theme.test.ts']);
 
         expect(testCommand(scope, 'model-builders')).toBe(
-            'pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "{packages/theme}" --filter "!model-builders" test'
+            'pnpm run build:harness && pnpm run build:tools && pnpm -r --workspace-concurrency=1 --filter "{packages/theme}" --filter "!model-builders" test'
         );
     });
 });

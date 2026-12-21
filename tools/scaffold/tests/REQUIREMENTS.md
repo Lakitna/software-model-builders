@@ -2,8 +2,7 @@
 
 The `@repo/tool-scaffold` scaffolder (`pnpm run create builder <name>`) and its runtime asset
 `tools/scaffold/template-builder/`. `tools/scaffold` has no `tests/unit` tier; the template is read
-and rendered by `packages/typescript-config/tests/unit/app-template.test.ts`, which is a citation
-surface.
+and rendered by `tests/workspace/contract/app-template.test.ts`, which is a citation surface.
 
 ### REQ-tool-scaffold-01 — The template follows the current app pattern
 

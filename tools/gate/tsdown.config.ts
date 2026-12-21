@@ -1,4 +1,4 @@
-import { defineNodeToolBuild, TOOLS_OUT_DIR } from '@repo/build-config';
+import { defineNodeToolBuild } from '@repo/harness-node-tool-build';
 import { defineConfig } from 'tsdown';
 
 /**
@@ -8,7 +8,7 @@ import { defineConfig } from 'tsdown';
  */
 export default defineConfig(
     defineNodeToolBuild({
-        outDir: TOOLS_OUT_DIR,
+        outDir: '../../tools/dist',
         entries: {
             gate: 'src/gate.ts',
             'gate-tree': 'src/gate-tree.ts',

@@ -1,12 +1,17 @@
 /**
-Every bundling tool emits its stable entry files into one shared `tools/dist/` folder and never
-cleans it. A destructive clean would delete another tool's entry — or one a live process is about
-to load — so the workspace tier reads every `tools/<tool>/tsdown.config.ts` and pins the shared target,
-the non-destructive `clean: false`, unique entry names and every `tools/dist/<entry>.js` citation.
+Every bundling tool under `tools/` emits its stable entry files into one shared `tools/dist/`
+folder and never cleans it. `harness/board` and `harness/serve` emit to `harness/dist/`;
+`packages/build-config` emits to its own `dist/`; those tiers have their own contracts. A
+destructive clean would delete another tool's entry — or one a live process is about to load — so
+the workspace tier reads every `tools/<tool>/tsdown.config.ts` and pins the shared target, the
+non-destructive `clean: false`, unique entry names and every `tools/dist/<entry>.js` citation. It
+also pins `harness/board/tsdown.config.ts` to `harness/dist` with no clean and the root `board`
+script to the compiled `harness/dist/cli.js` entry.
 
-Covers `RISK-pkg-buildcfg-24` (every tool emits into `tools/dist`), `RISK-pkg-buildcfg-25` (no
-config cleans the shared folder), `RISK-pkg-buildcfg-26` (entry names are unique across tools) and
-`RISK-pkg-buildcfg-27` (root scripts and tool tests name a declared entry).
+Covers `RISK-harness-node-tool-build-08` (every tool emits into `tools/dist`),
+`RISK-harness-node-tool-build-09` (no config cleans the shared folder),
+`RISK-harness-node-tool-build-10` (entry names are unique across tools) and
+`RISK-harness-node-tool-build-11` (root scripts and tool tests name a declared entry).
 */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,6 +22,8 @@ import { hasPath, listFiles, read, toolNames } from './helpers';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const SHARED_OUT_DIR = path.join(ROOT, 'tools', 'dist');
+const HARNESS_OUT_DIR = path.join(ROOT, 'harness', 'dist');
+const BOARD_CONFIG = 'harness/board/tsdown.config.ts';
 const ENTRY_CITATION = /tools\/dist\/(?<entry>[A-Za-z0-9_-]+)\.js/gu;
 
 interface ToolBuildConfig {
@@ -68,6 +75,20 @@ async function loadConfigs(): Promise<LoadedConfig[]> {
     }
 
     return loaded;
+}
+
+async function loadBoardConfig(): Promise<ToolBuildConfig> {
+    const imported: unknown = await import(pathToFileURL(path.join(ROOT, BOARD_CONFIG)).href);
+    if (!isRecord(imported) || !('default' in imported)) {
+        throw new Error(`${BOARD_CONFIG} has no default export`);
+    }
+    const configs = flatten(imported.default);
+    expect(configs.length, `${BOARD_CONFIG} declares one build config`).toBe(1);
+    const [first] = configs;
+    if (first === undefined) {
+        throw new Error(`${BOARD_CONFIG} declares no build config`);
+    }
+    return toBuildConfig(first, BOARD_CONFIG);
 }
 
 function entryNames(loaded: LoadedConfig): string[] {
@@ -126,6 +147,33 @@ describe('the shared tools/dist folder', () => {
 
         expect(duplicates).toEqual([]);
         expect(seen.size).toBeGreaterThan(0);
+    });
+
+    it('the board config emits to harness/dist without a clean', async () => {
+        const config = await loadBoardConfig();
+
+        expect(typeof config.outDir, `${BOARD_CONFIG} outDir`).toBe('string');
+        if (typeof config.outDir !== 'string') {
+            return;
+        }
+        expect(path.resolve(ROOT, 'harness', 'board', config.outDir)).toBe(HARNESS_OUT_DIR);
+        expect(config.clean, `${BOARD_CONFIG} clean`).toBe(false);
+    });
+
+    it('the root board script builds @repo/harness-board and runs harness/dist/cli.js', () => {
+        const manifest: unknown = JSON.parse(read('package.json'));
+        if (!isRecord(manifest) || !isRecord(manifest.scripts)) {
+            throw new Error('package.json has no scripts object');
+        }
+        const boardScript = manifest.scripts.board;
+
+        expect(typeof boardScript).toBe('string');
+        if (typeof boardScript !== 'string') {
+            return;
+        }
+        expect(boardScript).toContain('pnpm --filter @repo/harness-board run build:cli');
+        expect(boardScript).toContain('node harness/dist/cli.js');
+        expect(boardScript).not.toMatch(/tools\/dist\/cli\.js/u);
     });
 
     it('root scripts and tool tests name a declared entry', async () => {

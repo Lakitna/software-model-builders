@@ -7,9 +7,9 @@ import path from 'node:path';
 
 import { isRequirementId, MARKER } from './ids';
 
-// Every group is a required ledger tier: an app, a package and a tool each carry their two
-// `tests/` documents. `dist` is the shared compiled output, not a member.
-export const GROUPS = ['apps', 'packages', 'tools'];
+// Every group is a required ledger tier: an app, a harness member, a package and a tool each carry
+// their two `tests/` documents. `dist` is the shared compiled output, not a member.
+export const GROUPS = ['apps', 'harness', 'packages', 'tools'];
 export const SKIPPED = new Set(['__screenshots__', 'dist']);
 // The tag may itself contain dashes: a scaffolded app is named after its directory
 // (`test-automation-mindsets`), so `REQ-app-test-automation-mindsets-01` must be a valid id. Both
@@ -38,7 +38,7 @@ interface NamedDocument {
     readonly path: string;
     readonly isRequired: boolean;
 }
-// Each document's `isRequired` flag: root optional, every app/package/tool member required.
+// Each document's `isRequired` flag: root optional, every app/harness/package/tool member required.
 export const documentsNamed = async (root: string, fileName: string): Promise<NamedDocument[]> => {
     const documents = [{ path: path.join(root, fileName), isRequired: false }];
     for (const group of GROUPS) {
@@ -72,7 +72,7 @@ const collectDeclarations = async (
         } catch {
             if (isRequired) {
                 problems.push(
-                    `${document}: missing; every app, package and tool carries a tests/${fileName}`
+                    `${document}: missing; every app, harness member, package and tool carries a tests/${fileName}`
                 );
             }
             continue;

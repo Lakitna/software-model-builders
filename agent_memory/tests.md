@@ -4,15 +4,15 @@ Index and rules: `model-builders.md`.
 
 ## Tiers and layout
 
-- **Four tiers.** `packages|apps|tools/*/tests/unit` is the component tier (Vitest,
+- **Four tiers.** `apps|harness|packages|tools/*/tests/unit` is the component tier (Vitest,
   `tests/unit/**/*.test.ts`). `apps/*/tests/e2e` plus `packages/{ui,svg,e2e-support}/tests/e2e` is
   the GUI tier (Playwright). `tests/site` is the assembled-site tier. `tests/workspace` is the
-  workspace conformance tier. Every app, package and tool carries `tests/REQUIREMENTS.md` and
-  `tests/RISKS.md`; a missing one fails `verify:risks`.
+  workspace conformance tier. Every app, harness member, package and tool carries
+  `tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing one fails `verify:risks`.
 - **A test belongs to the tier that owns the fact it asserts.** Delete the member the test
   exercises. If the test becomes meaningless, it was that member's; otherwise the fact spans members
   or lives at the root, so it is a workspace test. The board CLI suites live in
-  `tools/board/tests/unit`.
+  `harness/board/tests/unit`.
 - **The three package GUI suites run in the aggregate.** Root `pnpm test` runs `@repo/ui`,
   `@repo/svg`, then `@repo/e2e-support` serially. Ui and svg serve themselves; `@repo/e2e-support`
   is page-only. `verify` stays browser-free. All run `playwright test --shuffle`, so every package
@@ -31,19 +31,21 @@ Index and rules: `model-builders.md`.
   DPI is pinned to 1. Both suites `reuseContext` (per-test Firefox teardown reds on Windows), so
   seeding happens after boot plus reload and page spies install once.
 - **`--shuffle` is a command-line flag, not a config key.** Playwright's `TestConfig` has no
-  `shuffle` property. `@repo/test-config` factories can pin `testMatch` but cannot switch shuffling
-  on.
+  `shuffle` property. `@repo/harness-test-config` and `@repo/test-config` factories can pin
+  `testMatch` but cannot switch shuffling on.
 
 ## IDs and ledgers
 
 - **A requirement lives once, and ids are stable.** A package behaviour is cited by the app's doc on
   one line. A `REQUIREMENTS.md` holds requirements only. The coverage reviewer derives a `RISK` from
   each requirement, and tests cite the risk, never the requirement. Scheme: `REQ-NN` (root only),
-  `REQ-app-<name>-NN`, `REQ-pkg-<name>-NN`, `REQ-tool-<name>-NN`, no gaps. Retiring an id deletes
-  its entry and tests. `pnpm verify:risks` checks declarations and citations (a cited `RISK` exists;
-  every declared `REQ` is named by a risk's `Requirements` row; a `REQ` citation in a test is an
-  error) but not that the cited id is the one the file proves. It reconciles each ledger's summary
-  table and `Medium+ totals:` line with its sections (`checkRiskLedgerSummaries` in
+  `REQ-app-<name>-NN`, `REQ-harness-<name>-NN`, `REQ-pkg-<name>-NN`, `REQ-tool-<name>-NN`, no gaps.
+  The id grammar and required ledger groups live in `tools/gate/src/ids.ts` (`MARKER`) and
+  `tools/gate/src/verify-risks-ledger.ts` (`GROUPS`). Retiring an id deletes its entry and tests.
+  `pnpm verify:risks` checks declarations and citations (a cited `RISK` exists; every declared `REQ`
+  is named by a risk's `Requirements` row; a `REQ` citation in a test is an error) but not that the
+  cited id is the one the file proves. It reconciles each ledger's summary table and
+  `Medium+ totals:` line with its sections (`checkRiskLedgerSummaries` in
   `tools/gate/src/verify-risks-summary.ts`, which reads the heading grammar exported from
   `tools/gate/src/verify-risks-ledger.ts`). A citation is not proof; read the spec. A bare `REQ-NN`
   always means the root file.
@@ -91,7 +93,7 @@ Index and rules: `model-builders.md`.
 - **A member spec runs through the package filter, never the repo root.** The root Vitest project
   includes only `tests/workspace/**/*.test.ts`, so a direct root `vitest run` path exits 1 with
   `No test files found`. Use
-  `pnpm --filter @repo/tool-board exec vitest run tests/unit/model.test.ts`.
+  `pnpm --filter @repo/harness-board exec vitest run tests/unit/model.test.ts`.
 - **A throwaway proof is `*.probe.ts`.** Both runners collect by suffix (`*.spec.ts` for Playwright,
   `tests/unit/**/*.test.ts` for Vitest), so a probe is never collected. Rename it to `*.spec.ts` for
   the run and back in the same pass. A probe owes no baselines, so it may compare at
@@ -128,7 +130,8 @@ Index and rules: `model-builders.md`.
   `structuredClone` + `Object.assign`) overlays a partial patch on a fixture. App specs import both
   rather than re-declaring them, and `patched` has no per-app copy; app helpers re-export what their
   specs use. Only this package has `"types": ["node"]`, because it reads files.
-  `@repo/typescript-config` fails a builder that does not call `describeShellFrame`.
+  `tests/workspace/contract/app-e2e-shell.test.ts` fails a builder that does not call
+  `describeShellFrame`.
 - **`describeStyleBaselines` is the one visual-baseline body.** It takes
   `{ gotoApp, canvas, styles }`, where `styles` is the app's registry (`STYLES`, `STYLE_MENU`
   order), and derives the title `style <id> in light and dark`. Snapshot names are
@@ -215,8 +218,9 @@ Index and rules: `model-builders.md`.
   to import and call `createCanvasPointer` from `@repo/ui` and no app source to declare `EditorHost`
   or a local `EditorHandlers`/`EditableApp`; the scaffold's `src/editor/pointer.ts.tmpl` wires the
   kit with an empty candidate list while the inline paint-only view stays in `builder.ts`.
-- **The 400-line rule covers package and tool sources.** `file-size.test.ts` walks every `.ts` under
-  `apps/*/src`, `packages/*/src` and `tools/*/src`; each tier's list is `nonEmpty`.
+- **The 400-line rule covers package, harness and tool sources.** `file-size.test.ts` walks every
+  `.ts` under `apps/*/src`, `packages/*/src`, `harness/*/src` and `tools/*/src`; each tier's list is
+  `nonEmpty`.
 - **No repository command deletes a tracked source file.** Destructive calls are scoped to output
   directories (`assemble-site`'s `dist`, `build-font`'s `out`, tsdown's `dist/web`). Nothing runs
   `git checkout`, `git restore` or `git clean`; the single `child_process` use is a read-only `git`

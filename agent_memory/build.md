@@ -2,27 +2,33 @@
 
 Index and rules: `model-builders.md`. Site-wide.
 
-- **`pnpm build`** runs `build:tools`, then `pnpm -r build` (each app's `typecheck:config`,
-  `typecheck:src` and `tsdown`), then the built `tools/dist/assemble-site.js`. tsdown does not
-  typecheck, hence the explicit `tsc`.
-- **`defineNodeToolBuild({ entries, outDir = 'dist' })` builds a `tools/*` CLI.** It emits one
-  unhashed self-contained ESM bundle per `entries` key at `<outDir>/<key>.js` so a built `gate` can
-  spawn `verify` from the same folder by name. Every `tools/*` config passes `TOOLS_OUT_DIR`
-  (`../../tools/dist`) and sets `clean: false`, so all tools share the gitignored `tools/dist/` and
-  concurrent builds never delete another tool's entry or one a live process is loading; delete
-  `tools/dist/` while no gate or build runs to prune a stale file. The config does not typecheck;
-  the `typecheck` chain stays the typecheck. `pnpm build:tools` builds the `tools/*` packages; a
-  root script that runs a built tool starts with `build:tools` (or its own tool build), except
-  `pnpm gate:wait`, the compiled build-free waiter beside a live gate. **Never run `.ts` source with
-  `node`, `tsx` or `ts-node`:** type stripping is not the project's build and never typechecks.
-  `pnpm board` builds the board's one entry with its scoped `build:cli` into `tools/dist/cli.js` and
-  runs that file. While a Developer edits `tools/board` or `tools/gate`, that `build:cli` step can
-  fail transiently on half-written source; read the board with the last-built
-  `node tools/dist/cli.js <command>` instead, and never run two `tools/` builders at once.
-- **The board unit harnesses spawn the compiled CLI.** `tools/board/vitest.config.ts` builds the
+- **`pnpm build`** runs `build:harness`, then `pnpm -r build` (each app's `typecheck:config`,
+  `typecheck:src` and `tsdown`, plus `packages/build-config`'s product build entries and the
+  tool/harness entries), then the built `packages/build-config/dist/assemble-site.js`. tsdown does
+  not typecheck, hence the explicit `tsc`.
+- **`defineNodeToolBuild({ entries, outDir = 'dist' })` in `@repo/harness-node-tool-build` builds a
+  Node CLI.** It emits one unhashed self-contained ESM bundle per `entries` key at
+  `<outDir>/<key>.js` so a built CLI can spawn a sibling from the same folder by name. The factory
+  sets `clean: false`, so concurrent builds over a shared folder never delete another entry or one a
+  live process is loading; delete the folder while no gate or build runs to prune a stale file.
+  `HARNESS_OUT_DIR` (`../../harness/dist`) is the shared harness output constant; `harness/serve`
+  passes it and builds `harness/dist/serve.js`, `harness/board` passes it and builds
+  `harness/dist/cli.js`, `packages/build-config` builds its three product entries (`assemble-site`,
+  `verify-build`, `audit-css`) into its own `dist/`, and every `tools/*` config passes its own
+  `'../../tools/dist'` literal. `pnpm build:harness` builds the `harness/*` packages and
+  `pnpm build:tools` builds the `tools/*` packages. The config does not typecheck; the `typecheck`
+  chain stays the typecheck. A root script that runs a built tool starts with
+  `build:harness`/`build:tools` (or its own tool build), except `pnpm gate:wait`, the compiled
+  build-free waiter beside a live gate. **Never run `.ts` source with `node`, `tsx` or `ts-node`:**
+  type stripping is not the project's build and never typechecks. `pnpm board` builds the board's
+  one entry with its scoped `build:cli` into `harness/dist/cli.js` and runs that file. While a
+  Developer edits `harness/board` or `tools/gate`, that `build:cli` step can fail transiently on
+  half-written source; read the board with the last-built `node harness/dist/cli.js <command>`
+  instead, and never run two `tools/` or `harness/` builders at once.
+- **The board unit harnesses spawn the compiled CLI.** `harness/board/vitest.config.ts` builds the
   board entry once in `globalSetup`; specs run with `fileParallelism: false` so no rebuild overlaps
-  another spec's spawn on `tools/dist/cli.js`. `pnpm -r test` stays runnable without a prior
-  `pnpm build:tools`.
+  another spec's spawn on `harness/dist/cli.js`. `pnpm -r test` stays runnable without a prior
+  `pnpm build:harness`.
 - **`@repo/build-config`'s `defineWebBuild({ outName, chromeStyles, shell })`** owns the app build:
   ESM, browser, minify, and a `build:done` hook that writes `dist/web/styles.css` from the ordered
   `chromeStyles` (`styles.md` owns the order), copies bundled fonts, and renders the app shell
@@ -34,27 +40,29 @@ Index and rules: `model-builders.md`. Site-wide.
   `copy` carries only `src/index.html` when there is no shared shell.
 - Root `*.config.ts` and a package's `scripts/` TypeScript are their own Node project
   (`tsconfig.node.json`, output under `node_modules/.cache/tsconfig-node`); app compiler options
-  belong to `@repo/typescript-config` (`monorepo.md`).
+  belong to `@repo/harness-typescript-config` (`monorepo.md`).
 - **The workspace TypeScript version leads and `tsdown` is the bundler.** Select the workspace
   TypeScript version in VS Code so the IDE and the CLI share one compiler. TS widened
   `HTMLElement.hidden` to `boolean | "until-found"`, so `Boolean(el.hidden)` at the menu toggles
   stays. `typescript@7`'s classic config-parsing API is gone from its root export, so
-  `packages/typescript-config/tests/unit/tsconfig-reader.ts` parses JSONC and resolves `extends` for
-  the config-contract tests. TS 7's declaration emit rejects an exported config whose inferred type
-  needs a transitive `.pnpm` path (TS2883): every factory `playwright.config.ts` compiled by
+  `harness/typescript-config/tests/unit/tsconfig-reader.ts` parses JSONC and resolves `extends` for
+  the preset contract, and `tests/workspace/contract/tsconfig-reader.ts` parses the product-side
+  consumer tsconfigs. TS 7's declaration emit rejects an exported config whose inferred type needs a
+  transitive `.pnpm` path (TS2883): every factory `playwright.config.ts` compiled by
   `tsconfig.node.json` annotates its `config` as `PlaywrightTestConfig` from `@playwright/test`, and
   `tools/scaffold/template-builder/playwright.config.ts.tmpl` carries the same annotation, whereas
   the root `playwright.config.ts` needs none because root `tsconfig.json` includes it with `noEmit`.
 - **Lint is one root `oxlint` pass (`pnpm lint`; `lint:fix` is `oxlint --fix`):** there are no
   per-member lint scripts or configs. Root `oxlint.config.ts` composes the portable
-  `@repo/oxlint-config` factory over the root configs, `tests/`, and the app, package and tool
-  tiers; the root config owns the ignores, console overrides and documented rule-offs with reasons.
-  It sets `options: { typeAware: true, reportUnusedDisableDirectives: 'error' }` through `tsrs`
-  (pinned exact with `oxlint`; never `oxlint-tsgolint`); `oxc/no-async-await` is off by owner
-  decision because it contradicts `typescript/promise-function-async`. The type-aware backend
-  resolves JIT `@repo/*` packages to `src/` with no `dist` or `.d.ts`, and one root config covers
-  both root `*.config.ts` and package `tsconfig.node.json` projects, so nested configs are not
-  needed. New findings are fixed in code, not silenced by new rule-offs;
+  `@repo/harness-oxlint-config` factory over the root configs, `tests/`, and the app, harness,
+  package and tool tiers; the root config owns the ignores, console overrides and documented
+  rule-offs with reasons. It sets
+  `options: { typeAware: true, reportUnusedDisableDirectives: 'error' }` through `tsrs` (pinned
+  exact with `oxlint`; never `oxlint-tsgolint`); `oxc/no-async-await` is off by owner decision
+  because it contradicts `typescript/promise-function-async`. The type-aware backend resolves JIT
+  `@repo/*` packages to `src/` with no `dist` or `.d.ts`, and one root config covers both root
+  `*.config.ts` and package `tsconfig.node.json` projects, so nested configs are not needed. New
+  findings are fixed in code, not silenced by new rule-offs;
   `reportUnusedDisableDirectives: 'error'` turns an inline disable that no longer guards a finding
   into a lint error. The obsolete optional-chain and number-property suppressions are removed in
   code; the remaining inline disables are reasoned exceptions (JSON/DOM null contracts, serialised
@@ -83,11 +91,11 @@ Index and rules: `model-builders.md`. Site-wide.
 - **A repo-wide `pnpm format` in a shared tree reflows another session's uncommitted edits.** While
   a sibling session is live, format only the paths you own with `pnpm exec oxfmt <paths>`.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` is `knip`, with suppressions in
-  `knip.jsonc`. **knip never sees CSS.** `pnpm deadcss` runs the built `tools/dist/audit-css.js`
-  over every sheet against all app and package sources, using
-  `tools/build/audit-css-declarations.json` (one `declared` list keyed by `file` and `selector` with
-  a `reason`; an entry that stops being unused fails). It matches selector text only, so a rule
-  naming an attribute used in a `querySelector` survives; a `cursor` rule on a
+  `knip.jsonc`. **knip never sees CSS.** `pnpm deadcss` runs the built
+  `packages/build-config/dist/audit-css.js` over every sheet against all app and package sources,
+  using `packages/build-config/audit-css-declarations.json` (one `declared` list keyed by `file` and
+  `selector` with a `reason`; an entry that stops being unused fails). It matches selector text
+  only, so a rule naming an attribute used in a `querySelector` survives; a `cursor` rule on a
   `pointer-events: none` node is dead CSS the gate cannot see, so record that decision in the app's
   memory.
 - **`pnpm verify`** is the whole gate, run by the built `verify` tool; its phase task list lives in
@@ -125,15 +133,18 @@ Index and rules: `model-builders.md`. Site-wide.
   lists the moved paths and passes. Read these task logs instead of running them by hand.
 - **`verify.ts` spawns the built risk, encoding and baseline entries, not their `pnpm` scripts.**
   Every root script that runs a built tool starts with its own build, except `gate:wait`, so tasks
-  calling those scripts would race the gate's output. `pnpm verify` and `pnpm gate` build once at
-  the top; the tasks run `node tools/dist/verify-risks.js`, `verify-references.js`,
-  `verify-encoding.js`, `verify-baseline-drift.js` and `audit-css.js` directly.
+  calling those scripts would race the gate's output. `pnpm verify` and `pnpm gate` build the tools
+  once at the top; the tasks run `node tools/dist/verify-risks.js`, `verify-references.js`,
+  `verify-encoding.js` and `verify-baseline-drift.js` directly. `deadcss` is the exception: its task
+  runs `pnpm --filter @repo/build-config build` and then
+  `node packages/build-config/dist/audit-css.js` in the checks phase, because the top-level
+  `build:tools` does not produce that product-side entry.
 - **A gate record is per ticket:** `pnpm gate <verify|test> --ticket <id>` writes
   `tmp/gate/<id>/<gate>.{log,exit.json}`, and `pnpm verify` puts per-task logs in
   `tmp/gate/<id>/verify-parallel/`; the id reaches it as `GATE_TICKET`. The record's `ticket` field
   is the identity check: a record naming another id is not this ticket's evidence. `tree`
   fingerprints the tree's paths and content. `treeReport()` in
-  `packages/workspace-state/src/tree-state.ts` is the one producer of `tree`, `treePaths` and
+  `harness/workspace-state/src/tree-state.ts` is the one producer of `tree`, `treePaths` and
   `untracked`: `treePaths` maps every tracked path except the memory exclusion to a sha256 of its
   working-tree bytes and includes tracked paths only, so untracked `icons/` churn is absent;
   `untrackedDrift()` diffs the stored `untracked` map against a current one. **The producer
@@ -142,10 +153,10 @@ Index and rules: `model-builders.md`. Site-wide.
   test baseline look uncovered. New records have no `agent_memory` keys; do not "fix" this as an
   oversight. `tree-state.ts` is the one owner of `treePaths()`, `changedFiles()`, `treePathDrift()`,
   `treeReport()`, `untrackedDrift()`, `fileMtime()`, `treeFingerprint()` and `readGitExact()`, and
-  every consumer imports `@repo/workspace-state`. `pnpm board audit` compares a cited record's
-  `treePaths` and `untracked` maps against the checkout and reports the first drifted path; it never
-  compares the coarse `tree`, which would red on `icons/`. The comparison is admission-time for
-  `owner-review` only: a `done/` ticket's record is history whether present or pruned.
+  every consumer imports `@repo/harness-workspace-state`. `pnpm board audit` compares a cited
+  record's `treePaths` and `untracked` maps against the checkout and reports the first drifted path;
+  it never compares the coarse `tree`, which would red on `icons/`. The comparison is admission-time
+  for `owner-review` only: a `done/` ticket's record is history whether present or pruned.
   `pnpm check-result` still blocks drift while the ticket is in review. The owner's prune of
   `tmp/gate/<id>/` for a closed `done/` ticket is cleanup, not a required step. `tmp/gate/owner/` is
   the non-ticket directory a direct run uses; an agent always passes its own id, and any other
@@ -191,17 +202,17 @@ Index and rules: `model-builders.md`. Site-wide.
 - **One gate at a time per checkout.** Every gate, `verify` and `test`, shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true`. The Playwright `webServer` in
-  each suite's config launches the built `tools/dist/serve.js` (through `createServeCommand()` in
-  `@repo/test-config`) with `reuseExistingServer`: the run that spawned the server kills it at
-  teardown, and the run that reused it fails with `ERR_CONNECTION_REFUSED` as if every test broke.
-  The lock holds `(ticket, pid, startedAt)`, published whole. A second live gate exits 2, writes no
-  record and names the holder. A lock whose pid is dead or whose file is non-empty but unparseable
-  is replaced; an empty lock is refused, never stolen. A hand-run `playwright test` takes no lock,
-  so it must still not overlap a gate. Parallelism is safe only when the partner never builds and
-  never starts a server: it only reads, or runs a unit spec.
-- **A `tools/dist/serve.js` listen failure is one stderr line, not a stack.** The handler names the
-  port, root and the error's code and message, sets exit code 1, and does not re-throw. Both
-  `webServer` blocks built by `createServeCommand()` (`packages/test-config/src/index.ts`) pipe
+  each suite's config launches the built `harness/dist/serve.js` (through `createServeCommand()` in
+  `@repo/harness-test-config`) with `reuseExistingServer`: the run that spawned the server kills it
+  at teardown, and the run that reused it fails with `ERR_CONNECTION_REFUSED` as if every test
+  broke. The lock holds `(ticket, pid, startedAt)`, published whole. A second live gate exits 2,
+  writes no record and names the holder. A lock whose pid is dead or whose file is non-empty but
+  unparseable is replaced; an empty lock is refused, never stolen. A hand-run `playwright test`
+  takes no lock, so it must still not overlap a gate. Parallelism is safe only when the partner
+  never builds and never starts a server: it only reads, or runs a unit spec.
+- **A `harness/dist/serve.js` listen failure is one stderr line, not a stack.** The handler names
+  the port, root and the error's code and message, sets exit code 1, and does not re-throw. Both
+  `webServer` blocks built by `createServeCommand()` (`harness/test-config/src/index.ts`) pipe
   stderr and set `stdout: 'ignore'`, so a refusal printed with `console.log` would be invisible.
 - **Read the record after the process exits.** Sampling `tmp/gate/<id>/verify.exit.json` mid-run
   quotes a previous run's `tree`.
@@ -220,16 +231,19 @@ Index and rules: `model-builders.md`. Site-wide.
   as a whole still needs a matching `tree`, but a particular file can be adjudicated by comparing
   its mtime with the record's `startedAt`.
 - **Test configs cannot live in `@repo/build-config`** (tsdown's config loader imports that package
-  and breaks if the graph pulls `vitest/config`), and the `@repo/test-config` entry must be one
-  self-contained file: vitest and Playwright load it with plain Node ESM, which cannot resolve an
-  extensionless relative import, and subpath exports are unavailable. It exports three factories,
-  and every project with a test tier that can depend on `@repo/test-config` uses one:
-  `defineUnitTestConfig({ setupFiles })`,
-  `defineBrowserTestConfig({ port, viewport?, crossEngineSpecs? })` for an app, and
-  `defineComponentTestConfig({ port })` for a package's GUI tier. The three config packages that
-  cannot (`test-config` itself, `typescript-config` and `oxlint-config`) hand-write the same knobs;
-  `test-config` and `typescript-config` break the devDependency cycle, while `oxlint-config` stays
-  self-contained by package boundary. A hand-written `defineConfig` anywhere else is a bug.
+  and breaks if the graph pulls `vitest/config`), and the `@repo/harness-test-config` and
+  `@repo/test-config` entries must each be one self-contained file: vitest and Playwright load them
+  with plain Node ESM, which cannot resolve an extensionless relative import, and subpath exports
+  are unavailable. `@repo/harness-test-config` owns the generic half —
+  `defineUnitTestConfig({ setupFiles })`, `defineComponentTestConfig({ port, webServer? })` and
+  `createServeCommand(build, root, port)`. `@repo/test-config` owns the app-shaped half —
+  `defineBrowserTestConfig({ port, viewport?, crossEngineSpecs? })`, `installCanvasStub()` and the
+  baseline tolerance — and gets its serve command from the harness package. The three config
+  packages that cannot depend on the factory (`harness/test-config` itself,
+  `harness/typescript-config` and `harness/oxlint-config`) hand-write the same knobs:
+  `harness/test-config` owns the factories, while `harness/typescript-config` breaks the
+  devDependency cycle and `harness/oxlint-config` stays self-contained by package boundary. A
+  hand-written `defineConfig` anywhere else is a bug.
 - **`pnpm run create builder <name> [--dry-run]`** renders every template, formats it through the
   repo's `oxfmt` CLI (`--stdin-filepath` per rendered file from the working directory so it reads
   `.oxfmtrc.json`), then refuses unresolved placeholders or an unparsable `package.json` before

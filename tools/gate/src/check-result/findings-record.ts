@@ -2,7 +2,7 @@
 The record and drift classifications of `check-result`: compare a context's gate records and
 working-tree signals against the ticket's write set. Pure, so a test can pin each branch.
 */
-import { isFingerprintExcluded } from '@repo/workspace-state';
+import { isFingerprintExcluded } from '@repo/harness-workspace-state';
 import { GATES } from '../gate-constants';
 import { gateRecordPath } from '../gate-record';
 import type { GateRecordEntry } from './parse';

@@ -49,7 +49,7 @@ import {
     type GateTreeReport,
 } from './gate-record';
 import { findFullTestBaseline } from './test-baseline';
-import { readGitExact, treeReport } from '@repo/workspace-state';
+import { readGitExact, treeReport } from '@repo/harness-workspace-state';
 
 const readGit = (): string => {
     try {

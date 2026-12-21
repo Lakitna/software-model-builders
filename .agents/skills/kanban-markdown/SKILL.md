@@ -43,9 +43,9 @@ history, so the listing skips it unless `--include-archive` is passed, and `audi
 default. `list --stage done` reads `done/` alone, so a root-level file that merely carries
 `status: "done"` is not in the column.
 
-The commands run the compiled `tools/dist/cli.js` that the root `board` script builds from
-`tools/board/src/cli.ts` with its scoped tsdown build; the registry is
-`tools/board/src/registry.ts`.
+The commands run the compiled `harness/dist/cli.js` that the root `board` script builds from
+`harness/board/src/cli.ts` with its scoped tsdown build; the registry is
+`harness/board/src/registry.ts`.
 
 ```sh
 pnpm board list --stage todo --limit 1        # next ticket

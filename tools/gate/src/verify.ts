@@ -7,8 +7,8 @@ independent and run together:
     format:check                     fast, serial: a formatting drift is cheap to see and cheap to fix
 
     typecheck, lint, deadcode,       read `src/`, the manifests, the changed set and `git status`;
-    deadcss, verify:risks,           they never touch an output
-    verify:encoding, verify:baselines,
+    deadcss, verify:risks,           they never touch the assembled site, except `deadcss`, which
+    verify:encoding, verify:baselines, builds `@repo/build-config` and writes its own `dist/`
     verify:references, boundaries,
     verify:workspace
 
@@ -92,9 +92,13 @@ const PHASES: readonly Phase[] = [
             { name: 'typecheck', command: 'pnpm typecheck' },
             { name: 'lint', command: 'pnpm lint' },
             { name: 'deadcode', command: 'pnpm deadcode' },
-            // Run the entries the top-level `build:tools` already produced: the root scripts each
-            // start their own build, and a second build would race the gate's output.
-            { name: 'deadcss', command: 'node tools/dist/audit-css.js' },
+            // `deadcss` runs the package's own product build first: `build:tools` does not produce
+            // `packages/build-config/dist/audit-css.js`.
+            {
+                name: 'deadcss',
+                command:
+                    'pnpm --filter @repo/build-config build && node packages/build-config/dist/audit-css.js',
+            },
             { name: 'verify:risks', command: 'node tools/dist/verify-risks.js' },
             { name: 'verify:references', command: 'node tools/dist/verify-references.js' },
             { name: 'verify:encoding', command: 'node tools/dist/verify-encoding.js' },

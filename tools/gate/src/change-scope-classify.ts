@@ -16,14 +16,16 @@ const REFUSED_ROOT_FILES = new Set([
 ]);
 
 /**
-Paths whose own suite is the root chain or every GUI suite's server: the build family, the two
-shared configs a suite boots through, the assembled site, and the gate/selection machinery. A delta
-here fails closed rather than trusting the selection.
+Paths whose own suite is the root chain or every GUI suite's server: the build family, the shared
+configs a suite boots through, the shared CLI bundling factory, the assembled site, and the
+gate/selection machinery. A delta here fails closed rather than trusting the selection.
 */
 const REFUSED_PREFIXES = [
     'packages/test-config/',
     'packages/build-config/',
-    'tools/build/',
+    'harness/test-config/',
+    'harness/node-tool-build/',
+    'harness/serve/',
     'tools/gate/',
     'site/',
     'tests/site/',
@@ -37,14 +39,6 @@ export const PACKAGE_SUITE_MEMBERS = new Set([
     'packages/svg',
     'packages/e2e-support',
 ]);
-
-/**
-A tool change with a reader outside pnpm's graph: `packages/typescript-config` spawns the
-scaffolder from its tests, and no `package.json` edge records that.
-*/
-export const MEMBER_READERS: Readonly<Record<string, readonly string[]>> = {
-    'tools/scaffold': ['packages/typescript-config'],
-};
 
 const ROOT_CONFIG_FILES = new Set([
     '.gitignore',
