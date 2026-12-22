@@ -1,0 +1,23 @@
+{
+  "name": "@repo/css-audit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Product dead-CSS audit CLI and its declarations: audits the chrome and app sheets against all product sources.",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config",
+    "typecheck:src": "tsc --noEmit",
+    "typecheck:config": "tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "purgecss": "catalog:"
+  },
+  "devDependencies": {
+    "@repo/harness-node-tool-build": "workspace:*",
+    "@repo/harness-typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

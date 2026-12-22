@@ -1,0 +1,26 @@
+{
+  "name": "@repo/baseline-drift",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Product baseline-drift check CLI: reds a moved visual baseline unless the exact reseed signal is set.",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
+    "typecheck:src": "tsc --noEmit",
+    "typecheck:config": "tsc -p tsconfig.node.json",
+    "typecheck:tests": "tsc -p tests/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@repo/harness-node-tool-build": "workspace:*",
+    "@repo/harness-test-config": "workspace:*",
+    "@repo/harness-typescript-config": "workspace:*",
+    "@repo/harness-workspace-state": "workspace:*",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

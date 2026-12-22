@@ -1,0 +1,38 @@
+{
+    "name": "__PACKAGE_NAME__",
+    "version": "0.0.0",
+    "description": "__APP_TITLE__ builder — scaffolded from tools/builder-scaffold/template-builder.",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "build": "npm run typecheck:config && npm run typecheck:src && tsdown",
+        "dev": "npm run typecheck:config && npm run typecheck:src && tsdown -w",
+        "serve:web": "pnpm -w run build:harness && node ../../harness/dist/serve.js dist/web 8080",
+        "typecheck": "npm run typecheck:config && npm run typecheck:src && npm run typecheck:tests",
+        "typecheck:src": "tsc --noEmit",
+        "typecheck:config": "tsc -p tsconfig.node.json",
+        "typecheck:tests": "tsc -p tests/tsconfig.json",
+        "test": "npm run test:unit && npm run test:e2e",
+        "test:unit": "vitest run",
+        "test:unit:watch": "vitest",
+        "test:e2e": "playwright test --shuffle",
+        "test:e2e:update": "playwright test --update-snapshots --shuffle"
+    },
+    "devDependencies": {
+        "@playwright/test": "catalog:",
+        "@repo/web-build": "workspace:*",
+        "@repo/builder": "workspace:*",
+        "@repo/e2e-support": "workspace:*",
+        "@repo/harness-test-config": "workspace:*",
+        "@repo/styles": "workspace:*",
+        "@repo/svg": "workspace:*",
+        "@repo/app-test-config": "workspace:*",
+        "@repo/theme": "workspace:*",
+        "@repo/harness-typescript-config": "workspace:*",
+        "@repo/ui": "workspace:*",
+        "@types/node": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    }
+}

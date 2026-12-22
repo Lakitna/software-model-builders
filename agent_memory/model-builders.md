@@ -5,47 +5,23 @@ builders (test pyramid, shift-left-right graph, test automation mindsets, more a
 shipped as one static site from one pnpm workspace. Each builder is its own `apps/` package (model,
 render, editor, styles) built from the shared packages; shared code is bundled at build time.
 
-## Topic index
-
-Each topic file beside this one opens with its own scope. Load a file only if the ticket's
-`## Read first` names it.
-
-- `build.md`: `pnpm build`, `tsdown`, site assembly or the build pipeline.
-- `monorepo.md`: workspace layout, the catalog, dependency choices or ports.
-- `chrome-ui.md`: header chrome, shell behaviour, the inline text editor or the colour picker.
-- `styles.md`: `src/styles/`, the canvas vocabulary, the style validator or style tokens.
-- `fonts.md`: `src/fonts.ts`, `fonts.generated.ts` or font loading and injection.
-- `rendering.md`: the fill rule, gradients, hatches or opacity.
-- `layout-and-export.md`: legend wrap, sheet layout or export dimensions.
-- `model-and-shapes.md`: the model, `#p=`/`#s=` state, presets or shapes.
-- `tests.md`: test tiers, suites or `tests/REQUIREMENTS.md`.
-- `useful_tests.md`: judging, keeping or removing a test.
-- `useful_risks.md`: judging, keeping, merging or retiring a risk entry.
-- `shift-left-right.md`: the shift-left/right graph builder.
-- `design-constraints.md`: visual design, the all-caps/accent rules or the owner's constraints.
-- `licensing.md`: `LICENSE`, the footer or font redistribution.
-- `test-automation-mindsets.md`: the Test Automation Mindsets builder.
-- `skills.md`: `.agents/skills/`, `.opencode/agents/`, a `SKILL.md`, skill frontmatter, or how a
-  skill or agent definition is written.
-
-`PLAN*.md`, `TASKS.md` and `TARGET_ARCHITECTURE.md` are **scratch**: nothing load-bearing (no test,
-script, build step, doc or code comment) may read them. Knowledge that must survive goes here or in
-`ARCHITECTURE.md`; a durable comment may point at `ARCHITECTURE.md`, never at a scratch plan or
-target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in `.gitignore`; `TARGET_ARCHITECTURE.md` is not,
-so delete a target doc rather than commit it. `useful_tests.md` and `useful_risks.md` are durable
-procedures here; do not recreate them at root (owner rule). A new hand-maintained root scratch `.md`
-needs an entry in both `.gitignore` and `.oxfmtrc.json`'s `ignorePatterns`. A plan's ID series is
-scratch too, except `T`, which belongs to `TASKS.md`. **A plan that closes is deleted in the same
-pass** (owner rule): move its durable half here first, then remove the file.
+`PLAN*.md`, `TASKS.md` and a scratch target-architecture doc are **scratch**: nothing load-bearing
+(no test, script, build step, doc or code comment) may read them. Knowledge that must survive goes
+here or in `ARCHITECTURE.md`; a durable comment may point at `ARCHITECTURE.md`, never at a scratch
+plan or target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in `.gitignore`; a target-architecture
+doc is not, so delete a target doc rather than commit it. `useful_tests.md` and `useful_risks.md`
+are durable procedures here; do not recreate them at root (owner rule). A new hand-maintained root
+scratch `.md` needs an entry in both `.gitignore` and `.oxfmtrc.json`'s `ignorePatterns`. A plan's
+ID series is scratch too, except `T`, which belongs to `TASKS.md`. **A plan that closes is deleted
+in the same pass** (owner rule): move its durable half here first, then remove the file.
 
 ## The memory is shared; the architecture map is not
 
 **`agent_memory/` is a shared record, not the Architect's private notes.** Developer, Analyzer,
 Reviewer and Architect all append verified durable facts to the matching topic file, in the change
-that makes them true; the board-only Planner writes none. `ARCHITECTURE.md` and
-`TARGET_ARCHITECTURE.md` are shared too: the Architect owns deliberate redefinition, while the Code
-Reviewer corrects them mechanically after implementation (`.opencode/agents/architect.md`,
-`.opencode/agents/code-reviewer.md`).
+that makes them true; the board-only Planner writes none. `ARCHITECTURE.md` is shared too: the
+Architect owns deliberate redefinition, while the Code Reviewer corrects it mechanically after
+implementation (`.opencode/agents/architect.md`, `.opencode/agents/code-reviewer.md`).
 
 **Planning runs once at the round boundary, before the first Developer dispatch.** The Planner
 (`.opencode/agents/planner.md`) merges compatible tickets in `to-plan` and `todo`, promotes sized
@@ -69,6 +45,16 @@ Planner alone moves `to-plan` to `todo`.
   `owner-review` limit, memory pruning, the role split, `agent_memory/`, `ARCHITECTURE.md`,
   `tests/REQUIREMENTS.md`/`RISKS.md`. A new project adopts all of it wholesale; it does not tune it.
   Tier and `pnpm` script names are harness conventions, not product knowledge.
+- **Import direction follows the tiers.** Product members (apps, packages, tools) may import
+  `@repo/harness-*` public entries; no harness member imports an app, package or tool; `packages/*`
+  never imports a member of `tools/`. `pnpm boundaries` (`oxcruise.config.ts`) enforces the edges.
+- **The tier inventory is closed.** `packages/` holds the six product runtime packages (`builder`,
+  `fonts`, `styles`, `svg`, `theme`, `ui`); `tools/` holds the seven product-layer members
+  (`builder-scaffold`, `web-build`, `site-build`, `css-audit`, `app-test-config`, `baseline-drift`,
+  `e2e-support`); `harness/` holds the engine's generic members and no product content. CLI entries
+  build to two shared output folders, `harness/dist/` and `tools/dist/`; the scaffolder's compiled
+  entry is `tools/dist/builder-scaffold.js` and its template stays at
+  `tools/builder-scaffold/template-builder/`.
 - **Product knowledge never enters the engine.** It is what this product ships: the builders'
   models, geometry and renderers; style ids and their order; `#p=`/`#s=`; `model-builders:*` keys;
   bundle and download names; `data-*` hooks and classes tests select; the `dist/` output shape;
@@ -464,7 +450,7 @@ it, so a re-export comment only disambiguates a name the export alone does not.
   (`apps/*/src/**/*.ts`), package (`packages/*/src/**/*.ts`), harness member
   (`harness/*/src/**/*.ts`) or tool (`tools/*/src/**/*.ts`), with no exceptions, and **120** for the
   `editor.ts` entry where an app ships one (a scaffold weighs only its 400s) — is a gate
-  (`tests/workspace/file-size.test.ts`), not a guideline. Its `lineCount()` is
+  (`harness/conformance/tests/file-size.test.ts`), not a guideline. Its `lineCount()` is
   `read().split('\n').length`, so a file at the `<=400` budget holds 399 content lines plus the
   trailing newline and has no headroom.
 - The `_`-prefix for an unused parameter is enforced by `noUnusedParameters`; no audit is needed.

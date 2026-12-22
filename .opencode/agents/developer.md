@@ -85,9 +85,9 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
    Stop conditions) and stop.
 4. **Load the rules before writing code.** `ARCHITECTURE.md` and `agent_memory/model-builders.md`
    are unconditional — the map and the standing rules. Then read the `## Topic index` in
-   `model-builders.md` and load only the topic files the ticket's `## Read first` names, plus the
-   `tests/REQUIREMENTS.md` of every app or package in scope. A topic file the ticket does not name
-   is not loaded; if a fact you need is missing, file a ticket rather than guess.
+   `agent_memory/index.md` and load only the topic files the ticket's `## Read first` names, plus
+   the `tests/REQUIREMENTS.md` of every app or package in scope. A topic file the ticket does not
+   name is not loaded; if a fact you need is missing, file a ticket rather than guess.
 5. **Implement as the ticket says.** Use its signatures, file names and order; if an instruction
    will not compile or contradicts the code, park in `questions` with options — never substitute
    your own design. Standing rules: JIT packages export `.ts`; a `@repo/*` package imported by an
@@ -182,12 +182,12 @@ pnpm gate test --ticket <this-ticket-id>
   the terminal — then run `pnpm gate:wait <gate> --ticket <this-ticket-id>`. The script watches
   `tmp/gate/<id>/` and exits the moment `<gate>.exit.json` is written, with no sleep or polling. It
   stops at 100 s and exits 3 — **re-issue immediately**, as needed; the run ends when the record
-  lands, not on a timer. `--timeout 0` removes the deadline. On a fresh checkout where `tools/dist/`
-  was never built, start `pnpm gate` first; a `gate:wait` started before the gate's build emits
-  `tools/dist/wait-for-gate.js` exits 1 with `MODULE_NOT_FOUND` — re-issue it once the entry exists.
-  `pnpm gate` clears the previous record on start (`clearGateRecord`), so a wait cannot read a stale
-  one; the record's shape is `agent_memory/build.md`, "A gate's record is waited on, never slept
-  through".
+  lands, not on a timer. `--timeout 0` removes the deadline. On a fresh checkout where
+  `harness/dist/` was never built, start `pnpm gate` first; a `gate:wait` started before the gate's
+  build emits `harness/dist/wait-for-gate.js` exits 1 with `MODULE_NOT_FOUND` — re-issue it once the
+  entry exists. `pnpm gate` clears the previous record on start (`clearGateRecord`), so a wait
+  cannot read a stale one; the record's shape is `agent_memory/build.md`, "A gate's record is waited
+  on, never slept through".
 - **Read the record before you trust a pass.** `tmp/gate/<id>/<gate>.exit.json` carries `exit`
   (code), `ticket` and `tree` (a fingerprint of the working tree the run proved). A missing record
   means the gate never ran; a record whose `tree` no longer matches the disk proves nothing and must

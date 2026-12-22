@@ -13,15 +13,8 @@ proves every look.
 */
 import { describe, expect, it } from 'vitest';
 
-import {
-    appNames,
-    declaredStyleIds,
-    isShellFrameRegistered,
-    listFiles,
-    nonEmpty,
-    read,
-    visualStyleIds,
-} from './helpers';
+import { appNames, listFiles, nonEmpty, read } from '../../harness/conformance/helpers';
+import { declaredStyleIds, isShellFrameRegistered, visualStyleIds } from './helpers';
 
 const STYLE_REGISTRATION = 'describeStyleBaselines(';
 

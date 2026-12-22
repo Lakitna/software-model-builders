@@ -1,8 +1,9 @@
 # Risks — app shell and workspace (`root`)
 
-The shell's cross-app contract (`REQUIREMENTS.md`), the workspace conformance gates
-(`tests/workspace`) and the assembled-site suite (`tests/site`). Shell behaviour whose test lives in
-a package or an app (`theme`, `ui`, `styles`, `e2e-support`, `build-config`) is recorded in that
+The shell's cross-app contract (`REQUIREMENTS.md`), the product-shape workspace gates
+(`tests/workspace`) and the assembled-site suite (`tests/site`). Harness-convention checks keep
+their risks in `harness/conformance/tests/RISKS.md`. Shell behaviour whose test lives in a package,
+tool or app (`theme`, `ui`, `styles`, `e2e-support`, `web-build`, `site-build`) is recorded in that
 member's ledger; the board model, gate tool, workspace-state primitives and build serve CLI likewise
 keep their dated rows in their own ledgers. This file owns the workspace and site gates and does not
 restate those rows.
@@ -10,35 +11,28 @@ restate those rows.
 The workspace and site gates have no declared `REQ` id in `REQUIREMENTS.md`; those entries carry
 `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement, or a requirement with no test, debt.
 
-Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 69 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk       | Tier   | Kind           | Status   |
 | ---------- | ------ | -------------- | -------- |
 | `RISK-01`  | medium | test-integrity | tested   |
-| `RISK-04`  | high   | test-integrity | tested   |
-| `RISK-07`  | high   | test-integrity | tested   |
 | `RISK-08`  | medium | test-integrity | tested   |
 | `RISK-09`  | high   | test-integrity | tested   |
 | `RISK-10`  | high   | test-integrity | tested   |
 | `RISK-13`  | medium | test-integrity | tested   |
 | `RISK-14`  | low    | test-integrity | low_risk |
-| `RISK-15`  | low    | test-integrity | low_risk |
 | `RISK-16`  | high   | model          | tested   |
 | `RISK-17`  | medium | test-integrity | tested   |
 | `RISK-18`  | high   | model          | tested   |
 | `RISK-19`  | high   | test-integrity | tested   |
-| `RISK-21`  | high   | test-integrity | tested   |
 | `RISK-26`  | medium | model          | tested   |
 | `RISK-27`  | medium | test-integrity | tested   |
 | `RISK-28`  | high   | model          | tested   |
 | `RISK-29`  | medium | test-integrity | tested   |
-| `RISK-30`  | medium | test-integrity | tested   |
 | `RISK-34`  | high   | test-integrity | tested   |
 | `RISK-35`  | medium | test-integrity | tested   |
 | `RISK-36`  | medium | model          | tested   |
 | `RISK-37`  | medium | test-integrity | tested   |
-| `RISK-39`  | high   | test-integrity | tested   |
-| `RISK-40`  | medium | render         | tested   |
 | `RISK-41`  | medium | render         | tested   |
 | `RISK-42`  | medium | render         | tested   |
 | `RISK-43`  | medium | storage        | tested   |
@@ -46,7 +40,6 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-45`  | medium | render         | tested   |
 | `RISK-46`  | medium | render         | tested   |
 | `RISK-47`  | medium | render         | tested   |
-| `RISK-48`  | low    | test-integrity | low_risk |
 | `RISK-51`  | medium | test-integrity | tested   |
 | `RISK-52`  | medium | test-integrity | tested   |
 | `RISK-55`  | low    | model          | low_risk |
@@ -98,7 +91,6 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-107` | medium | test-integrity | tested   |
 | `RISK-108` | medium | test-integrity | tested   |
 | `RISK-109` | medium | test-integrity | tested   |
-| `RISK-110` | medium | test-integrity | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -119,46 +111,6 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tests/workspace/baselines.test.ts` — "test-pyramid has a baseline for every id x theme x
   engine"
-
-### RISK-04 — A source file over the 400-line budget ships
-
-| Field        | Value                                                                                                                                                                        |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                               |
-| Failure      | The per-file comparison does not red a source file over 400 lines, so a file that crosses the budget passes the gate and the monolith returns one edit at a time.            |
-| Impact       | 4 (Major): the size rule is the only thing keeping the editor split; a file that passes at 900 lines is not noticed until the next reader, and splitting it later is rework. |
-| Likelihood   | 3 (Possible): every edit grows a file; the gate is the only thing that stops one crossing.                                                                                   |
-| Tier         | high                                                                                                                                                                         |
-| Requirements | —                                                                                                                                                                            |
-| Red if       | A `src/**/*.ts` file is 401 lines and the suite is green.                                                                                                                    |
-| Mutation     | Append 401 lines to `packages/styles/src/core/fills.ts`.                                                                                                                     |
-| Verified     | read, 2026-12-01                                                                                                                                                             |
-| Status       | tested                                                                                                                                                                       |
-
-**Tests**
-
-- unit — `tests/workspace/file-size.test.ts` — "packages/styles/src/core/fills.ts is within the
-  400-line source budget"
-
-### RISK-07 — The size gate stops weighing app sources
-
-| Field        | Value                                                                                                                                                                                                                                                                                  |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                         |
-| Failure      | The size gate stops weighing app sources: the app half's filter or guard is lost, so the combined list is still non-empty through packages and every case passes while the 400-line rule covers no app source.                                                                         |
-| Impact       | 4 (Major): the editor split's only gate silently measures the wrong half; app files can grow unchecked and the failure is invisible in the gate's output.                                                                                                                              |
-| Likelihood   | 2 (Unlikely): the app half is populated today; it takes a filter or discovery edit (a `.tsx`/`src` rename) to empty it.                                                                                                                                                                |
-| Tier         | high                                                                                                                                                                                                                                                                                   |
-| Requirements | —                                                                                                                                                                                                                                                                                      |
-| Red if       | `SOURCE_FILES` contains no `apps/` path and the suite is green, or `nonEmpty` is not applied to the app half.                                                                                                                                                                          |
-| Mutation     | Empty the app half's source list (change the filter to a suffix no app file has, e.g. `.endsWith('.tsx')`) and remove the `nonEmpty` wrapper around `APP_SOURCE_FILES`, so the emptiness reaches the `SOURCE_FILES.some(startsWith('apps/'))` assertion instead of throwing at import. |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                       |
-| Status       | tested                                                                                                                                                                                                                                                                                 |
-
-**Tests**
-
-- unit — `tests/workspace/file-size.test.ts` — "the 400-line budget covers app, package, harness and
-  tool sources"
 
 ### RISK-08 — A commented-out shell suite satisfies the registration gate
 
@@ -269,23 +221,6 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Mutation     | Return `0` from `main()` in the `result.ready === false` branch.                                                                                                                                                    |
 | Verified     | read, 2026-12-01                                                                                                                                                                                                    |
 | Status       | low_risk                                                                                                                                                                                                            |
-
-**Tests**
-
-### RISK-15 — A file at the stated line limit is counted one line over
-
-| Field        | Value                                                                                                                                                                                                                                                    |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                           |
-| Failure      | `lineCount()` returns `read(path).split('\n').length`, so a file with 400 content lines and a trailing newline counts as 401 and fails the 400-line budget (and a 120-line entry counts as 121); the gate's real limit is one line under the stated one. |
-| Impact       | 2 (Minor): a compliant file is rejected at the boundary; deleting one line or splitting the module is an obvious workaround and no output is wrong.                                                                                                      |
-| Likelihood   | 3 (Possible): the largest source file counts 392 lines by `lineCount` today, so a file reaching exactly the stated limit is a plausible growth path.                                                                                                     |
-| Tier         | low                                                                                                                                                                                                                                                      |
-| Requirements | —                                                                                                                                                                                                                                                        |
-| Red if       | A fixture with 400 content lines and a trailing newline is reported over the 400-line budget, or the entry case reports a 120-content-line `editor.ts` as 121.                                                                                           |
-| Mutation     | Keep `lineCount` as `read(path).split('\n').length` while the budget is stated as 400; the off-by-one is the current shape.                                                                                                                              |
-| Verified     | read, 2026-12-01                                                                                                                                                                                                                                         |
-| Status       | low_risk                                                                                                                                                                                                                                                 |
 
 **Tests**
 
@@ -401,32 +336,6 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   archived/ ticket"
 - unit — `harness/board/tests/unit/kanban-listing.test.ts` — "--stage done excludes a root-level
   status: done file, with or without --include-archive"
-
-### RISK-21 — The `apps/` classifier misclassifies a workspace member
-
-| Field        | Value                                                                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                          |
-| Failure      | `appNames()` in `tests/workspace/helpers.ts` returns a stray directory as an app, or returns a member that lost `src/` instead of naming it, so every workspace and config gate measures the wrong set or crashes with a bare `ENOENT`. |
-| Impact       | 4 (Major): the gates that read `apps/` are the conformance tier; a wrong set is silent, so the file-size, style-menu and suite gates assert the wrong tree.                                                                             |
-| Likelihood   | 2 (Unlikely): the classifier is small and pinned today.                                                                                                                                                                                 |
-| Tier         | high                                                                                                                                                                                                                                    |
-| Requirements | —                                                                                                                                                                                                                                       |
-| Red if       | A directory under `apps/` with no `package.json` is returned as an app, or a member with `package.json` and no `src/` is returned instead of throwing the named error.                                                                  |
-| Mutation     | Drop the `package.json` membership check from `appNames` in `tests/workspace/helpers.ts`, so every directory is an app.                                                                                                                 |
-| Verified     | read, 2026-12-21                                                                                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                                  |
-
-**Tests**
-
-- unit — `tests/workspace/helpers.test.ts` — "keeps the member with package.json and src, and skips
-  a stray directory"
-- unit — `tests/workspace/helpers.test.ts` — "names a member that has lost src instead of leaving it
-  to a source walk"
-- unit — `tests/workspace/helpers.test.ts` — "leaves the empty-set floor to report a root with no
-  app at all"
-- unit — `tests/workspace/contract/apps.test.ts` — "names a member that has lost src instead of
-  leaving it to a reader"
 
 ### RISK-26 — The `--cites` report misses a citing ticket or lists archived history
 
@@ -562,28 +471,6 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tests/workspace/baselines.test.ts` — "test-pyramid has no style baseline outside the
   matrix"
 
-### RISK-30 — The 120-line entry budget stops weighing or enforcing the shipped entries
-
-| Field        | Value                                                                                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                |
-| Failure      | `ENTRY_APPS` stops equalling the shipped builders or `ENTRY_BUDGET` stops being applied, so the 120-line `editor.ts` budget weighs no shipped entry (or an unshipped one) and an over-budget entry passes.    |
-| Impact       | 3 (Moderate): the editor split's tighter budget silently covers nothing; an entry grows past 120 lines and the gate stays green until a reader notices, at which point splitting it is rework.                |
-| Likelihood   | 2 (Unlikely): the entry set is derived from a manifest import and the comparison is one line; both are pinned today.                                                                                          |
-| Tier         | medium                                                                                                                                                                                                        |
-| Requirements | —                                                                                                                                                                                                             |
-| Red if       | `ENTRY_APPS` names no shipped builder or differs from `SHIPPED_APPS`, or an `apps/<app>/src/editor.ts` over 120 lines passes the budget.                                                                      |
-| Mutation     | Remove `from './editor'` from one app's `src/builder.ts` (an app stops importing its entry, drops out of `ENTRY_APPS`, and reds `toEqual(SHIPPED_APPS)`), or set `ENTRY_BUDGET` to 1 (the per-app case reds). |
-| Verified     | read, 2026-12-06                                                                                                                                                                                              |
-| Status       | tested                                                                                                                                                                                                        |
-
-**Tests**
-
-- unit — `tests/workspace/file-size.test.ts` — "the entry budget measures every shipped builder, and
-  nothing else"
-- unit — `tests/workspace/file-size.test.ts` — "test-pyramid/src/editor.ts is within the 120-line
-  entry budget"
-
 ### RISK-34 — The audit admits a foreign, missing or undiscussed gate record
 
 | Field        | Value                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -696,45 +583,6 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   style loop"
 - unit — `tests/workspace/suites.test.ts` — "test-pyramid proves every style its own registry ships"
 - unit — `tests/workspace/helpers.test.ts` — "styles-spread.txt resolves as its shape allows"
-
-### RISK-39 — `nonEmpty` lets a gate pass with zero cases
-
-| Field        | Value                                                                                                                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                         |
-| Failure      | `nonEmpty` returns its input unchanged instead of throwing on an empty collection (or throws without naming the collection), so a gate built with `it.each(nonEmpty(...))` registers zero cases and passes vacuously, or the failure names no subject. |
-| Impact       | 4 (Major): a whole workspace gate silently measures nothing; the emptiness that should red the gate is invisible, and the gap is only found by reading the spec.                                                                                       |
-| Likelihood   | 2 (Unlikely): the helper is three lines and pinned on both paths today.                                                                                                                                                                                |
-| Tier         | high                                                                                                                                                                                                                                                   |
-| Requirements | —                                                                                                                                                                                                                                                      |
-| Red if       | `nonEmpty` returns `[]` for an empty input instead of throwing, drops or reorders a non-empty input, or throws without naming the collection it was given.                                                                                             |
-| Mutation     | Return `items` unchanged without the emptiness check (the empty-set case reds), or reorder/trim the items (the order case reds).                                                                                                                       |
-| Verified     | read, 2026-12-06                                                                                                                                                                                                                                       |
-| Status       | tested                                                                                                                                                                                                                                                 |
-
-**Tests**
-
-- unit — `tests/workspace/helpers.test.ts` — "returns the items unchanged, in order"
-- unit — `tests/workspace/helpers.test.ts` — "throws an error naming the collection it was given"
-
-### RISK-40 — A landing card points at a builder path the site does not serve
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                                                                                                                                                                                               |
-| Failure      | A builder ships a landing card but its directory is absent from the assembled site, so the card opens the 404 page and the visitor cannot reach that builder; each app's own suite serves its own dev server and `verify:dist` discovers only the directories that were copied, so neither sees the missing builder. |
-| Impact       | 3 (Moderate): one builder is unreachable from the landing page; the other builders and a typed path still work, and a rebuild recovers.                                                                                                                                                                              |
-| Likelihood   | 2 (Unlikely): the cards and the app set are static today; a card added ahead of its build or an app skipped in assembly reaches it.                                                                                                                                                                                  |
-| Tier         | medium                                                                                                                                                                                                                                                                                                               |
-| Requirements | —                                                                                                                                                                                                                                                                                                                    |
-| Red if       | A landing card navigates to a path that does not render that builder's canvas.                                                                                                                                                                                                                                       |
-| Mutation     | Drop one builder from the copy loop in `packages/build-config/src/assemble-site.ts`, so its card opens the site 404 and the canvas assertion reds.                                                                                                                                                                   |
-| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                                                                                                                               |
-
-**Tests**
-
-- gui — `tests/site/site.spec.ts` — "links to every builder and the links resolve"
 
 ### RISK-41 — A builder loses its only in-page way back to the landing page
 
@@ -872,23 +720,6 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - gui — `tests/site/site.spec.ts` — "a pyramid share link renders its model on a cold load"
 
-### RISK-48 — The landing page ships stale builder copy
-
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Failure      | The landing page's static `<meta name="description">` omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards, because `packages/build-config/src/assemble-site.ts` copies `site/index.html` verbatim and nothing forces a copy edit when a builder card is added, renamed or removed; a visitor reads a sentence that disagrees with the page. |
-| Impact       | 2 (Minor): the site still works and the wrong sentence is a small copy edit from correct; no task is affected.                                                                                                                                                                                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): a builder is added, renamed or removed without its meta and lede updated; the copy is static, and a one-sentence edit recovers it.                                                                                                                                                                                                                                                               |
-| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Red if       | The description omits a builder the page lists, or the description or lede counts a different number of builders than the page's cards.                                                                                                                                                                                                                                                                        |
-| Mutation     | Add a builder `<h2>` card to `site/index.html` without updating the meta description or the lede count.                                                                                                                                                                                                                                                                                                        |
-| Verified     | read, 2026-12-07                                                                                                                                                                                                                                                                                                                                                                                               |
-| Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                                       |
-
-**Tests**
-
 ### RISK-51 — The command-trap lint misses a trap or flags the correction it recommends
 
 | Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -986,7 +817,7 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): no tool or app shares a package name today, so the collision is latent until a `tools/<name>` or `apps/<name>` matches a `packages/<name>`.                                                                                                                                                                                                                                                                            |
 | Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Red if       | A `tools/build-config` (or `apps/build-config`) importing `packages/build-config/src/deep-import-probe.ts` passes, a `packages/other` sibling import flags, a cross-package deep import passes, or a package entry-point import flags.                                                                                                                                                                                               |
+| Red if       | A `tools/probe-config` (or `apps/builder`) importing `packages/builder/src/deep-import-probe.ts` passes, a `packages/other` sibling import flags, a cross-package deep import passes, or a package entry-point import flags.                                                                                                                                                                                                         |
 | Mutation     | Collapse the two deep-import `forbid` rules (`no-deep-imports-into-packages` and `no-deep-imports-from-app-or-tool`) back into one `from` over all three tiers keyed on `{c1}` so the named-tool and named-app cases pass, key the package exemption off the target name so a sibling import flags, or drop the public-entry exclusions from the `to.path` list of `no-deep-imports-from-app-or-tool` so the entry-point case flags. |
 | Verified     | read, 2026-12-09                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -1041,18 +872,18 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-64 — The scoped test-record rule disappears from the agent definitions
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Failure      | A future edit to `developer.md` or `code-reviewer.md` drops the scoped `test` record rule — that a scoped record is closure evidence only when its selection logic is sound and a full record at the same `head` is the baseline — so the agent loses the guidance and wastes rounds re-deriving it or re-running a bounced record; the closure-evidence outcome itself is gated separately (`RISK-tool-gate-22`). |
-| Impact       | 2 (Minor): the agent re-reads the rule or re-runs the gate; no task is blocked and no closure ships unproven.                                                                                                                                                                                                                                                                                                      |
-| Likelihood   | 2 (Unlikely): the rule is prose in two definition files; a deliberate edit that removes it reaches it, and no ordinary user path writes those files.                                                                                                                                                                                                                                                               |
-| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Red if       | `developer.md` step 7 no longer states the scoped-run rule and the full baseline at the same `head`, or `code-reviewer.md` step 7 no longer admits a scoped record only with its scope and full baseline, and nothing reds.                                                                                                                                                                                        |
-| Mutation     | Delete the scoped-record sentences from `.opencode/agents/developer.md` step 7 (or the matching paragraph from `code-reviewer.md` step 7); no case reds, and the closure check still blocks a scoped record with no full baseline.                                                                                                                                                                                 |
-| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Failure      | A future edit to `developer.md` or `code-reviewer.md` drops the scoped `test` record rule — that a scoped record is closure evidence only when its selection logic is sound and a full record at the same `head` is the baseline — so the agent loses the guidance and wastes rounds re-deriving it or re-running a bounced record; the closure-evidence outcome itself is gated separately (`RISK-harness-gate-22`). |
+| Impact       | 2 (Minor): the agent re-reads the rule or re-runs the gate; no task is blocked and no closure ships unproven.                                                                                                                                                                                                                                                                                                         |
+| Likelihood   | 2 (Unlikely): the rule is prose in two definition files; a deliberate edit that removes it reaches it, and no ordinary user path writes those files.                                                                                                                                                                                                                                                                  |
+| Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Red if       | `developer.md` step 7 no longer states the scoped-run rule and the full baseline at the same `head`, or `code-reviewer.md` step 7 no longer admits a scoped record only with its scope and full baseline, and nothing reds.                                                                                                                                                                                           |
+| Mutation     | Delete the scoped-record sentences from `.opencode/agents/developer.md` step 7 (or the matching paragraph from `code-reviewer.md` step 7); no case reds, and the closure check still blocks a scoped record with no full baseline.                                                                                                                                                                                    |
+| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 **Tests**
 
@@ -1101,23 +932,20 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-67 — The ticket skill loses the board-snapshot rule
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                       |
-| Failure      | An edit to `.agents/skills/kanban-write-ticket/SKILL.md` drops the board-state rule or its pointer to `agent_memory/model-builders.md` "A board snapshot is not a ticket premise", so the skill loses the guidance and ticket writers waste rounds re-deriving it; the pasted-premise outcome is gated by `RISK-65`. |
-| Impact       | 2 (Minor): the skill loses the guidance and the agent re-derives it; no ticket is wrong while `pnpm board lint-premises` reports the pasted premise.                                                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): a deliberate skill edit reaches it; no ordinary path writes the skill.                                                                                                                                                                                                                                 |
-| Tier         | low                                                                                                                                                                                                                                                                                                                  |
-| Requirements | —                                                                                                                                                                                                                                                                                                                    |
-| Red if       | The `## Point, don't paste` section no longer states the board-state rule or its `agent_memory/model-builders.md` pointer, and no case reds.                                                                                                                                                                         |
-| Mutation     | Delete the "Board state is transient too" bullet from the skill, so `ticket-skill-policy.test.ts`'s `toContain` reds.                                                                                                                                                                                                |
-| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                                     |
-| Status       | low_risk                                                                                                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                         |
+| Failure      | An edit to `.agents/skills/kanban-write-ticket/SKILL.md` drops the board-state rule, so the skill loses the guidance and ticket writers waste rounds re-deriving it; the pasted-premise outcome is gated by `RISK-65`. |
+| Impact       | 2 (Minor): the skill loses the guidance and the agent re-derives it; no ticket is wrong while `pnpm board lint-premises` reports the pasted premise.                                                                   |
+| Likelihood   | 2 (Unlikely): a deliberate skill edit reaches it; no ordinary path writes the skill.                                                                                                                                   |
+| Tier         | low                                                                                                                                                                                                                    |
+| Requirements | —                                                                                                                                                                                                                      |
+| Red if       | The `## Point, don't paste` section no longer states the board-state rule, and no case reds.                                                                                                                           |
+| Mutation     | Delete the "Board state is transient too" paragraph from `.agents/skills/kanban-write-ticket/SKILL.md`; no case currently reds (the `tests/workspace/ticket-skill-policy.test.ts` guard was deleted in `65a32e54`).    |
+| Verified     | read, 2026-12-21                                                                                                                                                                                                       |
+| Status       | low_risk                                                                                                                                                                                                               |
 
 **Tests**
-
-- unit — `tests/workspace/ticket-skill-policy.test.ts` — "the ticket skill keeps board state out of
-  the body > states the board-snapshot rule in ## Point, don't paste" → remove
 
 ### RISK-68 — The merge-candidate listing reports a non-mergeable member or misses a live pair
 
@@ -1350,7 +1178,7 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): every package and harness member extends a preset today, and the only intentional re-declarations are the pinned maps.                                                                                  |
 | Tier         | medium                                                                                                                                                                                                                |
 | Requirements | —                                                                                                                                                                                                                     |
-| Red if       | A package or harness member `tsconfig.json` declares a `compilerOptions` key other than its pinned map (`e2e-support`'s `types: ["node"]`, `board`/`workspace-state`'s `allowImportingTsExtensions`).                 |
+| Red if       | A package or harness member `tsconfig.json` declares a `compilerOptions` key other than its pinned map (`board`/`gate`/`workspace-state`'s `allowImportingTsExtensions`).                                             |
 | Mutation     | Add `"strict": false` to the `compilerOptions` of `packages/theme/tsconfig.json` (the package case reds), or to `harness/board/tsconfig.json` (the harness board case reds).                                          |
 | Verified     | read, 2026-12-21                                                                                                                                                                                                      |
 | Status       | tested                                                                                                                                                                                                                |
@@ -1432,14 +1260,14 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                         |
 | Requirements | —                                                                                                                                                                                                              |
 | Red if       | The scaffold's shell spec template does not contain `describeShellFrame(`.                                                                                                                                     |
-| Mutation     | Remove `describeShellFrame(` from `tools/scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                                                              |
+| Mutation     | Remove `describeShellFrame(` from `tools/builder-scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                                                      |
 | Verified     | read, 2026-12-19                                                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                                                         |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
-  app pattern > registers the shared shell suite"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > registers the shared shell suite"
 
 ### RISK-83 — An app declares its identity twice
 
@@ -1472,14 +1300,14 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                            |
 | Requirements | —                                                                                                                                                                                                                                                 |
 | Red if       | The rendered `tests/RISKS.md` does not declare `RISK-app-<name>-01..06` with the matching requirements.                                                                                                                                           |
-| Mutation     | Drop `RISK-app-__APP_NAME__-04` from `tools/scaffold/template-builder/tests/RISKS.md.tmpl`.                                                                                                                                                       |
+| Mutation     | Drop `RISK-app-__APP_NAME__-04` from `tools/builder-scaffold/template-builder/tests/RISKS.md.tmpl`.                                                                                                                                               |
 | Verified     | read, 2026-12-19                                                                                                                                                                                                                                  |
 | Status       | tested                                                                                                                                                                                                                                            |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
-  cleanly > renders the risks ledger with six risks mapped to the generated requirements"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-84 the scaffold templates
+  render cleanly > renders the risks ledger with six risks mapped to the generated requirements"
 
 ### RISK-85 — The tier discovers fewer builder apps than its floor
 
@@ -1492,7 +1320,7 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                   |
 | Requirements | —                                                                                                                                                                                        |
 | Red if       | `APP_NAMES` holds fewer than three members.                                                                                                                                              |
-| Mutation     | Return `[]` from `appNames` in `tests/workspace/helpers.ts`.                                                                                                                             |
+| Mutation     | Return `[]` from `appNames` in `harness/conformance/helpers.ts`.                                                                                                                         |
 | Verified     | read, 2026-12-19                                                                                                                                                                         |
 | Status       | tested                                                                                                                                                                                   |
 
@@ -1502,25 +1330,23 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-86 — A tool re-declares a compiler option and drifts
 
-| Field        | Value                                                                                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                             |
-| Failure      | A tool `tsconfig.json` re-declares a compiler option outside its pinned exemption alongside the node preset, so that tool is checked under a weaker option and a type error slips through. |
-| Impact       | 3 (Moderate): one tool's source tier is checked with a weaker option; a type error slips through and the editor and gate disagree.                                                         |
-| Likelihood   | 2 (Unlikely): every tool extends the node preset today, and the only intentional re-declaration is the pinned map.                                                                         |
-| Tier         | medium                                                                                                                                                                                     |
-| Requirements | —                                                                                                                                                                                          |
-| Red if       | A tool `tsconfig.json` declares a `compilerOptions` key other than its pinned map (`gate`'s `allowImportingTsExtensions`; `scaffold` re-declares nothing).                                 |
-| Mutation     | Add `"strict": false` to the `compilerOptions` of `tools/scaffold/tsconfig.json`.                                                                                                          |
-| Verified     | read, 2026-12-21                                                                                                                                                                           |
-| Status       | tested                                                                                                                                                                                     |
+| Field        | Value                                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                              |
+| Failure      | A tool `tsconfig.json` re-declares a compiler option outside its pinned exemption alongside the node preset, so that tool is checked under a weaker option and a type error slips through.                                  |
+| Impact       | 3 (Moderate): one tool's source tier is checked with a weaker option; a type error slips through and the editor and gate disagree.                                                                                          |
+| Likelihood   | 2 (Unlikely): every tool extends the node preset today, and the only intentional re-declaration is the pinned map.                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                      |
+| Requirements | —                                                                                                                                                                                                                           |
+| Red if       | A tool `tsconfig.json` declares a `compilerOptions` key other than its pinned map (`baseline-drift`'s `allowImportingTsExtensions`; `e2e-support`'s `types: ["node"]`).                                                     |
+| Mutation     | Add `"strict": false` to the `compilerOptions` of `tools/baseline-drift/tsconfig.json`; the `tool tsconfigs > baseline-drift extends the node preset with only its pinned compilerOptions: RISK-78` case reds at `toEqual`. |
+| Verified     | read, 2026-12-21                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                      |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > gate extends the node
-  preset with only its pinned compilerOptions: RISK-78"
-- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > scaffold extends the
-  node preset with only its pinned compilerOptions: RISK-78"
+- unit - `tests/workspace/contract/app-tsconfig.test.ts` - "tool tsconfigs > baseline-drift extends
+  the node preset with only its pinned compilerOptions: RISK-78"
 
 ### RISK-87 — A tests tsconfig re-declares a compiler option
 
@@ -1608,25 +1434,27 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-91 — A tool or harness member stops extending the node preset
 
-| Field        | Value                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                    |
-| Failure      | A tool or harness member `tsconfig.json` stops extending the node preset, so that member's options drift from the contract.                       |
-| Impact       | 3 (Moderate): one member is checked under different rules; a type error can pass in that member and fail in the others.                           |
-| Likelihood   | 2 (Unlikely): every tool and harness member extends the node preset today; removing the `extends` is a deliberate edit.                           |
-| Tier         | medium                                                                                                                                            |
-| Requirements | —                                                                                                                                                 |
-| Red if       | A tool or harness member `tsconfig.json` does not extend `@repo/harness-typescript-config/node-tooling.json`.                                     |
-| Mutation     | Remove `"extends"` from `tools/scaffold/tsconfig.json` (the tool case reds), or from `harness/board/tsconfig.json` (the harness board case reds). |
-| Verified     | read, 2026-12-21                                                                                                                                  |
-| Status       | tested                                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                 |
+| Failure      | A tool or harness member `tsconfig.json` stops extending its required preset (the node preset, or the browser preset for `e2e-support`), so that member's options drift from the contract.                                                     |
+| Impact       | 3 (Moderate): one member is checked under different rules; a type error can pass in that member and fail in the others.                                                                                                                        |
+| Likelihood   | 2 (Unlikely): every tool and harness member extends its preset today; removing the `extends` is a deliberate edit.                                                                                                                             |
+| Tier         | medium                                                                                                                                                                                                                                         |
+| Requirements | —                                                                                                                                                                                                                                              |
+| Red if       | A tool or harness member `tsconfig.json` does not extend its required preset (`@repo/harness-typescript-config/node-tooling.json`, or `browser-app.json` for `e2e-support`).                                                                   |
+| Mutation     | Remove `"extends"` from `harness/scaffold/tsconfig.json` (the harness scaffold case reds), from `harness/board/tsconfig.json` (the harness board case reds), or from `tools/baseline-drift/tsconfig.json` (the tool baseline-drift case reds). |
+| Verified     | read, 2026-12-21                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                         |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > scaffold extends the
+- unit - `tests/workspace/contract/app-tsconfig.test.ts` - "harness tsconfigs > scaffold extends the
   node preset with only its pinned compilerOptions: RISK-78"
-- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "harness tsconfigs > board extends the
+- unit - `tests/workspace/contract/app-tsconfig.test.ts` - "harness tsconfigs > board extends the
   node preset with only its pinned compilerOptions: RISK-78"
+- unit - `tests/workspace/contract/app-tsconfig.test.ts` - "tool tsconfigs > baseline-drift extends
+  the node preset with only its pinned compilerOptions: RISK-78"
 
 ### RISK-92 — A builder ships without the shell spec file
 
@@ -1659,14 +1487,14 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                      |
 | Requirements | —                                                                                                                                                           |
 | Red if       | The scaffold's shell spec template is missing.                                                                                                              |
-| Mutation     | Delete `tools/scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                                      |
+| Mutation     | Delete `tools/builder-scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                              |
 | Verified     | read, 2026-12-19                                                                                                                                            |
 | Status       | tested                                                                                                                                                      |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
-  app pattern > registers the shared shell suite"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > registers the shared shell suite"
 
 ### RISK-94 — An app declares no identity
 
@@ -1699,34 +1527,34 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                       |
 | Requirements | —                                                                                                                                                            |
 | Red if       | A rendered template still matches `__[A-Z][A-Z\d_]*__`.                                                                                                      |
-| Mutation     | Put a placeholder inside a `SUBSTITUTIONS` value in `tests/workspace/contract/app-template.test.ts`.                                                         |
+| Mutation     | Put a placeholder inside a `SUBSTITUTIONS` value in `tools/builder-scaffold/tests/unit/app-template.test.ts`.                                                |
 | Verified     | read, 2026-12-19                                                                                                                                             |
 | Status       | tested                                                                                                                                                       |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
-  cleanly > renders every template with no placeholder left"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-84 the scaffold templates
+  render cleanly > renders every template with no placeholder left"
 
-### RISK-96 — A scaffold template uses a token create-builder does not substitute
+### RISK-96 — A scaffold template uses a token builder-scaffold does not substitute
 
-| Field        | Value                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                            |
-| Failure      | A raw template gains a token `create-builder` does not substitute, so a freshly scaffolded builder ships a literal token. |
-| Impact       | 3 (Moderate): the next builder starts with a visible placeholder; a manual repair or a re-scaffold is needed.             |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders every template on each run.                           |
-| Tier         | medium                                                                                                                    |
-| Requirements | —                                                                                                                         |
-| Red if       | A raw template uses a token `create-builder` does not substitute.                                                         |
-| Mutation     | Add an unknown `__FOO__` token to a template file under `tools/scaffold/template-builder/`.                               |
-| Verified     | read, 2026-12-19                                                                                                          |
-| Status       | tested                                                                                                                    |
+| Field        | Value                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                              |
+| Failure      | A raw template gains a token `builder-scaffold` does not substitute, so a freshly scaffolded builder ships a literal token. |
+| Impact       | 3 (Moderate): the next builder starts with a visible placeholder; a manual repair or a re-scaffold is needed.               |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders every template on each run.                             |
+| Tier         | medium                                                                                                                      |
+| Requirements | —                                                                                                                           |
+| Red if       | A raw template uses a token `builder-scaffold` does not substitute.                                                         |
+| Mutation     | Add an unknown `__FOO__` token to a template file under `tools/builder-scaffold/template-builder/`.                         |
+| Verified     | read, 2026-12-19                                                                                                            |
+| Status       | tested                                                                                                                      |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
-  cleanly > uses only the placeholders create-builder substitutes"
+- unit - `tools/builder-scaffold/tests/unit/app-template.test.ts` - "RISK-84 the scaffold templates
+  render cleanly > uses only the placeholders builder-scaffold substitutes"
 
 ### RISK-97 — A scaffold test template cites a REQ marker
 
@@ -1739,14 +1567,14 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                           |
 | Requirements | —                                                                                                                                                |
 | Red if       | A rendered `.ts` test template cites a `REQ` marker.                                                                                             |
-| Mutation     | Add a `REQ` marker to `tests/unit/style.test.ts.tmpl` under `tools/scaffold/template-builder/`.                                                  |
+| Mutation     | Add a `REQ` marker to `tests/unit/style.test.ts.tmpl` under `tools/builder-scaffold/template-builder/`.                                          |
 | Verified     | read, 2026-12-19                                                                                                                                 |
 | Status       | tested                                                                                                                                           |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-84 the scaffold templates render
-  cleanly > renders the test templates without a requirement marker"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-84 the scaffold templates
+  render cleanly > renders the test templates without a requirement marker"
 
 ### RISK-98 — The tier discovers fewer packages than the committed list
 
@@ -1799,7 +1627,7 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                       |
 | Requirements | —                                                                                                                                            |
 | Red if       | `TOOL_NAMES` does not equal the committed `EXPECTED_TOOL_NAMES`.                                                                             |
-| Mutation     | Delete `tools/gate/package.json` so `toolNames()` discovers three.                                                                           |
+| Mutation     | Add `tools/probe/package.json` so `toolNames()` discovers a tool the committed list does not name.                                           |
 | Verified     | read, 2026-12-19                                                                                                                             |
 | Status       | tested                                                                                                                                       |
 
@@ -1819,7 +1647,7 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                            |
 | Requirements | —                                                                                                                                 |
 | Red if       | `toolDirectories()` differs from the committed `EXPECTED_TOOL_NAMES`.                                                             |
-| Mutation     | Move `tools/scaffold` out of the tree.                                                                                            |
+| Mutation     | Add a `tools/probe/package.json`, so `toolDirectories()` differs from the committed `EXPECTED_TOOL_NAMES`.                        |
 | Verified     | read, 2026-12-19                                                                                                                  |
 | Status       | tested                                                                                                                            |
 
@@ -1839,7 +1667,7 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                      |
 | Requirements | —                                                                                                                                           |
 | Red if       | `appNames()` returns a member with no `src/` instead of naming it.                                                                          |
-| Mutation     | Remove the broken-member throw from `appNames` in `tests/workspace/helpers.ts`.                                                             |
+| Mutation     | Remove the broken-member throw from `appNames` in `harness/conformance/helpers.ts`.                                                         |
 | Verified     | read, 2026-12-11                                                                                                                            |
 | Status       | tested                                                                                                                                      |
 
@@ -1879,14 +1707,14 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                               |
 | Requirements | —                                                                                                                                    |
 | Red if       | The scaffold's `tsconfig.json.tmpl` does not extend the browser preset with no re-declared `compilerOptions`.                        |
-| Mutation     | Add `"compilerOptions": { "strict": false }` to `tools/scaffold/template-builder/tsconfig.json.tmpl`.                                |
+| Mutation     | Add `"compilerOptions": { "strict": false }` to `tools/builder-scaffold/template-builder/tsconfig.json.tmpl`.                        |
 | Verified     | read, 2026-12-19                                                                                                                     |
 | Status       | tested                                                                                                                               |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
-  app pattern > emits the shared tsconfig chain"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > emits the shared tsconfig chain"
 
 ### RISK-105 — The scaffold's identity and boot templates drift
 
@@ -1899,14 +1727,14 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                             |
 | Requirements | —                                                                                                                                  |
 | Red if       | The scaffold's `src/app-meta.ts.tmpl` is missing.                                                                                  |
-| Mutation     | Delete `tools/scaffold/template-builder/src/app-meta.ts.tmpl`.                                                                     |
+| Mutation     | Delete `tools/builder-scaffold/template-builder/src/app-meta.ts.tmpl`.                                                             |
 | Verified     | read, 2026-12-19                                                                                                                   |
 | Status       | tested                                                                                                                             |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
-  app pattern > declares identity in app-meta and boots through the shared entry"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > declares identity in app-meta and boots through the shared entry"
 
 ### RISK-106 — The scaffold's style templates bypass the factory
 
@@ -1919,14 +1747,15 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                          |
 | Requirements | —                                                                                                                               |
 | Red if       | The scaffold's `style.ts.tmpl` calls `assembleStyle` instead of the style factory.                                              |
-| Mutation     | Add `assembleStyle(` to `tools/scaffold/template-builder/src/style.ts.tmpl`.                                                    |
+| Mutation     | Add `assembleStyle(` to `tools/builder-scaffold/template-builder/src/style.ts.tmpl`.                                            |
 | Verified     | read, 2026-12-19                                                                                                                |
 | Status       | tested                                                                                                                          |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
-  app pattern > states the visual language in a vocabulary and seeds through the factory"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > states the visual language in a vocabulary and seeds through the
+  factory"
 
 ### RISK-107 — An obsolete module reappears in the scaffold template
 
@@ -1939,14 +1768,14 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                 |
 | Requirements | —                                                                                                                                                                      |
 | Red if       | The template ships an `src/export.ts.tmpl`.                                                                                                                            |
-| Mutation     | Add `src/export.ts.tmpl` to `tools/scaffold/template-builder/`.                                                                                                        |
+| Mutation     | Add `src/export.ts.tmpl` to `tools/builder-scaffold/template-builder/`.                                                                                                |
 | Verified     | read, 2026-12-19                                                                                                                                                       |
 | Status       | tested                                                                                                                                                                 |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
-  app pattern > ships no module the manifest replaced"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > ships no module the manifest replaced"
 
 ### RISK-108 — The scaffold template drops the canvas-pointer kit wiring
 
@@ -1959,14 +1788,14 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                          |
 | Requirements | —                                                                                                                                                                                                                               |
 | Red if       | Comment-stripped `src/editor/pointer.ts.tmpl` does not import `createCanvasPointer` from `@repo/ui`, does not call it with an empty candidate list, or hand-builds a `pointerdown` listener.                                    |
-| Mutation     | Remove the `createCanvasPointer` import from `tools/scaffold/template-builder/src/editor/pointer.ts.tmpl`.                                                                                                                      |
+| Mutation     | Remove the `createCanvasPointer` import from `tools/builder-scaffold/template-builder/src/editor/pointer.ts.tmpl`.                                                                                                              |
 | Verified     | read, 2026-12-19                                                                                                                                                                                                                |
 | Status       | tested                                                                                                                                                                                                                          |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
-  app pattern > wires the canvas-pointer kit from @repo/ui into the generated editor"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > wires the canvas-pointer kit from @repo/ui into the generated editor"
 
 ### RISK-109 — The scaffold's playwright config template loses the PlaywrightTestConfig annotation
 
@@ -1979,33 +1808,11 @@ Medium+ totals: 76 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                  |
 | Requirements | —                                                                                                                                                                                                                                       |
 | Red if       | The scaffold's `playwright.config.ts.tmpl` no longer declares the annotated `const config: PlaywrightTestConfig` binding, so a freshly scaffolded builder's declaration emit fails TS2883.                                              |
-| Mutation     | Delete the `: PlaywrightTestConfig` annotation from the `const config` binding in `tools/scaffold/template-builder/playwright.config.ts.tmpl`.                                                                                          |
+| Mutation     | Delete the `: PlaywrightTestConfig` annotation from the `const config` binding in `tools/builder-scaffold/template-builder/playwright.config.ts.tmpl`.                                                                                  |
 | Verified     | probe (pnpm exec vitest run --root tmp/probe-tscfg-annot, red), 2026-12-20                                                                                                                                                              |
 | Status       | tested                                                                                                                                                                                                                                  |
 
 **Tests**
 
-- unit — `tests/workspace/contract/app-template.test.ts` — "RISK-82 the scaffold follows the current
-  app pattern > annotates the playwright config so declaration emit stays local"
-
-### RISK-110 — The tier discovers fewer harness members than the committed list
-
-| Field        | Value                                                                                                                                                                                                                      |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                             |
-| Failure      | The tier's harness classifier discovers fewer harness members than the committed list, so the matching `it.each` loop covers fewer members than its tier and their tsconfig contract and source-size budget go unenforced. |
-| Impact       | 3 (Moderate): harness members outside the discovered set escape the shared-preset contract and the 400-line budget; recovery is a classifier fix and a re-run.                                                             |
-| Likelihood   | 2 (Unlikely): a deleted `harness/<name>/package.json` or a filter edit across the small helper silently shrinks the set.                                                                                                   |
-| Tier         | medium                                                                                                                                                                                                                     |
-| Requirements | —                                                                                                                                                                                                                          |
-| Red if       | The harness member list holds fewer members than the committed seven (a member is dropped), so the harness tsconfig contract and size walk skip it.                                                                        |
-| Mutation     | Filter `board` out of `harnessNames()` in `tests/workspace/helpers.ts`; the harness list case and `harness tsconfigs > finds every harness member: RISK-78` red.                                                           |
-| Verified     | read, 2026-12-21                                                                                                                                                                                                           |
-| Status       | tested                                                                                                                                                                                                                     |
-
-**Tests**
-
-- unit — `tests/workspace/helpers.test.ts` — "the harness-name helper reads the harness tier > lists
-  every harness member from the harness/ tree"
-- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "harness tsconfigs > finds every harness
-  member: RISK-78"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > annotates the playwright config so declaration emit stays local"

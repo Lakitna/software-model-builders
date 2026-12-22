@@ -67,8 +67,8 @@ mode. A run that finds no change writes nothing, and you do not re-date entries 
   that adds the row is the sign-off. Without it, the entry is a `gap`.
 - **Decide the rating, do not wait.** Rate the risk and say why. The owner can re-rate the entry; a
   rating is never a reason to stop.
-- **Seeding.** `all` may seed members — apps, packages and tools — that have a `REQUIREMENTS.md`;
-  never seed one without. With no scope, audit existing ledgers only.
+- **Seeding.** `all` may seed members — apps, harness members, packages and tools — that have a
+  `REQUIREMENTS.md`; never seed one without. With no scope, audit existing ledgers only.
 - **Gates are tests.** A gate - lint rule, CI policy, type-level constraint, boundary check, runtime
   guard - is cited in `**Tests**` and reaches `tested` only after a probe reds it. Anything the test
   runner executes, dependency and architecture tests included, is a test and is cited by path. Never
@@ -97,15 +97,16 @@ mode. A run that finds no change writes nothing, and you do not re-date entries 
 
 ## Risk ledger
 
-Every app, package and tool carries `tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing one
-fails `verify:risks`. The root ledger mirrors the root `REQUIREMENTS.md`:
+Every app, harness member, package and tool carries `tests/REQUIREMENTS.md` and `tests/RISKS.md`; a
+missing one fails `verify:risks`. The root ledger mirrors the root `REQUIREMENTS.md`:
 
-| Scope     | File                             | Id                    |
-| --------- | -------------------------------- | --------------------- |
-| App shell | `RISKS.md`                       | `RISK-NN`             |
-| An app    | `apps/<name>/tests/RISKS.md`     | `RISK-app-<name>-NN`  |
-| A package | `packages/<name>/tests/RISKS.md` | `RISK-pkg-<name>-NN`  |
-| A tool    | `tools/<name>/tests/RISKS.md`    | `RISK-tool-<name>-NN` |
+| Scope            | File                             | Id                       |
+| ---------------- | -------------------------------- | ------------------------ |
+| App shell        | `RISKS.md`                       | `RISK-NN`                |
+| An app           | `apps/<name>/tests/RISKS.md`     | `RISK-app-<name>-NN`     |
+| A harness member | `harness/<name>/tests/RISKS.md`  | `RISK-harness-<name>-NN` |
+| A package        | `packages/<name>/tests/RISKS.md` | `RISK-pkg-<name>-NN`     |
+| A tool           | `tools/<name>/tests/RISKS.md`    | `RISK-tool-<name>-NN`    |
 
 Ids are `RISK-<scope>-NN`, a sequence only: gaps allowed, never reused, entries ordered ascending. A
 risk lives where the behaviour lives - the shell for shell behaviour, the package that owns the

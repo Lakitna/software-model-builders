@@ -290,7 +290,7 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                          |
 | Requirements | `REQ-pkg-fonts-02`                                                                                                                              |
 | Red if       | `dist/fonts/` is missing or empty.                                                                                                              |
-| Mutation     | Remove the `cp` of `packages/fonts/src/fonts` in `packages/build-config/src/assemble-site.ts:39-45`.                                            |
+| Mutation     | Remove the `cp` of `packages/fonts/src/fonts` in `tools/site-build/src/assemble-site.ts:52-58`.                                                 |
 | Verified     | probe (node tmp/probe-fonts/tools/dist/verify-build.js, red "dist/fonts/ is missing"), 2026-12-11                                               |
 | Status       | tested                                                                                                                                          |
 

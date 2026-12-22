@@ -1,7 +1,7 @@
 {
   "name": "@repo/app-test-automation-mindsets",
   "version": "0.0.0",
-  "description": "Test Automation Mindsets builder — scaffolded from tools/scaffold/template-builder.",
+  "description": "Test Automation Mindsets builder — scaffolded from tools/builder-scaffold/template-builder.",
   "type": "module",
   "private": true,
   "scripts": {
@@ -20,13 +20,13 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
-    "@repo/build-config": "workspace:*",
+    "@repo/web-build": "workspace:*",
     "@repo/builder": "workspace:*",
     "@repo/e2e-support": "workspace:*",
     "@repo/harness-test-config": "workspace:*",
     "@repo/styles": "workspace:*",
     "@repo/svg": "workspace:*",
-    "@repo/test-config": "workspace:*",
+    "@repo/app-test-config": "workspace:*",
     "@repo/theme": "workspace:*",
     "@repo/ui": "workspace:*",
     "@types/node": "catalog:",

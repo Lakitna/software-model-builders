@@ -17,9 +17,9 @@ const INVALID_HASH_MESSAGE =
     'The model data in the URL is invalid or from an incompatible version. The default model was loaded instead.';
 
 test.describe('RISK-app-slr-01 boot, default model and URL restore', () => {
-    test('RISK-pkg-e2e-02 returns only once the URL is current', async ({ page }) => {
+    test('RISK-tool-e2e-support-02 returns only once the URL is current', async ({ page }) => {
         // Hold the boot's async encode open so the app paints while `data-url-state` is still
-        // `pending`: `holdNextEncode` (RISK-pkg-e2e-12) delays the first `Response.arrayBuffer` —
+        // `pending`: `holdNextEncode` (RISK-tool-e2e-support-12) delays the first `Response.arrayBuffer` —
         // the `CompressionStream` encode inside `encodeHashPayload`. Delaying `history.replaceState`
         // cannot work — `write` does not await it — so this is the honest lever
         // (agent_memory/tests.md: "A gotoApp URL-wait proof delays the encode, not replaceState").

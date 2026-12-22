@@ -136,6 +136,9 @@ blob-report/
 .pnpm-store/
 
 # local tool output
+harness/dist/
+tools/dist/
+packages/*/dist/
 
 # Temporary agent files
 /PLAN.md

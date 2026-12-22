@@ -16,13 +16,13 @@ Use the `technical-writing` skill.
 If a sentence would still be true for another ticket, it is a rule or a durable fact: cite its home.
 Only this change's own evidence (symptom, file, measurement) belongs in the body.
 
-Board state is transient too: point at `agent_memory/model-builders.md` § "A board snapshot is not a
-ticket premise" rather than pasting the rule — a count of tickets in a column is not this change's
+Board state is transient too: point at the project's board-snapshot rule (a board snapshot is not a
+ticket premise) rather than pasting it — a count of tickets in a column is not this change's
 evidence, so name the ticket id or the policy and put the snapshot in the run report.
 
 ```
 Bad:  - **Never run `git commit`.**
-Good: - Repo rules apply (`agent_memory/model-builders.md`).
+Good: - Repo rules apply (`agent_memory/index.md`).
 ```
 
 ## Risk and test verdicts
@@ -61,8 +61,8 @@ Never omit a section, even when empty.
 ### Merged umbrella
 
 A merged umbrella keeps that shape unchanged. The policy and compatibility predicate live in
-`.opencode/agents/planner.md` § Merge compatible sub-`m` tickets to `m`; the retirement mechanics in
-`agent_memory/model-builders.md` ("`merge` retires members with `## Superseded`").
+`.opencode/agents/planner.md` § Merge compatible sub-`m` tickets to `m`; `merge` retires each member
+with a `## Superseded` close (the `kanban-markdown` skill's **Write** rule).
 
 - `## Goal` carries `Merged from: <id>, <id>` — the members it retires.
 - Each `## Work` item names its own file/symbol **and** its own proving test or red command, so each

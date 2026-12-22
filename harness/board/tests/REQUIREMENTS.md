@@ -27,7 +27,7 @@ and which command runs.
 - `runCli` exits 2 and names an unknown command, exits 0 for `--help` listing the registered
   commands, and a registered command is reachable through the dispatcher.
 - The root `board` script builds the harness member's own entry with tsdown into the shared
-  `harness/dist/` and runs it, carrying no `.ts` path and no `build:tools`.
+  `harness/dist/` and runs it, carrying no `.ts` path.
 
 ### REQ-harness-board-05 — A coverage handoff is recorded on its origin ticket
 

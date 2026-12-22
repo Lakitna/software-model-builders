@@ -1,7 +1,7 @@
 # Chrome / UI
 
-Index and rules: `model-builders.md`. Header chrome, shell behaviour, the inline text editor and the
-colour picker.
+Index: `index.md`; rules: `model-builders.md`. Header chrome, shell behaviour, the inline text
+editor and the colour picker.
 
 - **A disabled inline checkbox dims its label with it.** `packages/styles/src/chrome/base.css`
   carries `.field-inline:has(input:disabled)`, so box and words read inert together. The shell's one

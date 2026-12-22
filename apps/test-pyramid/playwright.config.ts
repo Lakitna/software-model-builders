@@ -1,9 +1,9 @@
 import type { PlaywrightTestConfig } from '@playwright/test';
-import { defineBrowserTestConfig } from '@repo/test-config';
+import { defineBrowserTestConfig } from '@repo/app-test-config';
 
 /**
-GUI tier. Shared plumbing — both engines, baseline layout, the 1x raster pin, context reuse and the
-build-then-serve web server — lives in `@repo/test-config`; this file adds only what is this app's:
+GUI tier. Shared plumbing - both engines, baseline layout, the 1x raster pin, context reuse and the
+build-then-serve web server - lives in `@repo/app-test-config`; this file adds only what is this app's:
 its port and the square viewport its tall pyramid needs.
 */
 const config: PlaywrightTestConfig = defineBrowserTestConfig({

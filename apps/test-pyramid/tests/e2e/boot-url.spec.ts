@@ -83,7 +83,7 @@ test.describe('RISK-app-pyr-04 boot, default pyramid and URL restore', () => {
         expect(landed).not.toBe(boot);
 
         // Hold the next write's async encode open so the pending window is long enough to observe:
-        // `holdNextEncode` (RISK-pkg-e2e-12) delays the first `Response.arrayBuffer` after this point
+        // `holdNextEncode` (RISK-tool-e2e-support-12) delays the first `Response.arrayBuffer` after this point
         // — the `CompressionStream` encode inside `encodeHashPayload`. `write` does not await
         // `replaceState`, so delaying that proves nothing (agent_memory/tests.md, "A gotoApp URL-wait
         // proof delays the encode, not replaceState").

@@ -10,15 +10,8 @@ app — proves only that the ids it does declare are menu ids, in menu order.
 */
 import { describe, expect, it } from 'vitest';
 
-import {
-    appNames,
-    declaredStyleIds,
-    hasPath,
-    nonEmpty,
-    registryIdentifiers,
-    STYLE_IDENTIFIERS,
-    STYLE_IDS,
-} from './helpers';
+import { appNames, hasPath, nonEmpty } from '../../harness/conformance/helpers';
+import { declaredStyleIds, registryIdentifiers, STYLE_IDENTIFIERS, STYLE_IDS } from './helpers';
 
 /**
 The apps that ship the full registry — the only shape the "every id" assertions can hold.

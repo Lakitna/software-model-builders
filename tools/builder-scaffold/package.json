@@ -1,0 +1,25 @@
+{
+  "name": "@repo/builder-scaffold",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Product scaffolder CLI and the builder app template: the post-steps over the generic template renderer.",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
+    "typecheck:src": "tsc --noEmit",
+    "typecheck:config": "tsc -p tsconfig.node.json",
+    "typecheck:tests": "tsc -p tests/tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@repo/harness-node-tool-build": "workspace:*",
+    "@repo/harness-scaffold": "workspace:*",
+    "@repo/harness-test-config": "workspace:*",
+    "@repo/harness-typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

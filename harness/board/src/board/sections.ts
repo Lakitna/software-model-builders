@@ -76,8 +76,8 @@ export interface CommandTrap {
 }
 
 /**
- * One table, so a trap and its suggestion cannot drift apart. Each pattern is a known shape from
- * `agent_memory/model-builders.md`, not a guess at an arbitrary command.
+ * One table, so a trap and its suggestion cannot drift apart. Each pattern is a known shell trap
+ * from the project's agent-memory rules, not a guess at an arbitrary command.
  */
 export const COMMAND_TRAPS: readonly CommandTrap[] = [
     {
@@ -108,9 +108,9 @@ export const COMMAND_TRAPS: readonly CommandTrap[] = [
     {
         label: 'pnpm exec vitest run <member path>',
         // A root `pnpm exec vitest run` resolves the root project (`tests/workspace/**/*.test.ts`),
-        // so a member spec under tools/, packages/ or apps/ collects no test and exits 1. A
-        // `--config`/`--root` intent would name its own config, so only a bare member path matches.
-        pattern: /\bpnpm\s+exec\s+vitest\s+run\s+(?:\.\/)?(?:tools|packages|apps)\//u,
+        // so a member spec under apps/, harness/, packages/ or tools/ collects no test and exits 1.
+        // A `--config`/`--root` intent would name its own config, so only a bare member path matches.
+        pattern: /\bpnpm\s+exec\s+vitest\s+run\s+(?:\.\/)?(?:apps|harness|packages|tools)\//u,
         suggestion: 'Use pnpm --filter <pkg> exec vitest run tests/unit/<file>.test.ts.',
         sections: ['Work', 'Read first'],
     },

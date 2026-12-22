@@ -1,5 +1,5 @@
 import type { PlaywrightTestConfig } from '@playwright/test';
-import { defineBrowserTestConfig } from '@repo/test-config';
+import { defineBrowserTestConfig } from '@repo/app-test-config';
 
 /**
  * GUI tier: the built app served by the shared zero-dependency server on this app's own port.

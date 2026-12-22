@@ -116,7 +116,7 @@ const digest = (content: string): string =>
     createHash('sha256').update(content).digest('hex').slice(0, 12);
 
 /**
-A gate record in the shape `tools/gate/src/gate.ts` writes, with an optional per-path map. Omitting
+A gate record in the shape `harness/gate/src/gate.ts` writes, with an optional per-path map. Omitting
 `treePaths` is a record written before the field existed, which must stay history, not a finding; the
 same is true of `untracked`.
 */
@@ -792,7 +792,7 @@ describe('pnpm board lint-checklist (RISK-27)', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': checklistTicket(
                 'alpha-ticket',
-                '- `style-classic-dark.png` looks right — subjective; wrong looks like a shifted canvas.'
+                '- `baseline-screenshot.png` looks right — subjective; wrong looks like a shifted canvas.'
             ),
         });
 
@@ -805,7 +805,7 @@ describe('pnpm board lint-checklist (RISK-27)', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': checklistTicket(
                 'alpha-ticket',
-                '- `style-classic-dark.png` looks right — subjective.'
+                '- `baseline-screenshot.png` looks right — subjective.'
             ),
         });
 
@@ -819,7 +819,7 @@ describe('pnpm board lint-checklist (RISK-27)', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': checklistTicket(
                 'alpha-ticket',
-                '- `style-classic-dark.png` looks right — `subjective`.'
+                '- `baseline-screenshot.png` looks right — `subjective`.'
             ),
         });
 
@@ -833,7 +833,7 @@ describe('pnpm board lint-checklist (RISK-27)', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': checklistTicket(
                 'alpha-ticket',
-                '- `style-classic-dark.png` looks right — `subjective`; wrong looks like a shifted canvas.'
+                '- `baseline-screenshot.png` looks right — `subjective`; wrong looks like a shifted canvas.'
             ),
         });
 

@@ -11,7 +11,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { appFile, appNames } from '../helpers';
+import { appNames } from '../../../harness/conformance/helpers';
+import { appFile } from '../helpers';
 
 const APP_NAMES = appNames();
 

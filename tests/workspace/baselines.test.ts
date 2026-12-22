@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { appNames, hasPath, listFiles, nonEmpty, read, registryIds } from './helpers';
+import { appNames, hasPath, listFiles, nonEmpty, read } from '../../harness/conformance/helpers';
+import { registryIds } from './helpers';
 
 const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 

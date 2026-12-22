@@ -23,22 +23,23 @@ the path is the fact.
 
 ## A portable skill names harness conventions, never product knowledge
 
-Board commands, `.devtool/features/`, `tools/dist`, `agent_memory/index.md` and the tier layout are
-the opinionated harness's contract; a portable skill may name them. The product's name, builders,
-style ids, output shape and brand rules belong only in product-side docs, never in a portable skill
-(`model-builders.md` § "What belongs to the harness and what belongs to the product").
+Board commands, `.devtool/features/`, `harness/dist`, `agent_memory/index.md` and the tier layout
+are the opinionated harness's contract; a portable skill may name them. The product's name,
+builders, style ids, output shape and brand rules belong only in product-side docs, never in a
+portable skill (`model-builders.md` § "What belongs to the harness and what belongs to the
+product").
 
 ## A stale pointer is a lint, not a hand fix
 
-`pnpm verify:references` (`tools/gate/src/verify-references.ts`) scans `.opencode/agents/<name>.md`
-and `.agents/skills/<name>/SKILL.md` for a `path:line`, a `§` anchor and a `step N`, and exits 1 on
-a finding. An empty scan is a finding too, so a wrong root cannot report clean. It checks a step
-only against a target that still numbers its steps, so a file that changed to bullets is left alone.
-An anchor resolves a heading path (`§ Analysis › Write the spec`), a bold lead-in paragraph
-(`**Name.**`), or a list item (`- **Name.**`, whose closing `**` may wrap to a later line). That is
-how `agent_memory/` marks a section that has no `##`. An unquoted anchor may drop trailing prose
-words from its final segment only, never from an earlier `›` segment. Run the check before trusting
-a pointer in an agent or skill definition.
+`pnpm verify:references` (`harness/gate/src/verify-references.ts`) scans
+`.opencode/agents/<name>.md` and `.agents/skills/<name>/SKILL.md` for a `path:line`, a `§` anchor
+and a `step N`, and exits 1 on a finding. An empty scan is a finding too, so a wrong root cannot
+report clean. It checks a step only against a target that still numbers its steps, so a file that
+changed to bullets is left alone. An anchor resolves a heading path (`§ Analysis › Write the spec`),
+a bold lead-in paragraph (`**Name.**`), or a list item (`- **Name.**`, whose closing `**` may wrap
+to a later line). That is how `agent_memory/` marks a section that has no `##`. An unquoted anchor
+may drop trailing prose words from its final segment only, never from an earlier `›` segment. Run
+the check before trusting a pointer in an agent or skill definition.
 
 A `§` pointer inside a skill must keep its file qualifier on the same line. `verify:references`
 resolves a qualifier-less `§` in the scanned file itself, and oxfmt's `proseWrap: always` will break

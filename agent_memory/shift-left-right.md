@@ -1,6 +1,6 @@
 # Shift-Left-Right Builder
 
-Index and rules: `model-builders.md`.
+Index: `index.md`; rules: `model-builders.md`.
 
 A graph-based shift-left and shift-right model: translucent area curves over an editable SDLC-phase
 x-axis and a testing/quality-effort y-axis ("Test volume"). Presets are Schematic, Detailed and

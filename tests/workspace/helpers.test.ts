@@ -2,13 +2,9 @@
 `helpers.ts` reads a spec's `styles:` argument with a scanner, not a parser: this committed
 fixture is that scanner's contract — the unreadable-argument shape it must refuse.
 */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { describe, expect, it } from 'vitest';
 
-import { afterAll, describe, expect, it } from 'vitest';
-
-import { appNames, harnessNames, nonEmpty, visualStyleIds } from './helpers';
+import { visualStyleIds } from './helpers';
 
 // The app argument is read only by the `STYLES` branch, which none of these fixtures reach, so
 // `test-pyramid` is a placeholder that stands in for all three builders.
@@ -29,85 +25,5 @@ describe('the visual styles reader reads a styles argument, or refuses it', () =
         }
 
         expect(ids).toEqual(expected);
-    });
-});
-
-describe('the non-empty helper asserts a gate has a subject', () => {
-    it('returns the items unchanged, in order', () => {
-        const items = ['beta', 'alpha', 'gamma'];
-
-        expect(nonEmpty(items, 'apps')).toEqual(items);
-    });
-
-    it('throws an error naming the collection it was given', () => {
-        expect(() => nonEmpty([], 'apps with a style registry')).toThrow(
-            /the workspace tier found no apps with a style registry/u
-        );
-    });
-});
-
-describe('the harness-name helper reads the harness tier', () => {
-    it('lists every harness member from the harness/ tree', () => {
-        expect(harnessNames()).toEqual([
-            'board',
-            'node-tool-build',
-            'oxlint-config',
-            'serve',
-            'test-config',
-            'typescript-config',
-            'workspace-state',
-        ]);
-    });
-});
-
-const ROOTS: string[] = [];
-
-/**
- * A throwaway repository root with an empty `apps/`, which `build` populates. The real `apps/` is
- * never touched, so a fixture cannot race a gate that iterates it.
- */
-function throwawayRoot(build: (apps: string) => void): string {
-    const root = mkdtempSync(path.join(tmpdir(), 'workspace-apps-'));
-    const apps = path.join(root, 'apps');
-    mkdirSync(apps);
-    build(apps);
-    ROOTS.push(root);
-
-    return root;
-}
-
-afterAll(() => {
-    for (const root of ROOTS) {
-        rmSync(root, { force: true, recursive: true });
-    }
-});
-
-describe('the app-name helper classifies a workspace member, not any directory', () => {
-    it('keeps the member with package.json and src, and skips a stray directory', () => {
-        const root = throwawayRoot((apps) => {
-            mkdirSync(path.join(apps, 'real'));
-            writeFileSync(path.join(apps, 'real', 'package.json'), '{}');
-            mkdirSync(path.join(apps, 'real', 'src'));
-            mkdirSync(path.join(apps, 'stray'));
-        });
-
-        expect(appNames(root)).toEqual(['real']);
-    });
-
-    it('names a member that has lost src instead of leaving it to a source walk', () => {
-        const root = throwawayRoot((apps) => {
-            mkdirSync(path.join(apps, 'broken'));
-            writeFileSync(path.join(apps, 'broken', 'package.json'), '{}');
-        });
-
-        expect(() => appNames(root)).toThrow('the workspace tier found apps with no src/: broken');
-    });
-
-    it('leaves the empty-set floor to report a root with no app at all', () => {
-        const root = throwawayRoot((apps) => {
-            mkdirSync(path.join(apps, 'stray'));
-        });
-
-        expect(() => nonEmpty(appNames(root), 'apps')).toThrow('the workspace tier found no apps');
     });
 });

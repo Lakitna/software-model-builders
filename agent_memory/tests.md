@@ -1,37 +1,39 @@
 # Tests
 
-Index and rules: `model-builders.md`.
+Index: `index.md`; rules: `model-builders.md`.
 
 ## Tiers and layout
 
 - **Four tiers.** `apps|harness|packages|tools/*/tests/unit` is the component tier (Vitest,
-  `tests/unit/**/*.test.ts`). `apps/*/tests/e2e` plus `packages/{ui,svg,e2e-support}/tests/e2e` is
-  the GUI tier (Playwright). `tests/site` is the assembled-site tier. `tests/workspace` is the
-  workspace conformance tier. Every app, harness member, package and tool carries
-  `tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing one fails `verify:risks`.
+  `tests/unit/**/*.test.ts`). `apps/*/tests/e2e`, `packages/{ui,svg}/tests/e2e` and
+  `tools/e2e-support/tests/e2e` are the GUI tier (Playwright). `tests/site` is the assembled-site
+  tier. `tests/workspace` holds the product-shape checks and `harness/conformance/tests` the
+  harness-convention checks; the root Vitest project runs both from `verify:workspace`. Every app,
+  harness member, package and tool carries `tests/REQUIREMENTS.md` and `tests/RISKS.md`; a missing
+  one fails `verify:risks`.
 - **A test belongs to the tier that owns the fact it asserts.** Delete the member the test
   exercises. If the test becomes meaningless, it was that member's; otherwise the fact spans members
   or lives at the root, so it is a workspace test. The board CLI suites live in
   `harness/board/tests/unit`.
-- **The three package GUI suites run in the aggregate.** Root `pnpm test` runs `@repo/ui`,
+- **The three package/tool GUI suites run in the aggregate.** Root `pnpm test` runs `@repo/ui`,
   `@repo/svg`, then `@repo/e2e-support` serially. Ui and svg serve themselves; `@repo/e2e-support`
-  is page-only. `verify` stays browser-free. All run `playwright test --shuffle`, so every package
-  spec is order-independent.
+  (in `tools/e2e-support`) is page-only. `verify` stays browser-free. All run
+  `playwright test --shuffle`, so every package spec is order-independent.
 - **One requirements file per member: `tests/REQUIREMENTS.md`.** A root copy drifts, and
   `verify:risks` fails on a stray `<member>/REQUIREMENTS.md` or `<member>/RISKS.md`.
 - **Boundary rule (owner).** Pure logic is a unit test. An e2e test that can be written as one is
   converted and deleted. A browser is only for what it uniquely proves: painting, pointer input,
   real storage, real blobs. Hooks in `src/` are `data-*` attributes.
 - **`tests/unit/setup.ts` stays** in each app and calls `installCanvasStub()` from
-  `@repo/test-config`. `@repo/svg`'s `textWidth` needs the null-context stub for its `length * 8`
-  branch; the stub throws for any other element, so a module needing real DOM belongs in the GUI
-  tier.
+  `@repo/app-test-config`. `@repo/svg`'s `textWidth` needs the null-context stub for its
+  `length * 8` branch; the stub throws for any other element, so a module needing real DOM belongs
+  in the GUI tier.
 - **Playwright plumbing.** Each app is served by the build-then-serve command `createServeCommand()`
   builds. `gotoApp` gates first paint on `document.fonts.status === 'loaded'` plus painted paths.
   DPI is pinned to 1. Both suites `reuseContext` (per-test Firefox teardown reds on Windows), so
   seeding happens after boot plus reload and page spies install once.
 - **`--shuffle` is a command-line flag, not a config key.** Playwright's `TestConfig` has no
-  `shuffle` property. `@repo/harness-test-config` and `@repo/test-config` factories can pin
+  `shuffle` property. `@repo/harness-test-config` and `@repo/app-test-config` factories can pin
   `testMatch` but cannot switch shuffling on.
 
 ## IDs and ledgers
@@ -40,15 +42,15 @@ Index and rules: `model-builders.md`.
   one line. A `REQUIREMENTS.md` holds requirements only. The coverage reviewer derives a `RISK` from
   each requirement, and tests cite the risk, never the requirement. Scheme: `REQ-NN` (root only),
   `REQ-app-<name>-NN`, `REQ-harness-<name>-NN`, `REQ-pkg-<name>-NN`, `REQ-tool-<name>-NN`, no gaps.
-  The id grammar and required ledger groups live in `tools/gate/src/ids.ts` (`MARKER`) and
-  `tools/gate/src/verify-risks-ledger.ts` (`GROUPS`). Retiring an id deletes its entry and tests.
+  The id grammar and required ledger groups live in `harness/gate/src/ids.ts` (`MARKER`) and
+  `harness/gate/src/verify-risks-ledger.ts` (`GROUPS`). Retiring an id deletes its entry and tests.
   `pnpm verify:risks` checks declarations and citations (a cited `RISK` exists; every declared `REQ`
   is named by a risk's `Requirements` row; a `REQ` citation in a test is an error) but not that the
   cited id is the one the file proves. It reconciles each ledger's summary table and
   `Medium+ totals:` line with its sections (`checkRiskLedgerSummaries` in
-  `tools/gate/src/verify-risks-summary.ts`, which reads the heading grammar exported from
-  `tools/gate/src/verify-risks-ledger.ts`). A citation is not proof; read the spec. A bare `REQ-NN`
-  always means the root file.
+  `harness/gate/src/verify-risks-summary.ts`, which reads the heading grammar exported from
+  `harness/gate/src/verify-risks-ledger.ts`). A citation is not proof; read the spec. A bare
+  `REQ-NN` always means the root file.
 - **A risk id is an independent sequence, never a rename.** The `Requirements` row is the only `REQ`
   to `RISK` mapping. Read the row.
 - **`verify:risks` has no exemption list.** A requirement proven in another member's suite or by a
@@ -87,12 +89,12 @@ Index and rules: `model-builders.md`.
   shared table, strip comments and read its `import … from '<spec>'` specifiers. A comment naming
   the table cannot satisfy it.
 - **A gate that iterates a discovered collection asserts it non-empty.** Use
-  `nonEmpty(collection, what)` from `tests/workspace/helpers.ts`; it throws
+  `nonEmpty(collection, what)` from `harness/conformance/helpers.ts`; it throws
   `the workspace tier found no <what>`. A non-empty floor is not a truncation guard: compare to a
   committed expected list when a deletion would pass a bare count.
 - **A member spec runs through the package filter, never the repo root.** The root Vitest project
-  includes only `tests/workspace/**/*.test.ts`, so a direct root `vitest run` path exits 1 with
-  `No test files found`. Use
+  includes only `tests/workspace/**/*.test.ts` and `harness/conformance/tests/**/*.test.ts`, so a
+  direct root `vitest run` path under a member exits 1 with `No test files found`. Use
   `pnpm --filter @repo/harness-board exec vitest run tests/unit/model.test.ts`.
 - **A throwaway proof is `*.probe.ts`.** Both runners collect by suffix (`*.spec.ts` for Playwright,
   `tests/unit/**/*.test.ts` for Vitest), so a probe is never collected. Rename it to `*.spec.ts` for
@@ -187,10 +189,11 @@ Index and rules: `model-builders.md`.
   in the Result; the owner reviews the pixels in Git. If a PNG the ticket did not name moves, stop
   and file it.
 - **The baseline-drift check ends in a file segment.** The invocation is
-  `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`; `verify-baseline-drift.ts` runs it
-  as a `checks` task. A wildcarded pathspec must end in `/*` or `/**`, and a broken pathspec prints
-  nothing while exiting 0. Only a listed path proves a baseline moved. On a tree with another
-  ticket's edits, the falsifier is the delta against the pre-reproduction list, not an empty output.
+  `git status --short -- "apps/*/tests/e2e/__screenshots__/**"`; `verify-baseline-drift.ts` in
+  `tools/baseline-drift` runs it as the `product-checks`-phase `verify:baselines` task. A wildcarded
+  pathspec must end in `/*` or `/**`, and a broken pathspec prints nothing while exiting 0. Only a
+  listed path proves a baseline moved. On a tree with another ticket's edits, the falsifier is the
+  delta against the pre-reproduction list, not an empty output.
 - **A low-contrast recolour is invisible to the snapshot matcher.** `toMatchSnapshot` compares
   through `maxDiffPixels` and a per-pixel `threshold` (0.2), so a hue shift can change thousands of
   pixels and score zero diffs. Reseed by deleting the baseline file so the harness writes its
@@ -206,21 +209,30 @@ Index and rules: `model-builders.md`.
 - **An app is an `apps/` directory with `package.json`.** `appNames()` keeps only those, so a stray
   directory is not an app, and it throws `the workspace tier found apps with no src/: <names>` when
   a member lost `src/`. A gate reads app files through `appFile()`.
-- **The workspace conformance tier ties specs to registries and registries to PNGs.**
-  `tests/workspace` runs by `pnpm verify:workspace` in `verify` beside `boundaries`. The root is not
-  a workspace package, so `pnpm -r test` never reaches it. Gates read the tree, never import app
-  code. `baselines.test.ts` owns the registry-to-PNG tie. `suites.test.ts` owns the spec-to-registry
-  tie: every app spec imports `@repo/e2e-support` and calls `describeShellFrame(`, and any app with
-  `visual.spec.ts` calls `describeStyleBaselines(` with a `styles:` argument covering
-  `declaredStyleIds`. An empty registry fails rather than passing vacuously.
+- **The workspace conformance tier ties specs to registries and registries to PNGs.** The root
+  Vitest project runs both `tests/workspace` (product-shape checks) and `harness/conformance`
+  (harness-convention checks) from `pnpm verify:workspace` in `verify` beside `boundaries`. The root
+  is not a workspace package, so `pnpm -r test` never reaches either suite. The conformance member
+  locates the checkout root from its own module path (`harness/conformance/helpers.ts`), never
+  `process.cwd()`, and its ledger uses the harness namespace (`REQ-harness-conformance-NN` /
+  `RISK-harness-conformance-NN`). Gates read the tree, never import app code. `baselines.test.ts`
+  owns the registry-to-PNG tie. `suites.test.ts` owns the spec-to-registry tie: every app spec
+  imports `@repo/e2e-support` and calls `describeShellFrame(`, and any app with `visual.spec.ts`
+  calls `describeStyleBaselines(` with a `styles:` argument covering `declaredStyleIds`. An empty
+  registry fails rather than passing vacuously.
 - **The canvas-pointer gate holds the shared editor chassis.**
   `tests/workspace/canvas-pointer.test.ts` (`RISK-71`) requires every app's `src/editor/pointer.ts`
   to import and call `createCanvasPointer` from `@repo/ui` and no app source to declare `EditorHost`
-  or a local `EditorHandlers`/`EditableApp`; the scaffold's `src/editor/pointer.ts.tmpl` wires the
-  kit with an empty candidate list while the inline paint-only view stays in `builder.ts`.
-- **The 400-line rule covers package, harness and tool sources.** `file-size.test.ts` walks every
-  `.ts` under `apps/*/src`, `packages/*/src`, `harness/*/src` and `tools/*/src`; each tier's list is
-  `nonEmpty`.
+  or a local `EditorHandlers`/`EditableApp`; the scaffold's
+  `tools/builder-scaffold/template-builder/src/editor/pointer.ts.tmpl` wires the kit with an empty
+  candidate list while the inline paint-only view stays in `builder.ts`.
+- **The 400-line rule covers app, package, harness and tool sources.**
+  `harness/conformance/tests/file-size.test.ts` walks every `.ts` under `apps/*/src`,
+  `packages/*/src`, `harness/*/src` and `tools/*/src`; each tier's list is `nonEmpty`.
+- **The scaffold's specs live with the product owner.** The template and scaffolder specs are
+  `tools/builder-scaffold/tests/unit/app-template.test.ts` and `builder-scaffold.test.ts`;
+  `harness/scaffold` has its own unit tier for the generic template renderer, and the two-tier
+  bundling contract is `harness/conformance/tests/tool-dist.test.ts`.
 - **No repository command deletes a tracked source file.** Destructive calls are scoped to output
   directories (`assemble-site`'s `dist`, `build-font`'s `out`, tsdown's `dist/web`). Nothing runs
   `git checkout`, `git restore` or `git clean`; the single `child_process` use is a read-only `git`

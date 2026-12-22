@@ -1,6 +1,6 @@
 # Licensing (do not "correct" this)
 
-Index and rules: `model-builders.md`.
+Index: `index.md`; rules: `model-builders.md`.
 
 - Code is MIT and the model content is CC BY 4.0. The pyramid content (models, presets, exported
   images) is CC BY 4.0.

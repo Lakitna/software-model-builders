@@ -44,7 +44,7 @@ export interface BuilderManifestMeta {
 
 /**
 One extra checkbox in both export dialogs. Structurally identical to `ExportOption` in
-`@repo/build-config` (the build-time declaration); both read the app's `src/export-options.ts`.
+`@repo/web-build` (the build-time declaration); both read the app's `src/export-options.ts`.
 */
 export interface ExportCheckbox {
     readonly id: string;

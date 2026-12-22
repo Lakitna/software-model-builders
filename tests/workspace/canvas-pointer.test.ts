@@ -10,7 +10,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { appNames, hasPath, listFiles, nonEmpty, read, withoutComments } from './helpers';
+import {
+    appNames,
+    hasPath,
+    listFiles,
+    nonEmpty,
+    read,
+    withoutComments,
+} from '../../harness/conformance/helpers';
 
 const KIT_SPECIFIER = '@repo/ui';
 const KIT_IMPORT = 'createCanvasPointer';

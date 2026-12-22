@@ -1,8 +1,9 @@
 # Requirements — harness-serve
 
-The `@repo/harness-serve` entry: the zero-dependency static server. The assembled-site and 404
-behaviour is pinned from `tests/site` and `verify:dist` and owned by the root ledger (`RISK-40`,
-`RISK-45`); this file owns the server CLI's own contract.
+The `@repo/harness-serve` entry: the zero-dependency static server. The assembled-site behaviour is
+pinned from `tests/site` and `verify:dist` and owned by the `tools/site-build` ledger
+(`RISK-tool-site-build-01`), and the 404 behaviour by the root ledger (`RISK-45`); this file owns
+the server CLI's own contract.
 
 ### REQ-harness-serve-01 — `serve` reads its arguments as the documented root and port
 

@@ -39,8 +39,8 @@ export function createDropdownMenu(trigger: MenuTrigger): DropdownMenu {
         },
     };
     trigger.button.addEventListener('click', () => {
-        // `Boolean(…)`: TS 6 widened `hidden` to `boolean | "until-found"`; any truthy hidden state
-        // (including "until-found") means "not visible yet", so the menu should open.
+        // `Boolean(…)`: the DOM types allow `boolean | "until-found"` for `hidden`; any truthy hidden
+        // state (including "until-found") means "not visible yet", so the menu should open.
         menu.setOpen(Boolean(trigger.menu.hidden));
     });
     return menu;

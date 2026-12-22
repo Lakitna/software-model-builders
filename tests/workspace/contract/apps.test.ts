@@ -3,7 +3,7 @@ The config-contract gates read `apps/` through the shared workspace helpers; a m
 lost `src/` is named with the contract tier's label rather than left to a reader's `ENOENT`.
 
 These committed fixtures build throwaway roots with `mkdtempSync`, mirroring
-`tests/workspace/helpers.test.ts`; the real `apps/` is never touched.
+`harness/conformance/tests/helpers.test.ts`; the real `apps/` is never touched.
 */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { appNames } from '../helpers';
+import { appNames } from '../../../harness/conformance/helpers';
 
 const ROOTS: string[] = [];
 

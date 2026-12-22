@@ -1,5 +1,5 @@
 {
-  // Base for workspace *tooling* packages (`@repo/harness-oxlint-config`, `@repo/build-config`): these run
+  // Base for workspace *tooling* packages (`@repo/harness-oxlint-config`, `@repo/baseline-drift`): these run
   // under Node at build/lint time, so they opt back into `@types/node` and drop the DOM libs the
   // browser default carries. Not for app `src/` — apps must not see Node APIs.
   "extends": "./base.json",

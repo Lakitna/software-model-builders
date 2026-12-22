@@ -20,6 +20,7 @@ never fetched at runtime. Durable working facts for agents live in
 pnpm install          # Node >= 22.18, pnpm 12 (packageManager pinned)
 pnpm build            # per-app bundles + assembles the deployable site into dist/
 pnpm serve            # serves dist/ on http://localhost:8080 (zero-dependency script)
+pnpm build:tools      # builds the product tool CLI entries into tools/dist/
 pnpm test             # unit + per-app e2e (chromium + firefox) + package GUI suites + the site-level e2e
 pnpm test:site        # just the site-level e2e (assembles dist/ first)
 pnpm typecheck        # strict typecheck everywhere: src, configs, tests, and the root tooling
@@ -29,7 +30,7 @@ pnpm verify:dist      # deployable-output contract check on dist/
 pnpm verify:workspace # the root workspace conformance gates (style ids, suites, baselines, size budget)
 pnpm verify           # the whole gate: format, typecheck, lint, deadcode, deadcss, requirements,
                       # boundaries, workspace tests, build, dist — parallel where it can be
-pnpm run create builder <name>  # scaffold a new builder from tools/scaffold/template-builder
+pnpm run create builder <name>  # scaffold a new builder from tools/builder-scaffold/template-builder
 pnpm dev              # typecheck once, then tsdown watch for every app
 ```
 
@@ -70,24 +71,40 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   budget, enforced by the workspace gate:** no `src/**/*.ts` file over **400** lines, `editor.ts`
   within **120** where an app ships one (a fresh scaffold has only the inline view).
 - `harness/serve/` - the zero-dependency static server (`@repo/harness-serve`).
+- `harness/scaffold/` - the generic template renderer and its `scaffold` entry
+  (`@repo/harness-scaffold`, built to `harness/dist/scaffold.js`).
 - `harness/board/` - the kanban board CLI (`@repo/harness-board`).
+- `harness/gate/` - the `verify`/`test` gate, the encoding/risk checks and the ticket-result helpers
+  (`@repo/harness-gate`).
 - `harness/workspace-state/` - shared git and working-tree primitives
   (`@repo/harness-workspace-state`).
 - `harness/typescript-config/` - shared tsconfig bases (`@repo/harness-typescript-config`).
 - `harness/oxlint-config/` — the one portable strict oxlint config factory
   (`@repo/harness-oxlint-config`).
-- `packages/build-config/` — shared tsdown factory (`@repo/build-config`).
+- `tools/web-build/` - the shared web-build factory (`@repo/web-build`), a JIT library:
+  `defineWebBuild`, the shell contract, the chrome-sheet join and the font copy.
+- `tools/app-test-config/` - the app-shaped test config (`@repo/app-test-config`), a JIT library:
+  the GUI-tier Playwright factory and the unit-tier canvas stub.
+- `tools/site-build/` - the product site assembly and output-contract CLI entries
+  (`@repo/site-build`): `assemble-site` and `verify-build`, built to `tools/dist/`.
+- `tools/css-audit/` - the dead-CSS audit CLI and its declarations (`@repo/css-audit`), built to
+  `tools/dist/`.
+- `tools/baseline-drift/` - the baseline-drift check (`@repo/baseline-drift`), built to
+  `tools/dist/verify-baseline-drift.js`.
+- `tools/e2e-support/` - the shared Playwright helpers (`@repo/e2e-support`), a tests-only kit with
+  its own page-only GUI suite.
+- `tools/builder-scaffold/` - the product scaffolder (`@repo/builder-scaffold`) and its
+  `template-builder/` runtime asset, built to `tools/dist/builder-scaffold.js`.
 - `packages/theme/`, `packages/fonts/`, `packages/styles/`, `packages/ui/`, `packages/svg/`,
   `packages/builder/` — the runtime shared packages: chrome theme with site-wide keys, the woff2
   pipeline, style primitives/registry/contrast/recipes, DOM/dialog/settings/gesture utilities, the
   domain-free SVG primitives, and the `Builder<TModel>` contract. Style data, layout math and label
   rendering stay per app. Each package explains itself in its own `README.md`.
-- `tools/scaffold/template-builder/` — the `pnpm run create builder` template (`.tmpl` files with
-  placeholders).
+- `tools/builder-scaffold/template-builder/` - the `pnpm run create builder` template (`.tmpl` files
+  with placeholders).
 - `site/` — the landing page (`index.html`, self-contained).
-- `tools/` - the CLI workspace packages: `gate/` (the `verify`/`test` gate, the
-  encoding/baseline/risk checks and the ticket-result helpers) and `scaffold/`
-  (`create-builder.ts`).
+- `tools/` - the product-layer workspace tier (`builder-scaffold`, `web-build`, `app-test-config`,
+  `site-build`, `css-audit`, `baseline-drift`, `e2e-support`), built to `tools/dist/`.
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
 - `oxcruise.config.ts` — the module-boundary rules behind `pnpm boundaries`.
 

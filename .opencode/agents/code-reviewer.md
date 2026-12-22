@@ -96,9 +96,9 @@ change invalidated, and file a ticket for every defect you will not fix.
    branch / commit range). Read enough surrounding code to judge each hunk, not just changed lines.
 3. **Load the rules before judging.** Read `ARCHITECTURE.md` and `agent_memory/model-builders.md`
    unconditionally — the map and the standing rules. Then read the `## Topic index` in
-   `model-builders.md` and load only the topic files the ticket's `## Read first` names, plus the
-   `tests/REQUIREMENTS.md` of every app or package in scope. A topic file the ticket does not name
-   is not loaded; if a fact you need is missing, file a ticket rather than guess.
+   `agent_memory/index.md` and load only the topic files the ticket's `## Read first` names, plus
+   the `tests/REQUIREMENTS.md` of every app or package in scope. A topic file the ticket does not
+   name is not loaded; if a fact you need is missing, file a ticket rather than guess.
 4. **Check the change against the standing rules:** it respects `ARCHITECTURE.md`; no
    commit-producing commands; `PLAN*.md` / `TASKS.md` never load-bearing; no defect fixed inline; no
    new dependency without cause; `REQ-*` ids stable in `tests/REQUIREMENTS.md`; every test cites a
@@ -332,7 +332,7 @@ small-fix lane. The third-return escalation in `.opencode/agents/orchestrator.md
    not re-derive.
 4. **Confirm the record with tooling, not by reading it.** Run `pnpm check-result <id>` (it compares
    `ticket`, `tree` and `treePaths` against the working tree) and
-   `node tools/dist/gate-tree.js --ticket <id>` (it prints the record `tree`, the per-artifact
+   `node harness/dist/gate-tree.js --ticket <id>` (it prints the record `tree`, the per-artifact
    `drift`, `verify: exit` and every task row). A clean `check-result` plus `drift: none` on the
    `verify`/`test` artifacts is the close check; if either flags a mismatch, re-run the gate or file
    a tooling ticket — the raw `<gate>.exit.json` is not readable. A `drift` on the
@@ -340,9 +340,9 @@ small-fix lane. The third-return escalation in `.opencode/agents/orchestrator.md
    ignore it. Re-confirm every `## Manual checklist` item is still answered (step 10); the checklist
    close check stays full.
 5. **Fall back to the full Approach** when any of these holds, and say which in the verdict:
-    - the delta touches a shared helper or package, a gate (`tools/`, the `verify` chain), a public
-      identifier (style id, `#p=`/`#s=`, a `model-builders:*` key, a bundle name, a `data-*` hook, a
-      class a test selects), or the code a `RISK-*` row cites;
+    - the delta touches a shared helper or package, a gate (`harness/gate`, the `verify` chain), a
+      public identifier (style id, `#p=`/`#s=`, a `model-builders:*` key, a bundle name, a `data-*`
+      hook, a class a test selects), or the code a `RISK-*` row cites;
     - the snapshot is missing, or has no `treePaths` or `untracked` map;
     - the coarse `tree` differs while both maps match — something changed that neither map records
       (a staged-only change, a mode change), so the delta cannot be trusted to be complete;

@@ -501,7 +501,7 @@ describe('agent_memory exclusion', { timeout: 20_000 }, () => {
         expect(isFingerprintExcluded(String.raw`C:\repo\agent_memory\build.md`)).toBe(false);
         expect(isFingerprintExcluded(String.raw`.\agent_memory\build.md`)).toBe(true);
         expect(isFingerprintExcluded('agent_memory-archive/build.md')).toBe(false);
-        expect(isFingerprintExcluded('tools/gate/src/tree-state.ts')).toBe(false);
+        expect(isFingerprintExcluded('harness/gate/src/tree-state.ts')).toBe(false);
     });
 
     it('ignores a tracked memory edit', async () => {

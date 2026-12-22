@@ -1,6 +1,6 @@
 # User and design constraints (owner has dyslexia)
 
-Index and rules: `model-builders.md`.
+Index: `index.md`; rules: `model-builders.md`.
 
 - Use no all-caps text anywhere. Chips render the label as typed with no `text-transform`, and
   tracking stays at or under 0.2px.

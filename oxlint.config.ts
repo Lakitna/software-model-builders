@@ -4,7 +4,8 @@ import { defineConfig } from 'oxlint';
 /**
  * Root workspace oxlint config. It lints the whole workspace - the root config files, `tests/`, and
  * the app, harness, package and tool tiers - through the portable `@repo/harness-oxlint-config`
- * factory. Boundary rules live in `oxcruise.config.ts`.
+ * factory. Boundary rules live in `oxcruise.config.ts`; `harness/dist/**`, `tools/dist/**` and each
+ * product package's `dist/**` are build output.
  *
  * `tmp/**` is gitignored probe scratch, outside `treeFingerprint()` and the gate, so a live partner
  * probe must not redden `lint`. `.github/**` is the external modernize runtime, safe while `.github`
@@ -21,6 +22,9 @@ export default defineConfig(
             'tmp/**',
             '.github/**',
             'dist/**',
+            'harness/dist/**',
+            'tools/dist/**',
+            'packages/*/dist/**',
             'node_modules/**',
             'test-results/**',
             'playwright-report/**',
@@ -91,9 +95,6 @@ export default defineConfig(
                 files: [
                     'scripts/**/*.ts',
                     'packages/*/scripts/**/*.ts',
-                    'packages/build-config/src/assemble-site.ts',
-                    'packages/build-config/src/verify-build.ts',
-                    'packages/build-config/src/audit-css.ts',
                     'tools/*/src/**/*.ts',
                     'harness/*/src/**/*.ts',
                 ],

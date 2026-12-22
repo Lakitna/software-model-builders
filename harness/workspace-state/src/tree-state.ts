@@ -5,7 +5,7 @@ A gate record's `tree` and `treePaths` and the audit that compares them must agr
 working tree" means — which git commands, which -z reads, which digest width, and which absences
 become `null` — so this module is the one owner of that meaning. It knows no board, ticket or gate:
 callers pass the root (default `process.cwd()`), so a fixture and the real checkout use the same
-code. `tools/gate` and `harness/board` import the primitives through `@repo/harness-workspace-state`; the
+code. `harness/gate` and `harness/board` import the primitives through `@repo/harness-workspace-state`; the
 boundaries gate cruises `apps`, `harness`, `packages` and `tools`, so `.agents` sits outside every cruised root
 and is not a package boundary.
 
@@ -169,7 +169,7 @@ name an untracked deliverable (a spec added after the last commit) and its 12-ch
 the tracked map. Ignored paths (`tmp/`, `.devtool/`) are absent by construction. `agent_memory/**`
 is deliberately outside all three parts — shared mutable memory, not source — so a memory write
 never moves a record; the accepted trade-off is that a broken verify inside `agent_memory/` may go
-unnoticed. `tools/gate` and `harness/board` consume this producer, so no caller re-implements the
+unnoticed. `harness/gate` and `harness/board` consume this producer, so no caller re-implements the
 listing or the digest.
 */
 export const treeReport = (

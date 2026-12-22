@@ -1,9 +1,10 @@
 # Risks — harness-serve (`@repo/harness-serve`)
 
-The serve CLI's argument parser and the scripts that hand it arguments. The assembled-site and 404
-rows live in the root ledger (`RISK-40`, `RISK-45`) because their proofs are `tests/site` and
-`verify:dist`; this file owns the serve CLI's own contract, whose one risk is low. The harness has
-no unit tier for this package; `pnpm -r test` skips it, so nothing here can be `tested`.
+The serve CLI's argument parser and the scripts that hand it arguments. The assembled-site row lives
+in the `tools/site-build` ledger (`RISK-tool-site-build-01`) and the 404 row in the root ledger
+(`RISK-45`) because their proofs are `tests/site` and `verify:dist`; this file owns the serve CLI's
+own contract, whose one risk is low. The harness has no unit tier for this package; `pnpm -r test`
+skips it, so nothing here can be `tested`.
 
 Medium+ totals: 0 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 

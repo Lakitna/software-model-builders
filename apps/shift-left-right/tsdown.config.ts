@@ -1,4 +1,4 @@
-import { createShellOptions, defineWebBuild } from '@repo/build-config';
+import { createShellOptions, defineWebBuild } from '@repo/web-build';
 import { CHROME_SHEETS } from '@repo/styles/chrome-sheets';
 import { defineConfig } from 'tsdown';
 

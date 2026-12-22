@@ -1,0 +1,54 @@
+/**
+The one `RISK`/`REQ` id grammar (`harness/gate/src/ids.ts`). `verify:risks` scans citations and
+`Requirements` rows with `MARKER`; `check-result` scans a Result with the same token set, so both
+readers accept a namespaced and a flat id and a future shape is one edit, not two regexes that drift.
+
+Every fixture id is built from parts, because this file is a citation surface too: a contiguous id
+would be read as a citation and fail `verify:risks` (the same reason `verify-risks.test.ts` is
+excluded, but here the ids under test are the point).
+*/
+import { describe, expect, it } from 'vitest';
+
+import { extractIdentifiers } from '../../src/check-result/parse';
+import { isRequirementId, isRiskId, MARKER } from '../../src/ids';
+
+const RISK_NAMESPACED = ['RISK', 'app', 'my-app', '02'].join('-');
+const RISK_FLAT = ['RISK', '58'].join('-');
+const REQ_NAMESPACED = ['REQ', 'pkg', 'alpha', '10'].join('-');
+const REQ_FLAT = ['REQ', '04'].join('-');
+const REQ_TOOL = ['REQ', 'tool', 'probe', '01'].join('-');
+const RISK_TOOL = ['RISK', 'tool', 'probe', '02'].join('-');
+const SINGLE_DIGIT_TOOL = ['REQ', 'tool', 'probe', '1'].join('-');
+const UNKNOWN_NAMESPACE = ['RISK', 'team', 'probe', '02'].join('-');
+
+describe('RISK/REQ id grammar (RISK-harness-gate-04)', () => {
+    it('accepts a namespaced and a flat id in both readers', () => {
+        const text = `${RISK_NAMESPACED} and ${RISK_FLAT} and ${REQ_NAMESPACED} and ${REQ_FLAT}`;
+        const expected = [RISK_NAMESPACED, RISK_FLAT, REQ_NAMESPACED, REQ_FLAT];
+
+        expect(Array.from(text.matchAll(MARKER), (match) => match[0])).toEqual(expected);
+        expect([...extractIdentifiers(text)]).toEqual(expected);
+    });
+
+    it('accepts a tool-namespaced id in both readers', () => {
+        const text = `${REQ_TOOL} and ${RISK_TOOL}`;
+        const expected = [REQ_TOOL, RISK_TOOL];
+
+        expect(Array.from(text.matchAll(MARKER), (match) => match[0])).toEqual(expected);
+        expect([...extractIdentifiers(text)]).toEqual(expected);
+    });
+
+    it('rejects a single-digit suffix and an unknown namespace', () => {
+        const text = `${SINGLE_DIGIT_TOOL} and ${UNKNOWN_NAMESPACE}`;
+
+        expect(Array.from(text.matchAll(MARKER), (match) => match[0])).toEqual([]);
+        expect([...extractIdentifiers(text)]).toEqual([]);
+    });
+
+    it('classifies each matched prefix', () => {
+        expect(isRequirementId(REQ_NAMESPACED)).toBe(true);
+        expect(isRiskId(RISK_NAMESPACED)).toBe(true);
+        expect(isRequirementId(RISK_FLAT)).toBe(false);
+        expect(isRiskId(REQ_FLAT)).toBe(false);
+    });
+});

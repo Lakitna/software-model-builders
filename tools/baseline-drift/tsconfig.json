@@ -1,0 +1,14 @@
+{
+  "extends": "@repo/harness-typescript-config/node-tooling.json",
+  "compilerOptions": {
+    // This member imports `@repo/harness-workspace-state`, whose Node-ESM-loadable entry re-exports a
+    // sibling with `.ts`; `noEmit` comes from the shared base.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
+}

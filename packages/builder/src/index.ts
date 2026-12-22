@@ -3,7 +3,7 @@
  * is a fill-in-the-blanks exercise and the shell/tooling can rely on the shape. The scaffolded app
  * (`pnpm run create builder <name>`) implements it from day one; the shipped builders export a
  * descriptor built from the modules they already have — see
- * `tools/scaffold/template-builder/src/builder.ts.tmpl`.
+ * `tools/builder-scaffold/template-builder/src/builder.ts.tmpl`.
  *
  * Deliberately absent: editor internals, presets and export dialogs. They differ sharply per
  * builder and would force the contract to model every shape. They attach *around* a Builder, not

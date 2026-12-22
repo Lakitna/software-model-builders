@@ -7,20 +7,20 @@
  * globals.
  *
  * `package tsconfigs` is the same contract for the other half of the workspace: every
- * `packages/<name>/tsconfig.json` extends one of the two presets and re-declares nothing except
- * `e2e-support`'s deliberate `types: ["node"]`, and every `packages/<name>/tests/tsconfig.json`
- * extends the package root and declares only that Node opt-in.
+ * `packages/<name>/tsconfig.json` extends one of the two presets and re-declares nothing, and every
+ * `packages/<name>/tests/tsconfig.json` extends the package root and declares only that Node opt-in.
  *
  * `harness tsconfigs` covers the `harness/` tier: every harness member `tsconfig.json` extends
- * `node-tooling.json` and re-declares nothing except `board`'s and `workspace-state`'s
+ * `node-tooling.json` and re-declares nothing except `board`'s, `gate`'s and `workspace-state`'s
  * `allowImportingTsExtensions` (their `.ts` specifiers need it for `tsc` and `tsdown`); every
  * harness member with `tests/tsconfig.json` extends the member root and declares only
  * `types: ["node"]`.
  *
- * `tool tsconfigs` covers the private `tools/` tier: every `tools/<name>/tsconfig.json` extends
- * `node-tooling.json` and re-declares nothing except `gate`'s
- * `allowImportingTsExtensions` (its `.ts` specifiers need it for `tsc` and `tsdown`), and every tool `tests/tsconfig.json` extends the tool
- * root and declares only `types: ["node"]`.
+ * `tool tsconfigs` covers the `tools/` tier: the tool list is pinned to the members the tier ships,
+ * so a new tool fails until this contract's pinned list and options are updated. Each
+ * `tsconfig.json` extends `node-tooling.json` (except `e2e-support`, which extends `browser-app.json`
+ * because it drives a browser page) and re-declares only its pinned compilerOptions, and each
+ * `tests/tsconfig.json` extends the tool root and declares only `types: ["node"]`.
  *
  * Parsing goes through the tier's local JSONC reader because tsconfigs carry comments and
  * `typescript@7` no longer exposes the classic compiler API at its root export.
@@ -30,7 +30,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { ROOT, appFile, appNames, harnessNames, toolFile, toolNames } from '../helpers';
+import { ROOT, appNames, harnessNames, toolNames } from '../../../harness/conformance/helpers';
+import { appFile, toolFile } from '../helpers';
 import { readConfig } from './tsconfig-reader';
 
 const BROWSER_PRESET = '@repo/harness-typescript-config/browser-app.json';
@@ -81,29 +82,11 @@ const PACKAGE_TESTS_NAMES = PACKAGE_NAMES.filter((pkg) =>
  * which shrinks both tree readings — still reds. The `pins…` case below keeps it equal to
  * `packageDirectories()`, so a new or renamed package fails until this list is updated.
  */
-const EXPECTED_PACKAGE_NAMES = [
-    'build-config',
-    'builder',
-    'e2e-support',
-    'fonts',
-    'styles',
-    'svg',
-    'test-config',
-    'theme',
-    'ui',
-];
+const EXPECTED_PACKAGE_NAMES = ['builder', 'fonts', 'styles', 'svg', 'theme', 'ui'];
 
 /**
- * The only package root that deliberately opts back into Node types.
- *
- * `e2e-support` reads committed baselines from disk and is never bundled into an app; any other
- * package root that re-declares `compilerOptions` is drift.
- */
-const PACKAGE_NODE_OPT_IN = new Set(['e2e-support']);
-
-/**
- * The packages that re-declare a compiler option, and why. `e2e-support`'s Node opt-in is the
- * separate map above; no package root re-declares a compiler option.
+ * The packages that re-declare a compiler option, and why. No package root re-declares a compiler
+ * option today.
  */
 const PACKAGE_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined> = {};
 
@@ -119,8 +102,11 @@ const HARNESS_TESTS_NAMES = HARNESS_NAMES.filter((member) =>
  */
 const EXPECTED_HARNESS_NAMES = [
     'board',
+    'conformance',
+    'gate',
     'node-tool-build',
     'oxlint-config',
+    'scaffold',
     'serve',
     'test-config',
     'typescript-config',
@@ -128,12 +114,13 @@ const EXPECTED_HARNESS_NAMES = [
 ];
 
 /**
- * The harness members that re-declare a compiler option, and why. `board` and `workspace-state`
- * have `.ts` specifiers in Node-ESM-loadable entries, so `tsc` and `tsdown` need
+ * The harness members that re-declare a compiler option, and why. `board`, `gate` and
+ * `workspace-state` have `.ts` specifiers in Node-ESM-loadable entries, so `tsc` and `tsdown` need
  * `allowImportingTsExtensions`; the rest re-declare nothing.
  */
 const HARNESS_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined> = {
     board: { allowImportingTsExtensions: true },
+    gate: { allowImportingTsExtensions: true },
     'workspace-state': { allowImportingTsExtensions: true },
 };
 
@@ -159,26 +146,47 @@ const TOOL_TESTS_NAMES = TOOL_NAMES.filter((tool) =>
  * case below keeps it equal to `toolDirectories()`, so a new or renamed tool fails until this list is
  * updated.
  */
-const EXPECTED_TOOL_NAMES = ['gate', 'scaffold'];
+const EXPECTED_TOOL_NAMES: string[] = [
+    'app-test-config',
+    'baseline-drift',
+    'builder-scaffold',
+    'css-audit',
+    'e2e-support',
+    'site-build',
+    'web-build',
+];
 
 /**
- * The tools that re-declare a compiler option, and why. `gate` compiles into the shared
- * `tools/dist/` bundles and imports `.ts` specifiers, so `tsc` and `tsdown` need
- * `allowImportingTsExtensions`; `scaffold` re-declares nothing.
+ * The tools whose root tsconfig extends the browser preset rather than the Node-tooling preset.
+ * `e2e-support` drives a page and reads committed baselines from disk, so it needs DOM libs plus
+ * Node types; it is never bundled into an app.
  */
-const TOOL_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined> = {
-    gate: { allowImportingTsExtensions: true },
+const TOOL_PRESETS: Record<string, string> = {
+    'e2e-support': BROWSER_PRESET,
 };
 
-const toolDirectories = (): string[] =>
-    readdirSync(path.join(ROOT, 'tools'), { withFileTypes: true })
+/**
+ * The tools that re-declare a compiler option, and why. `baseline-drift` imports
+ * `@repo/harness-workspace-state` (`.ts` specifiers); `e2e-support` opts into Node types.
+ */
+const TOOL_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined> = {
+    'baseline-drift': { allowImportingTsExtensions: true },
+    'e2e-support': { types: ['node'] },
+};
+
+const toolDirectories = (): string[] => {
+    const tools = path.join(ROOT, 'tools');
+    if (!existsSync(tools)) {
+        return [];
+    }
+    return readdirSync(tools, { withFileTypes: true })
         .filter(
             (entry) =>
-                entry.isDirectory() &&
-                existsSync(path.join(ROOT, 'tools', entry.name, 'package.json'))
+                entry.isDirectory() && existsSync(path.join(tools, entry.name, 'package.json'))
         )
         .map((entry) => entry.name)
         .toSorted((left, right) => left.localeCompare(right));
+};
 
 describe('app tsconfigs', () => {
     it('finds every builder app', () => {
@@ -218,9 +226,7 @@ describe('package tsconfigs', () => {
             const config = readConfig(packageFile(pkg, 'tsconfig.json'));
 
             expect([BROWSER_PRESET, NODE_PRESET]).toContain(config.extends);
-            expect(config.compilerOptions).toEqual(
-                PACKAGE_NODE_OPT_IN.has(pkg) ? { types: ['node'] } : PACKAGE_COMPILER_OPTIONS[pkg]
-            );
+            expect(config.compilerOptions).toEqual(PACKAGE_COMPILER_OPTIONS[pkg]);
         }
     );
 
@@ -275,7 +281,7 @@ describe('tool tsconfigs', () => {
         (tool) => {
             const config = readConfig(toolFile(tool, 'tsconfig.json'));
 
-            expect(config.extends).toBe(NODE_PRESET);
+            expect(config.extends).toBe(TOOL_PRESETS[tool] ?? NODE_PRESET);
             expect(config.compilerOptions).toEqual(TOOL_COMPILER_OPTIONS[tool]);
         }
     );

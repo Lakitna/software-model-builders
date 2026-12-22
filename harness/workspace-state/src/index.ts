@@ -1,6 +1,6 @@
 /**
 The single import surface for the git and working-tree primitives: the eight primitives plus the
-`agent_memory/**` exclusion predicate `tools/gate` and `harness/board` share. Nothing else leaves the
+`agent_memory/**` exclusion predicate `harness/gate` and `harness/board` share. Nothing else leaves the
 package.
 */
 export {

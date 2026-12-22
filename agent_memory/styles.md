@@ -1,6 +1,6 @@
 # Style system (`src/styles/`)
 
-Index and rules: `model-builders.md`.
+Index: `index.md`; rules: `model-builders.md`.
 
 - **The canvas vocabulary is owned here.** `core/canvas.ts` holds `CanvasTokens` (ground, title,
   ink, chip trio, hint) and the two role accessors `groundOf` and `inkOf`. Each app's

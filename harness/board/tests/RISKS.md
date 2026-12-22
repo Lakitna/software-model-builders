@@ -838,7 +838,7 @@ Medium+ totals: 41 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): the script is one literal command; an edit reverting it is the trigger.                                                                                                                                                                   |
 | Tier         | medium                                                                                                                                                                                                                                                  |
 | Requirements | `REQ-harness-board-04`                                                                                                                                                                                                                                  |
-| Red if       | The root `board` script names a `.ts` path, omits `build:cli`, or carries `build:tools`.                                                                                                                                                                |
+| Red if       | The root `board` script names a `.ts` path, omits `build:cli`, or runs a product `dist` entry instead of `harness/dist/cli.js`.                                                                                                                         |
 | Mutation     | Change root `package.json`'s `board` script back to `node harness/board/src/cli.ts`, so `runs the compiled CLI from the shared folder, not a .ts source` reds.                                                                                          |
 | Verified     | read, 2026-12-21                                                                                                                                                                                                                                        |
 | Status       | tested                                                                                                                                                                                                                                                  |
@@ -847,8 +847,8 @@ Medium+ totals: 41 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `harness/board/tests/unit/board-script.test.ts` — "pnpm board launch > runs the compiled
   CLI from the shared folder, not a `.ts` source"
-- unit — `tests/workspace/tool-dist.test.ts` — "the shared tools/dist folder > the root board script
-  builds @repo/harness-board and runs harness/dist/cli.js"
+- unit - `harness/conformance/tests/tool-dist.test.ts` - "the shared harness/dist folder > the root
+  board script builds @repo/harness-board and runs harness/dist/cli.js"
 
 ### RISK-harness-board-43 — The compiled board entry fails to list or dispatch through the root command
 
@@ -891,8 +891,8 @@ Medium+ totals: 41 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `harness/board/tests/unit/board-script.test.ts` — "pnpm board launch > the board config
   targets harness/dist without a clean"
-- unit — `tests/workspace/tool-dist.test.ts` — "the shared tools/dist folder > the board config
-  emits to harness/dist without a clean"
+- unit - `harness/conformance/tests/tool-dist.test.ts` - "the shared harness/dist folder > the board
+  config emits to harness/dist without a clean"
 
 ### RISK-harness-board-45 — A second open coverage handoff is accepted on the origin ticket
 

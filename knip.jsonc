@@ -4,11 +4,8 @@
     "ignore": [".github/**"],
     // packages/fonts resolves these packages by path arithmetic inside
     // scripts/build-font.ts, so there is no static import for knip to follow.
-    // purgecss is imported by packages/build-config's build entries and resolved at runtime by
-    // packages/build-config/dist/audit-css.js, so knip attributes that copy to the source and sees
-    // the root copy as unused.
     // tsrs is oxlint's type-aware backend, selected by oxlint at runtime rather than imported.
-    "ignoreDependencies": ["@fontsource/*", "purgecss", "tsrs"],
+    "ignoreDependencies": ["@fontsource/*", "tsrs"],
     // pnpm resolves `catalog:` for the root package.json, but the root is not one of the
     // workspace globs (`apps/*`, `harness/*`, `packages/*`, `tools/*`), so knip sees the catalog
     // entries that only
@@ -16,23 +13,29 @@
     "ignoreIssues": {
         "pnpm-workspace.yaml": ["catalog"],
     },
-    // Each tool is a CLI package with no `exports`, so knip can only see its code if the source
-    // files are declared as entries. A tool may grow several CLI entries, hence the glob.
+    // The scanning section covers the workspaces that need entry overrides. The product tools' JIT
+    // libraries are discovered through their package exports; the CLI members declare entries here.
     "workspaces": {
         // The boundary engine config is loaded by oxcruise, not imported by workspace code.
         ".": {
             "entry": ["oxcruise.config.ts"],
         },
-        "tools/*": {
-            "entry": ["src/**/*.ts"],
-        },
         // The static server is CLI-only with no exports, so its source is an entry by path.
         "harness/serve": {
             "entry": ["src/serve.ts"],
         },
+        // The generic renderer's CLI entry has no importer; its library entry is the package export.
+        "harness/scaffold": {
+            "entry": ["src/scaffold.ts"],
+        },
         // The board CLI is CLI-only with no exports and imports with explicit `.ts` specifiers, so
-        // every source file is an entry, matching the tools' discovery.
+        // every source file is an entry, matching the gate's discovery.
         "harness/board": {
+            "entry": ["src/**/*.ts"],
+        },
+        // The gate CLI is CLI-only with no exports and imports with explicit `.ts` specifiers, so
+        // every source file is an entry, matching the board's discovery.
+        "harness/gate": {
             "entry": ["src/**/*.ts"],
         },
         // The font generator is a CLI entry with no importer: `build:fonts` runs its build output,
@@ -40,9 +43,21 @@
         "packages/fonts": {
             "entry": ["scripts/build-font.ts"],
         },
-        // The product build entries are CLI bundles run by path from root scripts, not imported.
-        "packages/build-config": {
-            "entry": ["src/assemble-site.ts", "src/verify-build.ts", "src/audit-css.ts"],
+        // The site-build CLI entries are bundles run by path from root scripts, not imported.
+        "tools/site-build": {
+            "entry": ["src/assemble-site.ts", "src/verify-build.ts"],
+        },
+        // The dead-CSS audit entry is a bundle run by path from a root script, not imported.
+        "tools/css-audit": {
+            "entry": ["src/audit-css.ts"],
+        },
+        // The baseline-drift entry is a bundle run by path from a root script, not imported.
+        "tools/baseline-drift": {
+            "entry": ["src/verify-baseline-drift.ts"],
+        },
+        // The product scaffolder is a CLI bundle run by path from the root `create` script.
+        "tools/builder-scaffold": {
+            "entry": ["src/builder-scaffold.ts"],
         },
     },
 }

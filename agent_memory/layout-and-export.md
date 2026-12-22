@@ -1,6 +1,6 @@
 # Layout and export
 
-Index and rules: `model-builders.md`.
+Index: `index.md`; rules: `model-builders.md`.
 
 - Legend wrap uses `(legendWidth-8)*0.97`. Canvas `measureText` runs about 1.5% narrower than SVG
   text, so lines overflow the viewBox without it. Framed styles use padding at least 18 and

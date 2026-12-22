@@ -1,73 +1,16 @@
 /**
-Helpers for the workspace conformance gates. The gates take no fixture: they read the real apps, the
-way `tests/workspace/contract/app-meta.test.ts` does, because a manifest cannot be
-imported under Node (it reaches browser code). The one remaining fixture under
-`tests/workspace/fixtures/`, `styles-spread.txt`, is the scanner's contract in `helpers.test.ts`, not
-a gate's.
+Helpers for the product-shape workspace gates. The gates take no fixture: they read the real apps,
+the way `tests/workspace/contract/app-meta.test.ts` does, because a manifest cannot be imported under
+Node (it reaches browser code). The one fixture under `tests/workspace/fixtures/`,
+`styles-spread.txt`, is the scanner's contract in `helpers.test.ts`, not a gate's. The generic
+repo/tier readers live in `harness/conformance/helpers.ts`.
 */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { STYLE_MENU } from '@repo/styles';
 
-/**
-Repository root, resolved from this file so the gates run from any working directory.
-*/
-export const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
-
-/**
-Read a repo-relative file as UTF-8 text.
-*/
-export function read(relativePath: string): string {
-    return readFileSync(path.join(ROOT, relativePath), 'utf8');
-}
-
-/**
-Whether a repo-relative file or directory exists.
-*/
-export function hasPath(relativePath: string): boolean {
-    return existsSync(path.join(ROOT, relativePath));
-}
-
-/**
-Every file under a repo-relative directory, recursively, as root-relative forward-slash paths.
-*/
-export function listFiles(relativeDirectory: string): string[] {
-    return readdirSync(path.join(ROOT, relativeDirectory), { withFileTypes: true })
-        .flatMap((entry) => {
-            const child = `${relativeDirectory}/${entry.name}`;
-
-            return entry.isDirectory() ? listFiles(child) : child;
-        })
-        .toSorted((left, right) => left.localeCompare(right));
-}
-
-/**
-Every app under `apps/`, sorted.
-
-An app is a workspace member, so its directory carries a `package.json`; a stray directory (an empty
-leftover from a deleted scaffold, invisible to `git status`) is not an app. A member that has lost
-its `src/` is named here instead of being left to `listFiles`' `ENOENT`, so every gate that iterates
-the app list reddens with the app and the tier in the message. `root` is injectable so a test can
-build its own `apps/` instead of mutating the real tree; `tier` labels the error for a gate that
-calls the helper under another tier name.
-*/
-export function appNames(root: string = ROOT, tier = 'workspace'): string[] {
-    const apps = path.join(root, 'apps');
-    const names = readdirSync(apps, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .filter((name) => existsSync(path.join(apps, name, 'package.json')))
-        .toSorted((left, right) => left.localeCompare(right));
-
-    const broken = names.filter((name) => !existsSync(path.join(apps, name, 'src')));
-    if (broken.length > 0) {
-        throw new Error(`the ${tier} tier found apps with no src/: ${broken.join(', ')}`);
-    }
-
-    return names;
-}
+import { hasPath, read, ROOT, withoutComments } from '../../harness/conformance/helpers';
 
 /**
 A file inside an app, named in the throw when it does not exist. The files a gate reads beyond
@@ -84,43 +27,6 @@ export function appFile(app: string, ...segments: string[]): string {
 }
 
 /**
-Every directory under `packages/`, sorted. The mirror of `appNames()` for the product runtime
-tier; a caller that walks sources guards on `hasPath('<package>/src')`.
-*/
-export function packageNames(): string[] {
-    return readdirSync(path.join(ROOT, 'packages'), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .toSorted((left, right) => left.localeCompare(right));
-}
-
-/**
-Every harness member under `harness/`, sorted: a directory carrying `package.json`, so the shared
-`harness/dist/` output folder is not mistaken for a member. A harness member may be config-only, so a
-caller that walks sources guards on `hasPath('harness/<name>/src')`.
-*/
-export function harnessNames(): string[] {
-    return readdirSync(path.join(ROOT, 'harness'), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .filter((name) => existsSync(path.join(ROOT, 'harness', name, 'package.json')))
-        .toSorted((left, right) => left.localeCompare(right));
-}
-
-/**
-Every tool under `tools/`, sorted. A tool is a CLI workspace member, so its directory carries a
-`package.json`; the manifest guard keeps a stray non-member directory under `tools/` from counting
-as a tool. The mirror of `packageNames()`.
-*/
-export function toolNames(): string[] {
-    return readdirSync(path.join(ROOT, 'tools'), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .filter((name) => existsSync(path.join(ROOT, 'tools', name, 'package.json')))
-        .toSorted((left, right) => left.localeCompare(right));
-}
-
-/**
 A file inside a tool, named in the throw when it does not exist.
 */
 export function toolFile(tool: string, ...segments: string[]): string {
@@ -130,19 +36,6 @@ export function toolFile(tool: string, ...segments: string[]): string {
     }
 
     return file;
-}
-
-/**
-A gate's subject list, asserted non-empty at the point it is iterated. The list is discovered from
-the tree, so an empty one means the gate would iterate nothing and pass vacuously; the throw names
-the collection, which is what a reviewer needs to act on.
-*/
-export function nonEmpty<T>(items: readonly T[], what: string): T[] {
-    if (items.length === 0) {
-        throw new Error(`the workspace tier found no ${what}`);
-    }
-
-    return [...items];
 }
 
 /**
@@ -256,102 +149,6 @@ nested object cannot be read as the object's own.
 const QUOTES = new Set(['"', "'", '`']);
 const OPENERS = new Set(['(', '[', '{']);
 const CLOSERS = new Set([')', ']', '}']);
-
-/**
-Skip the string literal whose opening quote is at `start`, returning the index after its closing
-quote (or the end of the source when it never closes). With `isBlankStrings` the contents are
-blanked in `characters` — escapes included — while the quote delimiters survive, so a call quoted in
-a literal is not read as a call. A template literal is treated as one string, which is all these
-gates need.
-*/
-function skipString(
-    characters: string[],
-    source: string,
-    start: number,
-    isBlankStrings: boolean
-): number {
-    const quote = source[start];
-    let index = start + 1;
-
-    while (index < source.length) {
-        const character = source[index];
-
-        if (character === '\\') {
-            if (isBlankStrings) {
-                characters[index] = ' ';
-                if (index + 1 < source.length && source[index + 1] !== '\n') {
-                    characters[index + 1] = ' ';
-                }
-            }
-            index += 2;
-            continue;
-        }
-
-        if (character === quote) {
-            return index + 1;
-        }
-
-        if (isBlankStrings && character !== '\n') {
-            characters[index] = ' ';
-        }
-
-        index += 1;
-    }
-
-    return index;
-}
-
-/**
-The text with every comment blanked out, character for character, so an index in the result is the
-same index in the source and a `styles:` that only appears in a comment is not text at all. Quotes
-are tracked, so a `//` inside a string literal (a URL, a glob) survives; with `isBlankStrings` the
-string contents are blanked too, so a call quoted in a literal is not read as a call.
-*/
-export function withoutComments(source: string, isBlankStrings = false): string {
-    const characters = source.split('');
-    let index = 0;
-
-    while (index < source.length) {
-        const character = source[index];
-
-        if (QUOTES.has(character)) {
-            index = skipString(characters, source, index, isBlankStrings);
-            continue;
-        }
-
-        if (character === '/' && source[index + 1] === '/') {
-            while (index < source.length && source[index] !== '\n') {
-                characters[index] = ' ';
-                index += 1;
-            }
-            continue;
-        }
-
-        if (character === '/' && source[index + 1] === '*') {
-            characters[index] = ' ';
-            characters[index + 1] = ' ';
-            index += 2;
-
-            while (index < source.length && !(source[index] === '*' && source[index + 1] === '/')) {
-                if (source[index] !== '\n') {
-                    characters[index] = ' ';
-                }
-                index += 1;
-            }
-
-            if (index < source.length) {
-                characters[index] = ' ';
-                characters[index + 1] = ' ';
-                index += 2;
-            }
-            continue;
-        }
-
-        index += 1;
-    }
-
-    return characters.join('');
-}
 
 /**
 Whether a spec's source registers the shared shell-frame suite: it imports `describeShellFrame`

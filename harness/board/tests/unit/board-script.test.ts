@@ -96,9 +96,7 @@ describe('pnpm board launch', () => {
         const command = readScripts(await readManifest(PACKAGE)).board;
 
         expect(command).toContain('node harness/dist/cli.js');
-        expect(command).not.toContain('tools/dist');
         expect(command).not.toMatch(/\.ts\b/u);
-        expect(command).not.toContain('build:tools');
         expect(command).toContain('pnpm --filter @repo/harness-board run build:cli');
     });
 
@@ -108,7 +106,6 @@ describe('pnpm board launch', () => {
 
         expect(config).toContain("cli: 'src/cli.ts'");
         expect(config).toContain('outDir: HARNESS_OUT_DIR');
-        expect(config).not.toContain('tools/dist');
         expect(config).not.toMatch(/clean\s*:\s*true/u);
         expect(config).not.toContain('dist-wait');
         expect(config.match(/'src\/[^']+\.ts'/gu)).toHaveLength(1);

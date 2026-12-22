@@ -1,6 +1,6 @@
 # Model, URL state and shapes
 
-Index and rules: `model-builders.md`.
+Index: `index.md`; rules: `model-builders.md`.
 
 ## Model and URL state
 

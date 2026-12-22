@@ -1,0 +1,22 @@
+## Topic index
+
+Each topic file beside this one opens with its own scope. Load a file only if the ticket's
+`## Read first` names it.
+
+- `build.md`: `pnpm build`, `tsdown`, site assembly or the build pipeline.
+- `monorepo.md`: workspace layout, the catalog, dependency choices or ports.
+- `chrome-ui.md`: header chrome, shell behaviour, the inline text editor or the colour picker.
+- `styles.md`: `src/styles/`, the canvas vocabulary, the style validator or style tokens.
+- `fonts.md`: `src/fonts.ts`, `fonts.generated.ts` or font loading and injection.
+- `rendering.md`: the fill rule, gradients, hatches or opacity.
+- `layout-and-export.md`: legend wrap, sheet layout or export dimensions.
+- `model-and-shapes.md`: the model, `#p=`/`#s=` state, presets or shapes.
+- `tests.md`: test tiers, suites or `tests/REQUIREMENTS.md`.
+- `useful_tests.md`: judging, keeping or removing a test.
+- `useful_risks.md`: judging, keeping, merging or retiring a risk entry.
+- `shift-left-right.md`: the shift-left/right graph builder.
+- `design-constraints.md`: visual design, the all-caps/accent rules or the owner's constraints.
+- `licensing.md`: `LICENSE`, the footer or font redistribution.
+- `test-automation-mindsets.md`: the Test Automation Mindsets builder.
+- `skills.md`: `.agents/skills/`, `.opencode/agents/`, a `SKILL.md`, skill frontmatter, or how a
+  skill or agent definition is written.

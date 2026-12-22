@@ -1,6 +1,6 @@
 /**
 `pnpm board lint-commands` reads `## Work`, `## Read first` and `## Evidence` for the shell
-traps `agent_memory/model-builders.md` records, and `lint-read-first` compares the backticked paths
+traps the project's agent-memory rules record, and `lint-read-first` compares the backticked paths
 and symbols in `## Work` with `## Read first`. Both are read-only advisory reports over a throwaway
 fixture root, so a finding is only a non-zero exit and a line naming the ticket.
 */
@@ -166,7 +166,7 @@ afterEach(async () => {
 describe('pnpm board lint-commands (RISK-51)', () => {
     it.each([
         ['rg', 'Run `rg -n TODO src/` to search.'],
-        ['pnpm', 'Run `pnpm --filter @repo/ui test -- --watch`.'],
+        ['pnpm', 'Run `pnpm --filter @repo/demo test -- --watch`.'],
         ['Get-Date', "Stamp it with `Get-Date -Format 'yyyy-MM-ddTHH:mm:ssZ'`."],
         ['capture', 'Capture with `pnpm verify *> ./tmp/verify.log`.'],
         ['Get-Content', 'Read it with `Get-Content ./tmp/verify.log`.'],
@@ -174,7 +174,7 @@ describe('pnpm board lint-commands (RISK-51)', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket('alpha-ticket', {
                 work: `1. ${command}`,
-                readFirst: '`agent_memory/model-builders.md`.',
+                readFirst: '`agent_memory/index.md`.',
             }),
         });
 
@@ -220,7 +220,7 @@ describe('pnpm board lint-commands (RISK-51)', () => {
         // RISK-51: the root project collects tests/workspace only, so a member spec runs nothing.
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket('alpha-ticket', {
-                work: '1. Run `pnpm exec vitest run tools/gate/tests/unit/gate.test.ts`.',
+                work: '1. Run `pnpm exec vitest run harness/gate/tests/unit/gate.test.ts`.',
             }),
         });
 
@@ -237,7 +237,7 @@ describe('pnpm board lint-commands (RISK-51)', () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket('alpha-ticket', {
                 work: '1. Run `pnpm --filter @repo/harness-board exec vitest run tests/unit/model.test.ts`.',
-                evidence: '- `pnpm exec vitest run tools/gate/tests/unit/gate.test.ts` — exit 1.',
+                evidence: '- `pnpm exec vitest run harness/gate/tests/unit/gate.test.ts` — exit 1.',
             }),
         });
 
@@ -430,7 +430,7 @@ describe('pnpm board lint-read-first (RISK-52)', () => {
     it('flags a symbol with no file named in Read first', async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket('alpha-ticket', {
-                readFirst: '`agent_memory/model-builders.md` — the rules.',
+                readFirst: '`agent_memory/index.md` — the rules.',
                 work: '1. Fix `treeFingerprint` in the checker.',
             }),
         });
@@ -524,7 +524,7 @@ describe('pnpm board lint-premises (RISK-65)', () => {
     it('passes a ticket that points at a ticket id and the policy', async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket('alpha-ticket', {
-                goal: 'The premise is `board-a-ticket-body-18a0ae2ade` and `agent_memory/model-builders.md` § "A board snapshot is not a ticket premise".',
+                goal: 'The premise is `board-a-ticket-body-18a0ae2ade` and `agent_memory/index.md`.',
             }),
         });
 
@@ -618,7 +618,7 @@ describe('pnpm board lint-premises (RISK-65)', () => {
     it('leaves Result and review lines with counts or RISK ids clean', async () => {
         const root = await makeFixture({
             'board/alpha-ticket.md': ticket('alpha-ticket', {
-                goal: 'The premise is `agent_memory/model-builders.md`.',
+                goal: 'The premise is `agent_memory/index.md`.',
                 result: '`RISK-65` sits near `todo`; 3 tickets in `to-plan` were listed.',
                 review: '## Dev lead review — 2026-12-14T22:22:00.000Z\n\n- 5 cards in `review`.',
             }),
