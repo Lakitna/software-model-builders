@@ -23,3 +23,10 @@
   within each shared folder, and every `harness/dist/<entry>.js` / `tools/dist/<entry>.js` citation
   in the root scripts and owning tests names a declared entry. The product tools tier is the seven
   committed members: the bundled CLI members and the config-free JIT or tests-only members.
+
+### REQ-harness-conformance-04 — The workspace typechecks with one compiler pair
+
+- Every `typecheck`, `typecheck:src`, `typecheck:config` and `typecheck:tests` script in the root
+  and every workspace member invokes `tsrs` and none invokes `tsc`, and the scaffold template's
+  typecheck scripts do the same. The installed `typescript` version equals the `typescriptVersion`
+  reported by the installed `tsrs`.

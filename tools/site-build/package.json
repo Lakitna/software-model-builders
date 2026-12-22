@@ -7,14 +7,14 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "npm run typecheck:src && npm run typecheck:config",
-    "typecheck:src": "tsc --noEmit",
-    "typecheck:config": "tsc -p tsconfig.node.json"
+    "typecheck:src": "tsrs --noEmit",
+    "typecheck:config": "tsrs -p tsconfig.node.json"
   },
   "devDependencies": {
     "@repo/harness-node-tool-build": "workspace:*",
     "@repo/harness-typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:"
+    "tsrs": "catalog:"
   }
 }

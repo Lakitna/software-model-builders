@@ -29,7 +29,7 @@
     "verify:references": "pnpm run build:harness && node harness/dist/verify-references.js",
     "check-result": "pnpm run build:harness && node harness/dist/check-result.js",
     "scaffold-result": "pnpm run build:harness && node harness/dist/scaffold-result.js",
-    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
+    "typecheck": "pnpm -r typecheck && tsrs -p tsconfig.json",
     "test:prepare": "pnpm run build:harness && pnpm run build:tools",
     "test": "pnpm run test:prepare && pnpm -r --workspace-concurrency=1 test && pnpm test:packages && pnpm test:site",
     "test:packages": "pnpm --filter @repo/ui test:e2e && pnpm --filter @repo/svg test:e2e && pnpm --filter @repo/e2e-support test:e2e",

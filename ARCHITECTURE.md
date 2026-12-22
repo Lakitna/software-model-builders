@@ -81,9 +81,9 @@ the git and working-tree primitives, exported through `@repo/harness-workspace-s
 `harness/gate`, `harness/board` and `tools/baseline-drift` import that package entry directly (the
 board's audit imports `treePathDrift` from `@repo/harness-workspace-state`, never `harness/gate`),
 while `harness/workspace-state/tests/unit` imports it by path. Each bundling package is transpiled
-by `defineNodeToolBuild()` and typechecked separately by its `typecheck` chain - `tsc --noEmit` over
-`src/`, the `tsconfig.node.json` project over its `*.config.ts`, and the `tests` project where it
-has one - then linted and format-checked; the package boundary rules cruise `apps/`, `harness/`,
+by `defineNodeToolBuild()` and typechecked separately by its `typecheck` chain - `tsrs --noEmit`
+over `src/`, the `tsconfig.node.json` project over its `*.config.ts`, and the `tests` project where
+it has one - then linted and format-checked; the package boundary rules cruise `apps/`, `harness/`,
 `packages/` and `tools/`. Harness members carry `tests/unit` where they have a unit tier
 (`harness/conformance` owns its suite at `harness/conformance/tests`, run by the root Vitest
 project, and `harness/serve` has no test tier); `tools/baseline-drift`, `tools/builder-scaffold`,

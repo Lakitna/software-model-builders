@@ -5,7 +5,7 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
 - **`pnpm build`** runs `build:harness`, then `build:tools`, then `pnpm -r build` (each app's
   `typecheck:config`, `typecheck:src` and `tsdown`, plus every tier member's `build` script — the
   CLI entries; `harness/board` has no `build` script and is skipped), then the built
-  `tools/dist/assemble-site.js`. tsdown does not typecheck, hence the explicit `tsc`.
+  `tools/dist/assemble-site.js`. tsdown does not typecheck, hence the explicit `tsrs`.
 - **`defineNodeToolBuild({ entries, outDir = 'dist' })` in `@repo/harness-node-tool-build` builds a
   Node CLI.** It emits one unhashed self-contained ESM bundle per `entries` key at
   `<outDir>/<key>.js` so a built CLI can spawn a sibling from the same folder by name. Every bare
@@ -56,11 +56,17 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
 - Root `*.config.ts` and a package's `scripts/` TypeScript are their own Node project
   (`tsconfig.node.json`, output under `node_modules/.cache/tsconfig-node`); app compiler options
   belong to `@repo/harness-typescript-config` (`monorepo.md`).
-- **The workspace TypeScript version leads and `tsdown` is the bundler.** Select the workspace
-  TypeScript version in VS Code so the IDE and the CLI share one compiler. VS Code still bundles
-  TypeScript 6, so the native TypeScript 7 language server comes from the
-  `TypeScriptTeam.native-preview` extension (recommended in `.vscode/extensions.json`).
-  `.vscode/settings.json` sets `js/ts.experimental.useTsgo: true` and
+- **`tsrs` is the workspace typecheck CLI and `tsdown` remains the bundler.** Every `typecheck`,
+  `typecheck:src`, `typecheck:config` and `typecheck:tests` script in the root and every workspace
+  member, and the scaffold template, invokes `tsrs`; every invoking member declares it in
+  `devDependencies` (pinned exact in the catalog); `typescript` stays at the root for the editor
+  tsdk. The workspace `typescript` package remains installed at the root for
+  `.vscode/settings.json`'s `js/ts.tsdk.path` and its compiler pin is held equal to
+  `tsrs.typescriptVersion` by `harness/conformance/tests/typecheck-cli.test.ts`
+  (`RISK-harness-conformance-12`). Select the workspace TypeScript version in VS Code so the editor
+  and the CLI share one compiler. VS Code still bundles TypeScript 6, so the native TypeScript 7
+  language server comes from the `TypeScriptTeam.native-preview` extension (recommended in
+  `.vscode/extensions.json`). `.vscode/settings.json` sets `js/ts.experimental.useTsgo: true` and
   `js/ts.tsdk.path: "./node_modules/typescript"` — the package directory, not `lib`, because
   TypeScript 7 has no `lib/tsserver.js` (its sole `bin` is `tsc` and the extension resolves the
   platform executable). A workspace `js/ts.tsdk.path` only registers the compiler: the extension
@@ -315,10 +321,10 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   outside `tmp/`, run a probe and delete it in the same command.
 - **Moving code between files:** capture the block to a file and move it verbatim. Imports must use
   paths relative to the new location and exclude names the module declares itself; verify with
-  `tsc`, not by eye.
+  `tsrs`, not by eye.
 - **The shell contract is typed and tested at three layers.** `ShellOptions.values` is
   `Record<ShellValueKey, string>` (`tools/web-build/src/tsdown.ts`), so an app's `tsdown.config.ts`
-  cannot typo or omit a token: `tsc` fails. A `{{TOKEN}}` added to `packages/ui/src/app-shell.html`
+  cannot typo or omit a token: `tsrs` fails. A `{{TOKEN}}` added to `packages/ui/src/app-shell.html`
   without a key fails `tools/web-build/tests/unit/shell-contract.test.ts`. `renderShell` throws at
   build time if any placeholder survives. A new token means three edits at once: the template,
   `SHELL_VALUE_KEYS`, and every app's `values`.

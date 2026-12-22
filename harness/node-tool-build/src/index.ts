@@ -41,7 +41,7 @@ export interface NodeToolBuildOptions {
  * folder safely: every config has `clean: false`, so a build overwrites only its own files and never
  * deletes another entry or one a live process is loading. The cost is a stale file left by a removed
  * entry; it is inert (no script names it) and pruned by deleting the output folder while no build
- * runs. `tsdown` does not typecheck; `tsc --noEmit` stays the typecheck.
+ * runs. `tsdown` does not typecheck; `tsrs --noEmit` stays the typecheck.
  *
  * Returns one tsdown config per entry. Rolldown rejects `codeSplitting: false` for more than one
  * input, and a shared chunk would leave `main()` outside the entry file, so each entry is built on

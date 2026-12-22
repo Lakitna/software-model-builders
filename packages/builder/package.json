@@ -9,9 +9,9 @@
   },
   "scripts": {
     "typecheck": "npm run typecheck:src && npm run typecheck:config && npm run typecheck:tests",
-    "typecheck:src": "tsc --noEmit",
-    "typecheck:config": "tsc -p tsconfig.node.json",
-    "typecheck:tests": "tsc -p tests/tsconfig.json",
+    "typecheck:src": "tsrs --noEmit",
+    "typecheck:config": "tsrs -p tsconfig.node.json",
+    "typecheck:tests": "tsrs -p tests/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -20,7 +20,7 @@
     "@repo/harness-test-config": "workspace:*",
     "@repo/harness-typescript-config": "workspace:*",
     "@types/node": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vitest": "catalog:"
   }
 }

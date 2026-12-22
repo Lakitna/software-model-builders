@@ -2,9 +2,10 @@
 
 The repo-wide checks of harness conventions that run against the checkout root from
 `verify:workspace`: the source size budget across the four tiers, the shared build output folders
-and their entry citations, and the generic tier readers the product-shape gates import.
+and their entry citations, the typecheck compiler pairing and the generic tier readers the
+product-shape gates import.
 
-Medium+ totals: 10 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                          | Tier   | Kind           | Status   |
 | ----------------------------- | ------ | -------------- | -------- |
@@ -19,6 +20,7 @@ Medium+ totals: 10 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-harness-conformance-09` | high   | export         | tested   |
 | `RISK-harness-conformance-10` | high   | export         | tested   |
 | `RISK-harness-conformance-11` | high   | export         | tested   |
+| `RISK-harness-conformance-12` | high   | test-integrity | tested   |
 
 ### RISK-harness-conformance-01 — A source file over the 400-line budget ships
 
@@ -261,3 +263,25 @@ Medium+ totals: 10 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   scripts and tool tests name a declared tool entry"
 - unit - `harness/conformance/tests/tool-dist.test.ts` - "the shared harness/dist folder > root
   scripts and harness tests name a declared harness entry"
+
+### RISK-harness-conformance-12 — A typecheck script or the compiler pin drifts off tsrs
+
+| Field        | Value                                                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                 |
+| Failure      | A typecheck script or the scaffold template invokes `tsc` again, or the installed `typescript` version stops matching the `typescriptVersion` the installed `tsrs` reports, so the gate typechecks with an unpaired compiler while the suite stays green.                      |
+| Impact       | 4 (Major): the workspace typechecks on the wrong compiler with no gate signal; the divergence surfaces later as unexplained diagnostics or a missed type error.                                                                                                                |
+| Likelihood   | 2 (Unlikely): every manifest and the template pin one script; a catalog bump of one compiler pin without the other is the reachable path.                                                                                                                                      |
+| Tier         | high                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-harness-conformance-04`                                                                                                                                                                                                                                                   |
+| Red if       | Any typecheck script or the scaffold template invokes `tsc` or fails to invoke `tsrs`, or the installed `typescript` version differs from `tsrs.typescriptVersion`.                                                                                                            |
+| Mutation     | Change `typecheck:src` in `apps/test-pyramid/package.json` (or `template-builder/package.json.tmpl`) back to `tsc --noEmit` and the script case reds; change `tsrs.typescriptVersion` in `node_modules/tsrs/package.json` to another version and the version-parity case reds. |
+| Verified     | read, 2026-12-22                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit - `harness/conformance/tests/typecheck-cli.test.ts` - "every typecheck script and the
+  scaffold template invokes tsrs and never tsc"
+- unit - `harness/conformance/tests/typecheck-cli.test.ts` - "the installed typescript version
+  matches the typescriptVersion reported by tsrs"

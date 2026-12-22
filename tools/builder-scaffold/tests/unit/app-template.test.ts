@@ -95,6 +95,22 @@ describe('RISK-82 the scaffold follows the current app pattern', () => {
         expect(existsSync(path.join(TEMPLATE, 'src', 'export-panels.ts.tmpl'))).toBe(false);
     });
 
+    it('typechecks with tsrs and declares tsrs instead of typescript', () => {
+        const manifest = readJson('package.json.tmpl');
+        const scripts = isRecord(manifest.scripts) ? manifest.scripts : {};
+        const devDependencies = isRecord(manifest.devDependencies) ? manifest.devDependencies : {};
+
+        for (const name of ['typecheck:src', 'typecheck:config', 'typecheck:tests']) {
+            const command = scripts[name];
+
+            expect(typeof command, `package.json.tmpl has no string ${name} script`).toBe('string');
+            expect(String(command), `${name} invokes tsc`).not.toMatch(/\btsc\b/u);
+            expect(String(command), `${name} does not invoke tsrs`).toMatch(/\btsrs\b/u);
+        }
+        expect(devDependencies.tsrs).toBe('catalog:');
+        expect(devDependencies.typescript).toBeUndefined();
+    });
+
     it('states the visual language in a vocabulary and seeds through the factory', () => {
         const vocabulary = path.join(TEMPLATE, 'src', 'vocabulary.ts.tmpl');
 

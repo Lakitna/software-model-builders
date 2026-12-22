@@ -6,7 +6,10 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   Root scripts delegate to `pnpm -r`; root `test` pins `--workspace-concurrency=1` because two
   browser suites at once CPU-starve each other. Ports: pyramid 8081, graph 8082, mindsets 8100,
   `@repo/ui` 8083, `@repo/svg` 8084, `@repo/e2e-support` 8085, site suite 8090.
-- **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`.
+- **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`. `tsrs` is the
+  workspace typecheck CLI, exact-pinned; `typescript` stays at the root for the VS Code tsdk and
+  every member that invokes a typecheck script declares `tsrs` in `devDependencies` instead of
+  `typescript`.
 - **No `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`:** exempting packages from pnpm's
   release-age check is a security control bypass (owner rule). A pinned version waits to mature
   rather than being excluded or downgraded.
@@ -23,7 +26,7 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   barrel; that is why `@repo/web-build`, `@repo/harness-node-tool-build`, `@repo/app-test-config`,
   `@repo/harness-test-config` and `@repo/harness-oxlint-config` are single-file entries. An explicit
   `./sibling.ts` specifier resolves once the package project and consumers set
-  `allowImportingTsExtensions`, as `tsc` and `tsdown` need: `@repo/harness-workspace-state`'s
+  `allowImportingTsExtensions`, as `tsrs` and `tsdown` need: `@repo/harness-workspace-state`'s
   `src/index.ts` imports `./tree-state.ts`, and `tsdown` inlines it into the compiled
   `harness/dist/cli.js`, `harness/dist/gate.js` and `tools/dist/verify-baseline-drift.js`. A JIT
   package can expose a self-contained subpath for a Node loader: `@repo/styles/chrome-sheets`

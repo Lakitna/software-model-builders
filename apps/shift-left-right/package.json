@@ -9,9 +9,9 @@
     "dev": "npm run typecheck:config && npm run typecheck:src && tsdown -w",
     "serve:web": "pnpm -w run build:harness && node ../../harness/dist/serve.js dist/web 8080",
     "typecheck": "npm run typecheck:config && npm run typecheck:src && npm run typecheck:tests",
-    "typecheck:src": "tsc --noEmit",
-    "typecheck:config": "tsc -p tsconfig.node.json",
-    "typecheck:tests": "tsc -p tests/tsconfig.json",
+    "typecheck:src": "tsrs --noEmit",
+    "typecheck:config": "tsrs -p tsconfig.node.json",
+    "typecheck:tests": "tsrs -p tests/tsconfig.json",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
@@ -34,7 +34,7 @@
     "@repo/ui": "workspace:*",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vitest": "catalog:"
   }
 }
