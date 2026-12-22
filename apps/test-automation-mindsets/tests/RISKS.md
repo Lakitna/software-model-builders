@@ -4,96 +4,96 @@ The app's own model, renderer, editor and export. Shell and package contracts ar
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-tam-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 85 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind    | Status |
-| ----------------- | ------ | ------- | ------ |
-| `RISK-app-tam-01` | medium | model   | tested |
-| `RISK-app-tam-02` | medium | model   | tested |
-| `RISK-app-tam-03` | medium | model   | tested |
-| `RISK-app-tam-04` | medium | model   | tested |
-| `RISK-app-tam-05` | high   | storage | tested |
-| `RISK-app-tam-06` | medium | render  | tested |
-| `RISK-app-tam-07` | medium | render  | tested |
-| `RISK-app-tam-08` | medium | render  | tested |
-| `RISK-app-tam-09` | medium | render  | tested |
-| `RISK-app-tam-10` | medium | render  | tested |
-| `RISK-app-tam-11` | medium | render  | tested |
-| `RISK-app-tam-12` | medium | render  | tested |
-| `RISK-app-tam-13` | medium | editor  | tested |
-| `RISK-app-tam-14` | medium | editor  | tested |
-| `RISK-app-tam-15` | medium | render  | tested |
-| `RISK-app-tam-16` | medium | render  | tested |
-| `RISK-app-tam-17` | medium | render  | tested |
-| `RISK-app-tam-18` | medium | editor  | tested |
-| `RISK-app-tam-19` | medium | a11y    | tested |
-| `RISK-app-tam-20` | medium | a11y    | tested |
-| `RISK-app-tam-21` | high   | export  | tested |
-| `RISK-app-tam-22` | medium | export  | tested |
-| `RISK-app-tam-23` | medium | export  | tested |
-| `RISK-app-tam-24` | medium | export  | tested |
-| `RISK-app-tam-25` | high   | export  | tested |
-| `RISK-app-tam-26` | medium | export  | tested |
-| `RISK-app-tam-27` | medium | export  | tested |
-| `RISK-app-tam-28` | medium | editor  | tested |
-| `RISK-app-tam-29` | medium | editor  | tested |
-| `RISK-app-tam-30` | medium | editor  | tested |
-| `RISK-app-tam-31` | medium | editor  | tested |
-| `RISK-app-tam-32` | medium | editor  | tested |
-| `RISK-app-tam-33` | medium | render  | tested |
-| `RISK-app-tam-34` | medium | editor  | tested |
-| `RISK-app-tam-35` | medium | model   | tested |
-| `RISK-app-tam-36` | medium | export  | tested |
-| `RISK-app-tam-37` | medium | render  | tested |
-| `RISK-app-tam-38` | medium | editor  | tested |
-| `RISK-app-tam-39` | high   | editor  | tested |
-| `RISK-app-tam-40` | high   | editor  | tested |
-| `RISK-app-tam-41` | medium | render  | tested |
-| `RISK-app-tam-43` | medium | model   | tested |
-| `RISK-app-tam-44` | medium | render  | tested |
-| `RISK-app-tam-45` | medium | render  | tested |
-| `RISK-app-tam-46` | medium | model   | tested |
-| `RISK-app-tam-47` | medium | a11y    | tested |
-| `RISK-app-tam-48` | medium | render  | tested |
-| `RISK-app-tam-49` | medium | render  | tested |
-| `RISK-app-tam-50` | medium | render  | tested |
-| `RISK-app-tam-51` | medium | render  | tested |
-| `RISK-app-tam-52` | medium | editor  | tested |
-| `RISK-app-tam-53` | medium | editor  | tested |
-| `RISK-app-tam-54` | medium | visual  | tested |
-| `RISK-app-tam-55` | medium | render  | tested |
-| `RISK-app-tam-56` | medium | editor  | tested |
-| `RISK-app-tam-57` | medium | model   | tested |
-| `RISK-app-tam-58` | medium | render  | tested |
-| `RISK-app-tam-59` | medium | render  | tested |
-| `RISK-app-tam-60` | medium | render  | tested |
-| `RISK-app-tam-61` | medium | render  | tested |
-| `RISK-app-tam-62` | medium | render  | tested |
-| `RISK-app-tam-63` | medium | render  | tested |
-| `RISK-app-tam-64` | medium | render  | tested |
-| `RISK-app-tam-65` | medium | render  | tested |
-| `RISK-app-tam-66` | medium | render  | tested |
-| `RISK-app-tam-67` | medium | render  | tested |
-| `RISK-app-tam-68` | medium | render  | tested |
-| `RISK-app-tam-69` | medium | render  | tested |
-| `RISK-app-tam-70` | medium | a11y    | tested |
-| `RISK-app-tam-71` | medium | a11y    | tested |
-| `RISK-app-tam-72` | medium | editor  | tested |
-| `RISK-app-tam-73` | medium | editor  | tested |
-| `RISK-app-tam-74` | medium | editor  | tested |
-| `RISK-app-tam-75` | medium | model   | tested |
-| `RISK-app-tam-76` | medium | model   | tested |
-| `RISK-app-tam-77` | medium | a11y    | tested |
-| `RISK-app-tam-78` | medium | storage | tested |
-| `RISK-app-tam-79` | medium | editor  | tested |
-| `RISK-app-tam-80` | medium | a11y    | tested |
-| `RISK-app-tam-81` | medium | a11y    | tested |
-| `RISK-app-tam-82` | medium | a11y    | tested |
-| `RISK-app-tam-83` | medium | a11y    | tested |
-| `RISK-app-tam-84` | medium | a11y    | tested |
-| `RISK-app-tam-85` | medium | visual  | tested |
-| `RISK-app-tam-86` | medium | render  | tested |
-| `RISK-app-tam-87` | medium | render  | tested |
+| Risk              | Tier   | Kind    | Status   |
+| ----------------- | ------ | ------- | -------- |
+| `RISK-app-tam-01` | medium | model   | tested   |
+| `RISK-app-tam-02` | medium | model   | tested   |
+| `RISK-app-tam-03` | medium | model   | tested   |
+| `RISK-app-tam-04` | medium | model   | tested   |
+| `RISK-app-tam-05` | high   | storage | tested   |
+| `RISK-app-tam-06` | medium | render  | tested   |
+| `RISK-app-tam-07` | medium | render  | tested   |
+| `RISK-app-tam-08` | medium | render  | tested   |
+| `RISK-app-tam-09` | medium | render  | tested   |
+| `RISK-app-tam-10` | medium | render  | tested   |
+| `RISK-app-tam-11` | medium | render  | tested   |
+| `RISK-app-tam-12` | medium | render  | tested   |
+| `RISK-app-tam-13` | medium | editor  | tested   |
+| `RISK-app-tam-14` | medium | editor  | tested   |
+| `RISK-app-tam-15` | medium | render  | tested   |
+| `RISK-app-tam-16` | medium | render  | tested   |
+| `RISK-app-tam-17` | medium | render  | tested   |
+| `RISK-app-tam-18` | medium | editor  | tested   |
+| `RISK-app-tam-19` | medium | a11y    | tested   |
+| `RISK-app-tam-20` | medium | a11y    | tested   |
+| `RISK-app-tam-21` | high   | export  | tested   |
+| `RISK-app-tam-22` | medium | export  | tested   |
+| `RISK-app-tam-23` | medium | export  | tested   |
+| `RISK-app-tam-24` | medium | export  | tested   |
+| `RISK-app-tam-25` | high   | export  | tested   |
+| `RISK-app-tam-26` | medium | export  | tested   |
+| `RISK-app-tam-27` | medium | export  | tested   |
+| `RISK-app-tam-28` | medium | editor  | tested   |
+| `RISK-app-tam-29` | medium | editor  | tested   |
+| `RISK-app-tam-30` | low    | editor  | low_risk |
+| `RISK-app-tam-31` | medium | editor  | tested   |
+| `RISK-app-tam-32` | medium | editor  | tested   |
+| `RISK-app-tam-33` | medium | render  | tested   |
+| `RISK-app-tam-34` | medium | editor  | tested   |
+| `RISK-app-tam-35` | medium | model   | tested   |
+| `RISK-app-tam-36` | medium | export  | tested   |
+| `RISK-app-tam-37` | medium | render  | tested   |
+| `RISK-app-tam-38` | medium | editor  | tested   |
+| `RISK-app-tam-39` | high   | editor  | tested   |
+| `RISK-app-tam-40` | high   | editor  | tested   |
+| `RISK-app-tam-41` | medium | render  | tested   |
+| `RISK-app-tam-43` | medium | model   | tested   |
+| `RISK-app-tam-44` | medium | render  | tested   |
+| `RISK-app-tam-45` | medium | render  | tested   |
+| `RISK-app-tam-46` | medium | model   | tested   |
+| `RISK-app-tam-47` | medium | a11y    | tested   |
+| `RISK-app-tam-48` | medium | render  | tested   |
+| `RISK-app-tam-49` | medium | render  | tested   |
+| `RISK-app-tam-50` | medium | render  | tested   |
+| `RISK-app-tam-51` | medium | render  | tested   |
+| `RISK-app-tam-52` | medium | editor  | tested   |
+| `RISK-app-tam-53` | medium | editor  | tested   |
+| `RISK-app-tam-54` | medium | visual  | tested   |
+| `RISK-app-tam-55` | medium | render  | tested   |
+| `RISK-app-tam-56` | medium | editor  | tested   |
+| `RISK-app-tam-57` | medium | model   | tested   |
+| `RISK-app-tam-58` | medium | render  | tested   |
+| `RISK-app-tam-59` | medium | render  | tested   |
+| `RISK-app-tam-60` | medium | render  | tested   |
+| `RISK-app-tam-61` | medium | render  | tested   |
+| `RISK-app-tam-62` | medium | render  | tested   |
+| `RISK-app-tam-63` | medium | render  | tested   |
+| `RISK-app-tam-64` | medium | render  | tested   |
+| `RISK-app-tam-65` | medium | render  | tested   |
+| `RISK-app-tam-66` | medium | render  | tested   |
+| `RISK-app-tam-67` | medium | render  | tested   |
+| `RISK-app-tam-68` | medium | render  | tested   |
+| `RISK-app-tam-69` | medium | render  | tested   |
+| `RISK-app-tam-70` | medium | a11y    | tested   |
+| `RISK-app-tam-71` | medium | a11y    | tested   |
+| `RISK-app-tam-72` | medium | editor  | tested   |
+| `RISK-app-tam-73` | medium | editor  | tested   |
+| `RISK-app-tam-74` | medium | editor  | tested   |
+| `RISK-app-tam-75` | medium | model   | tested   |
+| `RISK-app-tam-76` | medium | model   | tested   |
+| `RISK-app-tam-77` | medium | a11y    | tested   |
+| `RISK-app-tam-78` | medium | storage | tested   |
+| `RISK-app-tam-79` | medium | editor  | tested   |
+| `RISK-app-tam-80` | medium | a11y    | tested   |
+| `RISK-app-tam-81` | medium | a11y    | tested   |
+| `RISK-app-tam-82` | medium | a11y    | tested   |
+| `RISK-app-tam-83` | medium | a11y    | tested   |
+| `RISK-app-tam-84` | medium | a11y    | tested   |
+| `RISK-app-tam-85` | medium | visual  | tested   |
+| `RISK-app-tam-86` | medium | render  | tested   |
+| `RISK-app-tam-87` | medium | render  | tested   |
 
 ### RISK-app-tam-01 — A malformed `#p=` payload is partly applied instead of rejected whole
 
@@ -697,25 +697,26 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
   `RISK-app-tam-29 a second placement drops a blank first marker and centres the second`
 
-### RISK-app-tam-30 — A second placement moves or drops the first marker
+### RISK-app-tam-30 — A press on another field leaves the open marker editor uncommitted
 
-| Field        | Value                                                                                                                                                                                                    |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                   |
-| Failure      | A press that opens the second marker's editor commits the first editor after the sheet has already repainted, so the first marker moves, is dropped, or the second lands somewhere other than the press. |
-| Impact       | 3 (Moderate): The first marker is lost or moved; the author has to repair it.                                                                                                                            |
-| Likelihood   | 3 (Possible): placing a second marker after an unselect is an ordinary sequence.                                                                                                                         |
-| Tier         | medium                                                                                                                                                                                                   |
-| Requirements | `REQ-app-tam-10`                                                                                                                                                                                         |
-| Red if       | After placing a second marker, the first is gone or not centred under its own press.                                                                                                                     |
-| Mutation     | Remove `dependencies.inlineEditor.commitActive()` from `didDeferToEditor` so the first editor commits after the repaint.                                                                                 |
-| Verified     | read, 2026-12-01                                                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                                                   |
+| Field        | Value                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                                                                                                                                                   |
+| Failure      | With a marker's inline editor open and text typed, a press on another editable field (the title) leaves the second field's editor closed: the press does not commit the first editor before dispatch, and the shared editor's start is a no-op while one is active; the author has to press again after the blur commit. |
+| Impact       | 2 (Minor): The title editor does not open on the press, so the author has to press again; the first edit commits on blur and nothing is lost.                                                                                                                                                                            |
+| Likelihood   | 3 (Possible): a second edit made while a marker's editor is open is a normal but uncommon sequence.                                                                                                                                                                                                                      |
+| Tier         | low                                                                                                                                                                                                                                                                                                                      |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                                                                                                         |
+| Red if       | Pressing another editable field while a marker's editor is open leaves no second editor open on that press.                                                                                                                                                                                                              |
+| Mutation     | Remove the editor.commitActive() call from didDeferPressToEditor (packages/ui/src/canvas-pointer/dispatch.ts:78), so the open marker editor is not committed before dispatch and the second field's start no-ops while the first editor stays active.                                                                    |
+| Verified     | probe (pnpm --filter @repo/app-test-automation-mindsets exec playwright test tests/e2e/markers.spec.ts, red), 2026-12-22                                                                                                                                                                                                 |
+| Status       | low_risk                                                                                                                                                                                                                                                                                                                 |
 
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `RISK-app-tam-30 a second placement keeps a named first marker under its own press`
+  `RISK-app-tam-30 a press on another editable field commits the open marker editor and opens the second field`
+  → remove
 
 ### RISK-app-tam-31 — A repaint inside a repaint leaves the editor on a detached sheet
 
@@ -1133,18 +1134,18 @@ Medium+ totals: 86 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-52 — A marker cannot be placed, selected, edited or dragged from the sheet
 
-| Field        | Value                                                                                                                                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                                                                      |
-| Failure      | A press or double-click on the sheet fails to add a marker at the pointer, or a press on a marker fails to select it, open its field, drag it, nudge it with the arrow keys, or drop a blank one, so the author cannot author suites.                       |
-| Impact       | 3 (Moderate): Marker authoring is blocked until the page is reloaded; the pointer path is the core editing flow.                                                                                                                                            |
-| Likelihood   | 3 (Possible): Every marker placement and edit starts with one of these presses.                                                                                                                                                                             |
-| Tier         | medium                                                                                                                                                                                                                                                      |
-| Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                                            |
-| Red if       | A double-click on the plane leaves no marker at the press point, or a press on a marker leaves it unselected or its inline field unopened.                                                                                                                  |
-| Mutation     | Two halves: make `placeMarker` return before `current.markers.push(marker)` in `src/editor/pointer.ts`, or make the marker's double-press branch skip `dependencies.inlineEditor.start(element)` in `onPointerDown`, so a press on a marker opens no field. |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                            |
-| Status       | tested                                                                                                                                                                                                                                                      |
+| Field        | Value                                                                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                                  |
+| Failure      | A press or double-click on the sheet fails to add a marker at the pointer, or a press on a marker fails to select it, open its field, drag it, nudge it with the arrow keys, or drop a blank one, so the author cannot author suites.                                                   |
+| Impact       | 3 (Moderate): Marker authoring is blocked until the page is reloaded; the pointer path is the core editing flow.                                                                                                                                                                        |
+| Likelihood   | 3 (Possible): Every marker placement and edit starts with one of these presses.                                                                                                                                                                                                         |
+| Tier         | medium                                                                                                                                                                                                                                                                                  |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                                                                        |
+| Red if       | A double-click on the plane leaves no marker at the press point, or a press on a marker leaves it unselected or its inline field unopened.                                                                                                                                              |
+| Mutation     | Two halves: make `placeMarker` return before `current.markers.push(marker)` in `src/editor/pointer.ts`, or make the marker's double-press branch skip `dependencies.inlineEditor.start(element)` in `pressMarker` (`src/editor/pointer.ts:198`), so a press on a marker opens no field. |
+| Verified     | read, 2026-12-22                                                                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                                                  |
 
 **Tests**
 

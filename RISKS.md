@@ -11,7 +11,7 @@ restate those rows.
 The workspace and site gates have no declared `REQ` id in `REQUIREMENTS.md`; those entries carry
 `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement, or a requirement with no test, debt.
 
-Medium+ totals: 69 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 67 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk       | Tier   | Kind           | Status   |
 | ---------- | ------ | -------------- | -------- |
@@ -21,7 +21,6 @@ Medium+ totals: 69 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-10`  | high   | test-integrity | tested   |
 | `RISK-13`  | medium | test-integrity | tested   |
 | `RISK-14`  | low    | test-integrity | low_risk |
-| `RISK-16`  | high   | model          | tested   |
 | `RISK-17`  | medium | test-integrity | tested   |
 | `RISK-18`  | high   | model          | tested   |
 | `RISK-19`  | high   | test-integrity | tested   |
@@ -82,7 +81,6 @@ Medium+ totals: 69 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-98`  | medium | test-integrity | tested   |
 | `RISK-99`  | medium | test-integrity | tested   |
 | `RISK-100` | medium | test-integrity | tested   |
-| `RISK-101` | medium | test-integrity | tested   |
 | `RISK-102` | medium | test-integrity | tested   |
 | `RISK-103` | medium | model          | tested   |
 | `RISK-104` | medium | test-integrity | tested   |
@@ -223,38 +221,6 @@ Medium+ totals: 69 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                                                                                                                            |
 
 **Tests**
-
-### RISK-16 — A duplicate-id repair deletes the wrong ticket
-
-| Field        | Value                                                                                                                                                                                                                                                                      |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                      |
-| Failure      | `normalize --apply` keeps one file per duplicated id and `rmSync`s the rest, choosing the keeper by folder match, then canonical name, then later `modified`; a wrong choice permanently deletes a ticket body, and `.devtool/` is gitignored so there is no git recovery. |
-| Impact       | 5 (Severe): a ticket's body is gone with no repair path; the board is local state outside git.                                                                                                                                                                             |
-| Likelihood   | 2 (Unlikely): needs two files sharing an id and the wrong keeper; the duplicate state is rare and the command is explicit.                                                                                                                                                 |
-| Tier         | high                                                                                                                                                                                                                                                                       |
-| Requirements | —                                                                                                                                                                                                                                                                          |
-| Red if       | Two files share an id, the intended copy is the one `compareCandidates` ranks second, and `normalize --apply` deletes it (or the dry run plans to remove it).                                                                                                              |
-| Mutation     | Invert the folder check in `compareCandidates` (`Number(check(left)) - Number(check(right))`) so a ticket in the wrong folder is kept; or prefer the numbered sibling in the canonical-name tiebreak; or prefer the earlier copy in the `modified` tiebreak.               |
-| Verified     | probe (vitest kanban-write -t "active root copy", isInItsFolder forced false → red), 2026-12-03                                                                                                                                                                            |
-| Status       | tested                                                                                                                                                                                                                                                                     |
-
-**Tests**
-
-- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
-  documented duplicate-id keeper > plans to remove the wrong-folder copy and leaves both bodies in
-  place"
-- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
-  documented duplicate-id keeper > keeps the copy in the folder its status names and its body
-  intact"
-- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
-  documented duplicate-id keeper > keeps the active root copy over a newer archived copy for an
-  active ticket"
-- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
-  documented duplicate-id keeper > keeps the canonical name over its numbered sibling, even when the
-  sibling is newer"
-- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board normalize keeps the
-  documented duplicate-id keeper > keeps the later modified copy when the folder and name rules tie"
 
 ### RISK-17 — A root text gate reads an agent scratch file it should ignore
 
@@ -1635,26 +1601,6 @@ Medium+ totals: 69 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > finds every tool:
   RISK-78"
-
-### RISK-101 — The tier's tool tree reading shrinks below the committed list
-
-| Field        | Value                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                    |
-| Failure      | The tier's tool tree reading shrinks below the committed list, so the matching `it.each` loop covers fewer members than its tier. |
-| Impact       | 3 (Moderate): tools outside the discovered set escape the shared-preset contract; recovery is a classifier fix and a re-run.      |
-| Likelihood   | 2 (Unlikely): a moved `tools/<name>` directory silently shrinks the set.                                                          |
-| Tier         | medium                                                                                                                            |
-| Requirements | —                                                                                                                                 |
-| Red if       | `toolDirectories()` differs from the committed `EXPECTED_TOOL_NAMES`.                                                             |
-| Mutation     | Add a `tools/probe/package.json`, so `toolDirectories()` differs from the committed `EXPECTED_TOOL_NAMES`.                        |
-| Verified     | read, 2026-12-19                                                                                                                  |
-| Status       | tested                                                                                                                            |
-
-**Tests**
-
-- unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > pins the expected tool
-  list to the tools/ tree: RISK-78"
 
 ### RISK-102 — An app that loses src/ passes the tier unnamed
 

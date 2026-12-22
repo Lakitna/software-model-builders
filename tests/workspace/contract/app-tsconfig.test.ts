@@ -30,7 +30,13 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { ROOT, appNames, harnessNames, toolNames } from '../../../harness/conformance/helpers';
+import {
+    ROOT,
+    appNames,
+    harnessNames,
+    packageNames,
+    toolNames,
+} from '../../../harness/conformance/helpers';
 import { appFile, toolFile } from '../helpers';
 import { readConfig } from './tsconfig-reader';
 
@@ -43,22 +49,18 @@ const APP_NAMES = appNames();
 
 /**
  * Every directory directly under `packages/`, sorted: the members `pnpm-workspace.yaml`'s
- * `packages/*` glob expands, whether or not the directory still carries `package.json`.
+ * `packages/*` glob expands, whether or not the directory still carries `package.json`. This is the
+ * deliberate truncation guard: the `pins…` case below compares it with the committed
+ * `EXPECTED_PACKAGE_NAMES`, so a stray directory without `package.json` (which the
+ * membership-guarded `packageNames()` reader omits) and a removed directory still red there. A
+ * member that lost `package.json` is still listed here and still pinned, so it is `finds every
+ * workspace package` (`PACKAGE_NAMES`, from the shared reader) that catches it.
  */
 const packageDirectories = (): string[] =>
     readdirSync(path.join(ROOT, 'packages'), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
         .toSorted((left, right) => left.localeCompare(right));
-
-/**
- * Every package under `packages/`, sorted. A package is a directory carrying `package.json`; unlike
- * an app it may be config-only, so membership does not require a `src/`.
- */
-const packageNames = (): string[] =>
-    packageDirectories().filter((name) =>
-        existsSync(path.join(ROOT, 'packages', name, 'package.json'))
-    );
 
 /**
  * A file inside a package, named in the throw when it does not exist.
@@ -142,9 +144,9 @@ const TOOL_TESTS_NAMES = TOOL_NAMES.filter((tool) =>
 );
 
 /**
- * The tools this tier must measure, committed so a deleted `tools/<name>/package.json` reds. The pin
- * case below keeps it equal to `toolDirectories()`, so a new or renamed tool fails until this list is
- * updated.
+ * The tools this tier must measure, committed so a deleted `tools/<name>/package.json` reds. The
+ * `finds every tool` case below compares it with `TOOL_NAMES`, the shared `toolNames()` reader, so
+ * a new or renamed tool fails until this list is updated.
  */
 const EXPECTED_TOOL_NAMES: string[] = [
     'app-test-config',
@@ -172,20 +174,6 @@ const TOOL_PRESETS: Record<string, string> = {
 const TOOL_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined> = {
     'baseline-drift': { allowImportingTsExtensions: true },
     'e2e-support': { types: ['node'] },
-};
-
-const toolDirectories = (): string[] => {
-    const tools = path.join(ROOT, 'tools');
-    if (!existsSync(tools)) {
-        return [];
-    }
-    return readdirSync(tools, { withFileTypes: true })
-        .filter(
-            (entry) =>
-                entry.isDirectory() && existsSync(path.join(tools, entry.name, 'package.json'))
-        )
-        .map((entry) => entry.name)
-        .toSorted((left, right) => left.localeCompare(right));
 };
 
 describe('app tsconfigs', () => {
@@ -270,10 +258,6 @@ describe('harness tsconfigs', () => {
 describe('tool tsconfigs', () => {
     it('finds every tool: RISK-78', () => {
         expect(TOOL_NAMES).toEqual(EXPECTED_TOOL_NAMES);
-    });
-
-    it('pins the expected tool list to the tools/ tree: RISK-78', () => {
-        expect(toolDirectories()).toEqual(EXPECTED_TOOL_NAMES);
     });
 
     it.each(TOOL_NAMES)(

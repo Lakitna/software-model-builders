@@ -157,4 +157,11 @@ describe('RISK-harness-scaffold-03 a rendered file is not formatted as its targe
 
         expect(formatted).toContain('const x = { a: 1 };');
     });
+
+    it('throws on a non-zero oxfmt exit and selects the parser from the target path', () => {
+        expect(() => formatTemplate('probe.ts', 'const broken = ;\n')).toThrow(
+            /Unexpected token[\s\S]*probe\.ts/u
+        );
+        expect(formatTemplate('probe.css', '.a{color:red}\n')).toContain('color: red;');
+    });
 });

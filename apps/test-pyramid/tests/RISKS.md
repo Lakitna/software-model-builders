@@ -291,8 +291,8 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                                                                                                             |
 | Requirements | `REQ-app-pyr-04`                                                                                                                                                                                                                                                                   |
 | Red if       | One click on an unselected layer's label or notes opens an editor that is not centred on the text or not focused. Or a double-click on an unlabelled layer opens no editor.                                                                                                        |
-| Mutation     | Pass the pointer press's matched `target` instead of re-resolving `layerFieldElement` after the repaint. Second: remove the `dblclick` listener from `createPointerEvents` (`apps/test-pyramid/src/editor/pointer.ts:363`).                                                        |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                   |
+| Mutation     | Pass the pointer press's matched `target` instead of re-resolving `layerFieldElement` after the repaint. Second: remove the `dblclick` listener from `createPointerEvents` (`apps/test-pyramid/src/editor/pointer.ts:389`).                                                        |
+| Verified     | read, 2026-12-22                                                                                                                                                                                                                                                                   |
 | Status       | tested                                                                                                                                                                                                                                                                             |
 
 **Tests**
@@ -419,8 +419,8 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                                                               |
 | Requirements | `REQ-app-pyr-04`                                                                                                                                                                                     |
 | Red if       | Pressing a second field leaves one editor, no second editor, or the first edit uncommitted.                                                                                                          |
-| Mutation     | Remove `dependencies.inlineEdit.commitActive()` from `pointer.ts`.                                                                                                                                   |
-| Verified     | probe (remove `commitActive()`, red second-editor count 0), 2026-11-30                                                                                                                               |
+| Mutation     | In `didDeferPressToEditor` (`packages/ui/src/canvas-pointer/dispatch.ts:78`), skip `editor.commitActive()` on an outside press so the first editor stays open and the second field's `start` no-ops. |
+| Verified     | read, 2026-12-22                                                                                                                                                                                     |
 | Status       | tested                                                                                                                                                                                               |
 
 **Tests**
@@ -513,18 +513,18 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-26 — The bottom `+` inserts above the layer or selects another one
 
-| Field        | Value                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                            |
-| Failure      | The handle's edge index is off by one, or the new index is not selected, so the layer appears on the wrong side of the selection. |
-| Impact       | 3 (Moderate): The layer lands in the wrong place; the user can drag it.                                                           |
-| Likelihood   | 2 (Unlikely): needs the bottom handle, which is half of the insert affordances.                                                   |
-| Tier         | medium                                                                                                                            |
-| Requirements | `REQ-app-pyr-03`                                                                                                                  |
-| Red if       | The bottom insert handle inserts above the selected layer or leaves another layer selected.                                       |
-| Mutation     | Make `didInsertLayerAt` insert at `context.selected` instead of the clicked `edge`.                                               |
-| Verified     | probe (`didInsertLayerAt` inserts at `context.selected`, red label order), 2026-11-30                                             |
-| Status       | tested                                                                                                                            |
+| Field        | Value                                                                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                     |
+| Failure      | The handle's edge index is off by one, or the new index is not selected, so the layer appears on the wrong side of the selection.                                                                          |
+| Impact       | 3 (Moderate): The layer lands in the wrong place; the user can drag it.                                                                                                                                    |
+| Likelihood   | 2 (Unlikely): needs the bottom handle, which is half of the insert affordances.                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                     |
+| Requirements | `REQ-app-pyr-03`                                                                                                                                                                                           |
+| Red if       | The bottom insert handle inserts above the selected layer or leaves another layer selected.                                                                                                                |
+| Mutation     | In `startInsertLayer` (`apps/test-pyramid/src/editor/pointer.ts:236`), pass `context.selected ?? edge` to `insertLayer` instead of the clicked `edge`, so the bottom handle inserts at the selected layer. |
+| Verified     | read, 2026-12-22                                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                                     |
 
 **Tests**
 
@@ -1448,37 +1448,6 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                                                                                                      |
 
 **Tests**
-
-- gui — `apps/test-pyramid/tests/e2e/boot-url.spec.ts` — "RISK-app-pyr-04 boot, default pyramid and
-  URL restore > shows no banner when only a style is shared" → remove
-- gui — `apps/test-pyramid/tests/e2e/toolbar.spec.ts` — "RISK-app-pyr-07 layer tools > shows the
-  selection-only controls only while a layer is selected" → remove
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-08 selection > highlights the
-  layer under the pointer" → remove
-- gui — `apps/test-pyramid/tests/e2e/layers.spec.ts` — "RISK-app-pyr-26 inserting > shows no insert
-  handles while nothing is selected" → remove
-- gui — `apps/test-pyramid/tests/e2e/opacity.spec.ts` — "RISK-app-pyr-24 layer opacity > is opaque
-  by default and has no separate range control" → remove
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > colour mode is
-  independent of the app theme" → remove
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-16 export title and description
-  options > lists the four options in the owner order in both dialogs" → remove
-- gui — `apps/test-pyramid/tests/e2e/export.spec.ts` — "RISK-app-pyr-62 PNG dialog > draws the width
-  field as a half-width row with its px unit" → remove
-- gui — `apps/test-pyramid/tests/e2e/share-url.spec.ts` — "RISK-app-pyr-57 URL sharing > closes the
-  share menu on an outside click" → remove
-- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-60 theme > never writes
-  the theme to the URL" → remove
-- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-60 theme > leaves the
-  model payload untouched" → remove
-- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-61 visual styles > a style
-  only changes how the pyramid looks, not what it is" → remove
-- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-61 visual styles > omits
-  the style parameter for classic" → remove
-- gui — `apps/test-pyramid/tests/e2e/theme-style.spec.ts` — "RISK-app-pyr-60 theme > remembers the
-  choice across reloads" → remove
-- gui — `apps/test-pyramid/tests/e2e/accessibility.spec.ts` — "RISK-app-pyr-54 contrast and house
-  rules > never upper-cases text and keeps tracking tight" → remove
 
 ### RISK-app-pyr-78 — The export dialog opens without its live preview
 

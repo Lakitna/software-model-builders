@@ -50,10 +50,11 @@ entries, so a wrong answer here is a gate record that certifies a tree it did no
   full test gate runs instead. The `test` gate accepts no scope flag: `pnpm gate test --ticket <id>`
   spawns the selected command when `selectTestScope` maps the delta and stores the selection on the
   record's `scope`; an unmappable delta runs the full `pnpm test` and records
-  `scope: {kind: "full", reason}`. A mapped delta with no green full `test` record at the same
-  `head` covering the delta also runs `pnpm test` in the same invocation and records
-  `scope: {kind: "full", reason}`; `check-result` keeps `scope-no-baseline` for a baseline removed
-  or a path moved after the run.
+  `scope: {kind: "full", reason}`. A mapped delta that selects a member or root suite with no green
+  full `test` record at the same `head` covering the delta also runs `pnpm test` in the same
+  invocation and records `scope: {kind: "full", reason}`, while a ledger/docs/config-only selection
+  runs nothing and needs no baseline; `check-result` keeps `scope-no-baseline` for a selected member
+  or root suite whose baseline was removed or a path moved after the run.
 
 ### REQ-harness-gate-07 — A scoped `test` record is closure evidence only when its scope covers the delta
 
@@ -61,10 +62,14 @@ entries, so a wrong answer here is a gate record that certifies a tree it did no
   same `head`, its tree differs from the scoped record only on paths in the scoped `scope.changed`,
   and the recorded `scope` covers the current delta (the selected members and root suites plus the
   changed paths under them); otherwise it blocks with a finding telling the reader to re-run
-  `pnpm gate test` for this ticket, which runs the full suite itself. A record with no `scope` (or
-  `kind: "full"`) reads as full, while a present-but-malformed `scope` blocks rather than reading as
-  full. `scaffold-result` quotes the record's `scope` (changed paths, member directories and suites)
-  and the full baseline it descends from.
+  `pnpm gate test` for this ticket, which runs the full suite itself. A no-suite selection
+  (`members: []`, `suites: []`) needs no full baseline but still blocks when the current delta
+  selects a member or root suite (`scope-under-selects`) or cannot be mapped (`scope-unmappable`); a
+  scoped record that names a selected member or root suite still needs a green full `test` record at
+  the same `head`. A record with no `scope` (or `kind: "full"`) reads as full, while a
+  present-but-malformed `scope` blocks rather than reading as full. `scaffold-result` quotes the
+  record's `scope` (changed paths, member directories and suites) and the full baseline it descends
+  from.
 
 ### REQ-harness-gate-08 — The tree inspector reports content from the record and logs, never a guess
 

@@ -38,7 +38,7 @@ When the ticket comes from a `tests/RISKS.md` audit (`agent_memory/useful_risks.
 | Test Suspect                  | `test-integrity`                                     |
 | Test Replace                  | `test-gap`                                           |
 
-The audit never dispatches a developer: file the ticket and let the orchestrator route it.
+The audit never dispatches a developer: file the ticket and let the dispatch step route it.
 
 ## Supersede in place
 

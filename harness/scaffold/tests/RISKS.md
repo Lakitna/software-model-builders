@@ -3,13 +3,13 @@
 The generic template renderer: walk, placeholder substitution and validation, formatting and target
 writes. Every row cites the unit spec that owns its proof.
 
-Medium+ totals: 2 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 3 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk                       | Tier   | Kind           | Status  |
-| -------------------------- | ------ | -------------- | ------- |
-| `RISK-harness-scaffold-01` | medium | test-integrity | tested  |
-| `RISK-harness-scaffold-02` | medium | test-integrity | tested  |
-| `RISK-harness-scaffold-03` | medium | test-integrity | partial |
+| Risk                       | Tier   | Kind           | Status |
+| -------------------------- | ------ | -------------- | ------ |
+| `RISK-harness-scaffold-01` | medium | test-integrity | tested |
+| `RISK-harness-scaffold-02` | medium | test-integrity | tested |
+| `RISK-harness-scaffold-03` | medium | test-integrity | tested |
 
 ### RISK-harness-scaffold-01 — A template render problem reaches the disk
 
@@ -63,21 +63,24 @@ Medium+ totals: 2 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 ### RISK-harness-scaffold-03 — A rendered file is not formatted as its target type
 
-| Field        | Value                                                                                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                          |
-| Failure      | `formatTemplate` ignores an oxfmt failure or passes the wrong file path so a rendered file is unchecked, unformatted or formatted for the wrong parser. |
-| Impact       | 3 (Moderate): a generated file fails the repository format check or is accepted with a formatter error hidden; fixing the formatter call recovers.      |
-| Likelihood   | 2 (Unlikely): the helper is one spawn; a path or status edit reaches it.                                                                                |
-| Tier         | medium                                                                                                                                                  |
-| Requirements | `REQ-harness-scaffold-03`                                                                                                                               |
-| Red if       | `formatTemplate` returns unformatted output for a TypeScript file or accepts a non-zero oxfmt exit.                                                     |
-| Mutation     | Return the input content unchanged from `formatTemplate` (`harness/scaffold/src/index.ts`); the formatting case reds at the `toContain`.                |
-| Verified     | read, 2026-12-21                                                                                                                                        |
-| Status       | partial                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                  |
+| Failure      | `formatTemplate` ignores an oxfmt failure or passes the wrong file path so a rendered file is unchecked, unformatted or formatted for the wrong parser.                                                         |
+| Impact       | 3 (Moderate): a generated file fails the repository format check or is accepted with a formatter error hidden; fixing the formatter call recovers.                                                              |
+| Likelihood   | 2 (Unlikely): the helper is one spawn; a path or status edit reaches it.                                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                          |
+| Requirements | `REQ-harness-scaffold-03`                                                                                                                                                                                       |
+| Red if       | `formatTemplate` returns unformatted output for a TypeScript file or accepts a non-zero oxfmt exit.                                                                                                             |
+| Mutation     | Drop the `status !== 0` throw, return the input content unchanged, or hardcode the `--stdin-filepath` extension in `formatTemplate` (`harness/scaffold/src/index.ts`); the formatting or new refusal case reds. |
+| Verified     | probe (`pnpm exec vitest run --root tmp/probe-scaffold`, red at the non-zero-oxfmt case when the `status !== 0` throw is skipped), 2026-12-22                                                                   |
+| Status       | tested                                                                                                                                                                                                          |
 
 **Tests**
 
 - unit — `harness/scaffold/tests/unit/render-template.test.ts` — "RISK-harness-scaffold-03 a
   rendered file is not formatted as its target type > formats one rendered file through the
   repository oxfmt CLI"
+- unit — `harness/scaffold/tests/unit/render-template.test.ts` — "RISK-harness-scaffold-03 a
+  rendered file is not formatted as its target type > throws on a non-zero oxfmt exit and selects
+  the parser from the target path"

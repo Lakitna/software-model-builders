@@ -119,9 +119,9 @@ Index: `index.md`; rules: `model-builders.md`.
   synchronously but defers focus and selection to `setTimeout(0)`; Playwright's `fill()` selects
   then inserts, so a selection reset landing between them appends instead of replacing.
 - **The shared editor's blur commit masks a missing explicit commit.** Removing
-  `dependencies.inlineEdit.commitActive()` still saves the open value; what reds is the second
-  editor never opening, because `start()` is a no-op while one is active. Assert the second editor's
-  count, not the first field's text.
+  `editor.commitActive()` from `didDeferPressToEditor` still saves the open value; what reds is the
+  second editor never opening, because `start()` is a no-op while one is active. Assert the second
+  editor's count, not the first field's text.
 - **A held modifier reaches the pointer events `page.mouse` sends.** `page.keyboard.down('Shift')`
   before `dragElement` or `mouseDrag` sets `shiftKey` on every drag event. Release with
   `page.keyboard.up('Shift')`; never synthesize `shiftKey` on a custom event.
@@ -209,6 +209,16 @@ Index: `index.md`; rules: `model-builders.md`.
 - **An app is an `apps/` directory with `package.json`.** `appNames()` keeps only those, so a stray
   directory is not an app, and it throws `the workspace tier found apps with no src/: <names>` when
   a member lost `src/`. A gate reads app files through `appFile()`.
+- **The package list has one owner.** `packageNames()` in `harness/conformance/helpers.ts` returns
+  the `packages/` list (directories carrying `package.json`), and
+  `tests/workspace/contract/app-tsconfig.test.ts` reads it through the shared import. Its local
+  `packageDirectories()` walk is the truncation guard: the
+  `pins the expected package list to the packages/ tree` case compares raw directories with
+  `EXPECTED_PACKAGE_NAMES`, catching a stray directory without `package.json` (which the shared
+  reader omits) and a removed directory; a member that lost `package.json` is still in both lists
+  and is caught by `finds every workspace package`. The tool list has the same single owner:
+  `toolNames()` in the same helpers file is read as `TOOL_NAMES`, and `finds every tool: RISK-78`
+  compares it with the committed `EXPECTED_TOOL_NAMES`; there is no local `toolDirectories()` walk.
 - **The workspace conformance tier ties specs to registries and registries to PNGs.** The root
   Vitest project runs both `tests/workspace` (product-shape checks) and `harness/conformance`
   (harness-convention checks) from `pnpm verify:workspace` in `verify` beside `boundaries`. The root
@@ -252,7 +262,10 @@ Index: `index.md`; rules: `model-builders.md`.
   readable, and a full `test` record at the same `head` is the baseline. The baseline must differ
   from the scoped tree only on `scope.changed`; a path it cannot prove fails closed. `check-result`
   blocks a scoped record whose scope does not cover the delta, whose baseline tree differs outside
-  `scope.changed`, or that descends from no full baseline at the same `head`.
+  `scope.changed`, or that descends from no full baseline at the same `head`. A no-suite selection
+  (`members: []`, `suites: []`) spawned nothing and needs no full baseline, but `check-result` still
+  recomputes the selection and blocks when the current delta now selects a member or root suite
+  (`scope-under-selects`) or cannot be mapped (`scope-unmappable`).
 - **Load the value procedures before judging a test or a risk.** `useful_tests.md` (default delete;
   per case; a keep needs a named medium-plus failure and the cheapest guard that observes the
   outcome) and `useful_risks.md` (default retire; retirement needs an evidence clause; never retire

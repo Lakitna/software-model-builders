@@ -958,8 +958,13 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 rasterPreviewHeight > fits
-  a wide sheet into maxWidth and scales the height with it", "never upscales a sheet narrower than
-  maxWidth", "caps a tall sheet at maxHeight", "rounds the fitted height"
+  a wide sheet into maxWidth and scales the height with it"
+- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 rasterPreviewHeight >
+  never upscales a sheet narrower than maxWidth"
+- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 rasterPreviewHeight > caps
+  a tall sheet at maxHeight"
+- unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 rasterPreviewHeight >
+  rounds the fitted height"
 - unit — `packages/ui/tests/unit/preview-strip.test.ts` — "RISK-pkg-ui-03 vectorPreviewHeight > fits
   into the maxWidth × maxHeight box without upscaling"
 

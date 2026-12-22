@@ -4,9 +4,12 @@ The closure check for a scoped `test` record.
 A scoped record is a ticket's `test` evidence only when it can convince the reviewer that the
 selection it ran covers the delta. The record stores the `scope` it applied; the predicate
 (`selectTestScope`) recomputes the selection the current delta needs, and a full `test` record at the
-same `head` proves the unchanged remainder. Fail closed: no baseline, an unmappable current delta, or
-work and changed paths outside the recorded scope are Blocking and tell the reader to re-run
-`pnpm gate test` for the ticket, which runs the full suite itself.
+same `head` proves the unchanged remainder. Fail closed: no baseline for a selection that spawned a
+member or root suite, an unmappable current delta, or work and changed paths outside the recorded
+scope are Blocking and tell the reader to re-run `pnpm gate test` for the ticket, which runs the full
+suite itself. A no-suite changed scope (`members: []`, `suites: []`) spawned nothing, so it needs no
+baseline, but the current delta still recomputes: one that now selects suite work or cannot be mapped
+still blocks.
 
 Pure: the caller supplies the records, the changed set, the workspace members and the baseline; this
 module reads nothing and writes nothing.
@@ -26,7 +29,7 @@ const finding = (code: string, message: string): Finding => ({
 /**
 Every finding the scoped `test` record raises. A record with no `scope`, or `kind: "full"`, reads as
 full and raises none; a present-but-malformed scope fails closed; a scoped record is checked against
-the delta and its full baseline.
+the delta, and its full baseline is required only when its selection ran a member or root suite.
 */
 export const scopeFindings = (context: CheckContext): Finding[] => {
     const scopedEntry = (context.records ?? []).find(({ record }) => record.gate === 'test');
@@ -45,8 +48,9 @@ export const scopeFindings = (context: CheckContext): Finding[] => {
             ),
         ];
     }
+    const ranSuites = scope.members.length > 0 || scope.suites.length > 0;
     const baselineRecord = context.baseline === undefined ? undefined : context.baseline.record;
-    if (!isFullTestBaseline(baselineRecord, scopedEntry.record)) {
+    if (ranSuites && !isFullTestBaseline(baselineRecord, scopedEntry.record)) {
         return [
             finding(
                 'scope-no-baseline',

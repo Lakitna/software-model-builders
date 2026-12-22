@@ -107,7 +107,8 @@ Boundaries:
 - No app, package or tool `src/` imports `@repo/e2e-support` (`no-src-into-e2e-support`). Only
   `tests/` may import it.
 - Acyclic runtime imports (`circular-dependencies` via `oxcruise`); boundary rules set
-  `typeOnly: false`, so `import type` edges still count. No path into `node_modules`.
+  `typeOnly: false`, which matches only non-type-only dependencies, so an `import type` edge is not
+  a boundary violation. No path into `node_modules`.
 - A `@repo/*` in app `src/` is a devDependency. A dependency ships a bare specifier the browser
   cannot resolve.
 
@@ -291,8 +292,8 @@ portability drift, not a local detail.
   `.devtool/features/`, `harness/dist`, `agent_memory/index.md` and the tier layout
   (`agent_memory/skills.md`). Naming this repo's product files, builders, style ids, output shape or
   model-builders rules breaks portability; put that in product-side docs. The no-agent-role rule is
-  `agent_memory/skills.md` § "Write for any caller"; the two kanban skills still name board roles in
-  their board-mechanics text, which that rule does not allow.
+  `agent_memory/skills.md` § "Write for any caller"; a board role name in a skill's mechanics prose
+  breaks portability.
 - `opencode.jsonc` — stays portable while it is only the read-only git permission allowlist. Adding
   repo paths, project commands, or model-builders-specific rules breaks it.
 

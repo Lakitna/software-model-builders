@@ -36,9 +36,9 @@ mode. A run that finds no change writes nothing, and you do not re-date entries 
 
 ## Constraints
 
-- **No code.** Edit nothing under `apps/`, `packages/`, `tools/`, `site/` or `tests/` except a
-  `RISKS.md` ledger. Never add, change or delete a test or gate: a missing test and a dead test are
-  both tickets, not patches.
+- **No code.** Edit nothing under `apps/`, `harness/`, `packages/`, `tools/`, `site/` or `tests/`
+  except a `RISKS.md` ledger. Never add, change or delete a test or gate: a missing test and a dead
+  test are both tickets, not patches.
 - **Delete by default; retire by evidence.** `useful_tests.md` makes deletion the test default;
   `useful_risks.md` makes retirement the risk default but requires an evidence clause. The unit of
   judgement is the case, not the entry. Never retire a real medium+ risk to close a gap: a deleted

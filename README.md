@@ -79,6 +79,12 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
 - `harness/workspace-state/` - shared git and working-tree primitives
   (`@repo/harness-workspace-state`).
 - `harness/typescript-config/` - shared tsconfig bases (`@repo/harness-typescript-config`).
+- `harness/node-tool-build/` - the generic Node CLI bundling factory: one self-contained ESM tsdown
+  config per entry (`@repo/harness-node-tool-build`).
+- `harness/test-config/` - the generic test-config factories: the unit-tier Vitest config, the
+  component-tier Playwright config and the serve command (`@repo/harness-test-config`).
+- `harness/conformance/` - the repo-wide checks of harness conventions, run against the checkout
+  root from `verify:workspace` (`@repo/harness-conformance`).
 - `harness/oxlint-config/` — the one portable strict oxlint config factory
   (`@repo/harness-oxlint-config`).
 - `tools/web-build/` - the shared web-build factory (`@repo/web-build`), a JIT library:
@@ -104,7 +110,9 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   with placeholders).
 - `site/` — the landing page (`index.html`, self-contained).
 - `tools/` - the product-layer workspace tier (`builder-scaffold`, `web-build`, `app-test-config`,
-  `site-build`, `css-audit`, `baseline-drift`, `e2e-support`), built to `tools/dist/`.
+  `site-build`, `css-audit`, `baseline-drift`, `e2e-support`): its four CLI members (`site-build`,
+  `css-audit`, `baseline-drift`, `builder-scaffold`) build to `tools/dist/`, while `web-build` and
+  `app-test-config` are JIT libraries and `e2e-support` is tests-only (`ARCHITECTURE.md` §2 and §5).
 - `tests/site/` — the site-level Playwright suite (root config on port 8090).
 - `oxcruise.config.ts` — the module-boundary rules behind `pnpm boundaries`.
 
@@ -114,18 +122,21 @@ Four tiers, and a rule about which one a test belongs in: **if the assertion is 
 unit test** — a browser is only used for what a browser uniquely proves (paint, pointer input, real
 storage, real blobs).
 
-- **Component tier** (`packages/*/tests`, `apps/*/tests/unit`, Vitest, `node` environment): model
-  operations, URL encode/decode, style registry and contrast maths, renderer geometry, export maths,
-  settings validation, the style state machine and the debounced URL writer. The one DOM call the
-  renderer makes (canvas text metrics) is stubbed by `apps/*/tests/unit/setup.ts`, which is what
-  keeps the layout numbers exact.
-- **GUI tier** (`apps/*/tests/e2e`, Playwright, Chromium + Firefox): interaction, painting, the
-  export dialogs and the visual baselines.
+- **Component tier** (`apps/*/tests/unit`, `harness/*/tests/unit`, `packages/*/tests/unit`,
+  `tools/*/tests/unit`, Vitest, `node` environment): model operations, URL encode/decode, style
+  registry and contrast maths, renderer geometry, export maths, settings validation, the style state
+  machine and the debounced URL writer. The one DOM call the renderer makes (canvas text metrics) is
+  stubbed by `apps/*/tests/unit/setup.ts`, which is what keeps the layout numbers exact.
+- **GUI tier** (`apps/*/tests/e2e`, `packages/{ui,svg}/tests/e2e`, `tools/e2e-support/tests/e2e`,
+  Playwright, Chromium + Firefox): interaction, painting, the export dialogs and the visual
+  baselines.
 - **Site tier** (`tests/site`): the assembled deployable site — landing page, every builder,
   relative URLs.
-- **Workspace tier** (`tests/workspace`, root Vitest, `node`): the conformance gates that read the
-  tree — style ids and registry order, suite registration, the baseline matrix, the source size
-  budget. Run by `pnpm verify:workspace` as part of `pnpm verify`, not by `pnpm test`.
+- **Workspace tier** (`tests/workspace`, `harness/conformance/tests`, root Vitest, `node`): the
+  conformance gates that read the tree — style ids and registry order, suite registration, the
+  baseline matrix, the source size budget. `tests/workspace` holds the product-shape checks and
+  `harness/conformance/tests` the harness-convention checks; both run by `pnpm verify:workspace` as
+  part of `pnpm verify`, not by `pnpm test`.
 
 ## TODO(owner)
 

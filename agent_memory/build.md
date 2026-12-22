@@ -140,10 +140,12 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   and fails closed. A selection with no runnable `test` script and no root suite fails closed; a
   ledger, docs or config-only delta runs no suite and records why. Root and shared config paths, an
   empty delta and an unmapped workspace path fail closed to the full `pnpm test`. Before spawning a
-  changed selection, `findFullTestBaseline` looks for a green full `test` record at the same `head`
-  that covers the tree; without one the run executes `pnpm test` and records
-  `{ kind: "full", reason }`. A `test` record always carries `scope`; only a `verify` record or a
-  pre-field record omits it, which reads as full. `pnpm verify` is unscoped.
+  changed selection whose selection names a member or root suite, `findFullTestBaseline` looks for a
+  green full `test` record at the same `head` that covers the tree; without one the run executes
+  `pnpm test` and records `{ kind: "full", reason }`. A no-suite selection (`members: []`,
+  `suites: []`) runs nothing, needs no full baseline, and records why. A `test` record always
+  carries `scope`; only a `verify` record or a pre-field record omits it, which reads as full.
+  `pnpm verify` is unscoped.
 - **A tool entry is its own self-contained bundle, so a main guard can compare module identity only
   where nothing imports the entry.** `harness/gate/src/gate.ts` guards with
   `pathToFileURL(process.argv[1]).href === import.meta.url` because no other tool entry imports the
@@ -222,10 +224,13 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   unresolved citation, an undeclared id, an unanswered checklist item, a docs-only mismatch and a
   task log whose `verify summary` row exited non-zero (a passing task may print). A scoped `test`
   record is closure evidence only under `tests.md`'s scoped-record rule; `scopeFindings` recomputes
-  the selection and `findFullTestBaseline` finds the baseline. A record with no `scope` reads as
-  full, but a malformed `scope` blocks. The Developer runs it after writing the Result
-  (`developer.md` step 8), the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking
-  finding is a stop; exit 1 on Blocking. It runs no gate, test or build and writes nothing.
+  the selection and `findFullTestBaseline` finds the baseline. A no-suite selection (`members: []`,
+  `suites: []`) needs no full baseline but still recomputes, blocking `scope-under-selects` or
+  `scope-unmappable` when the current delta changed; a selection naming a member or root suite keeps
+  the baseline rule. A record with no `scope` reads as full, but a malformed `scope` blocks. The
+  Developer runs it after writing the Result (`developer.md` step 8), the Code Reviewer first
+  (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no
+  gate, test or build and writes nothing.
 - **One gate at a time per checkout.** Every gate, `verify` and `test`, shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true`. The Playwright `webServer` in

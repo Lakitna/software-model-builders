@@ -109,10 +109,13 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
    reseed is signalled only by `GATE_BASELINE_RESEED=1` on the gate run; the drift task then lists
    the moved paths and passes. **`pnpm gate test` always decides its own scope:** it runs the
    changed selection whenever the selection predicate maps the delta and a full `test` record proves
-   the same `head`, and otherwise runs the full `pnpm test` itself; passing a scope flag is an error
-   (exit 2, no record). `pnpm check-result` blocks a scoped `test` record whose scope does not cover
-   the delta against that full baseline. Quote the output — a claim the reviewer cannot reproduce
-   from the diff is Blocking — and state any gap plainly. Mechanics:
+   the same `head` when the selection names a member or root suite, and otherwise runs the full
+   `pnpm test` itself; a no-suite selection (`members: []`, `suites: []`) runs nothing and needs no
+   baseline; passing a scope flag is an error (exit 2, no record). `pnpm check-result` blocks a
+   scoped `test` record whose scope does not cover the delta against that full baseline for a
+   selected member or root suite, and still recomputes a no-suite selection (blocking
+   `scope-under-selects` or `scope-unmappable`). Quote the output — a claim the reviewer cannot
+   reproduce from the diff is Blocking — and state any gap plainly. Mechanics:
    [Running the gate](#running-the-gate).
 8. **Write the Result section.** Start from `pnpm scaffold-result <ticket-id> <paths…>`: it fills
    `Changed`, `Commands` and the test totals from `tmp/gate/<id>/` and `git status`, and leaves
@@ -172,10 +175,13 @@ pnpm gate test --ticket <this-ticket-id>
 # -> tmp/gate/<id>/test.log + test.exit.json; the gate decides its scope itself
 ```
 
-- **The gate itself runs the full suite when it has no baseline.** A `pnpm gate test` that finds no
-  green full `test` record at the same head covering its delta runs the full `pnpm test` in the same
-  invocation and records `scope: {kind: "full", reason}`. Do not expect a `scope-no-baseline` bounce
-  — that finding now catches only a baseline deleted or a path moved after the run.
+- **The gate itself runs the full suite when it has no baseline.** A `pnpm gate test` whose
+  selection names a member or root suite and finds no green full `test` record at the same head
+  covering its delta runs the full `pnpm test` in the same invocation and records
+  `scope: {kind: "full", reason}`. A no-suite selection (`members: []`, `suites: []`) runs nothing,
+  records why, and needs no baseline. Do not expect a `scope-no-baseline` bounce — that finding now
+  catches only a selected member or root suite whose baseline was deleted or a path moved after the
+  run.
 - **No scope flags exist.** `pnpm gate test --ticket <id>` and `pnpm gate verify --ticket <id>` are
   the whole CLI surface; passing a scope flag is an unknown-argument error (exit 2, no record).
 - **Wait for the record, never sleep.** Start the gate **in the background** - the record outlives

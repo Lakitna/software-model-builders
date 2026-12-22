@@ -94,10 +94,10 @@ pnpm board coverage-handoff resolve <ticket-id> <coverage-handoff-id> --outcome 
   label, keeping its other labels; that heading is the merge-retirement close, `done` only, beside
   `## Wontfix`. The umbrella must already exist in `todo` with exactly one `size:m` label and takes
   at least two members; a member must be in `to-plan` or `todo` and `size:xs`/`size:s`.
-- `coverage-handoff` records a coverage handoff from the Code Reviewer to the
-  `test-coverage-reviewer` on its origin ticket under a board-managed `## Coverage handoff` section:
-  `open` adds a `### Coverage handoff <id> — open` record (`CH1`, `CH2`, ... the smallest unused id
-  on that ticket) with `- <key>: <value>` lines for the required fields `origin`, `created`, `tree`,
+- `coverage-handoff` records a coverage handoff from the code review to the risk-coverage audit on
+  its origin ticket under a board-managed `## Coverage handoff` section: `open` adds a
+  `### Coverage handoff <id> — open` record (`CH1`, `CH2`, ... the smallest unused id on that
+  ticket) with `- <key>: <value>` lines for the required fields `origin`, `created`, `tree`,
   `review`, `subject`, `spec`, `case`, `claim`, `ask`, `blocking` (a reason or `none`) and
   `evidence`, and adds the `coverage-handoff` label once. `resolve` changes the heading to
   `resolved`, appends `outcome`, `rows`, `tickets`, `resolution evidence` and `resolved`, and

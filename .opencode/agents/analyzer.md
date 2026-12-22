@@ -19,8 +19,8 @@ merges, `todo` order and promotion.
 ## Constraints
 
 - NEVER run `git commit`, stage, or any commit-producing command.
-- NEVER implement: write the board and `agent_memory` only, never a file under `apps/`, `packages/`,
-  `tools/`, `tests/` or `site/`.
+- NEVER implement: write the board and `agent_memory` only, never a file under `apps/`, `harness/`,
+  `packages/`, `tools/`, `tests/` or `site/`.
 - **NEVER run a test, build or verification command** — no `pnpm test`, `pnpm verify`, `pnpm build`,
   `pnpm --filter … test*`, `playwright test`, `vitest`, `tsc`, `oxlint`, `deadcode` or `deadcss`, on
   any app, package, site or workspace tier. The gate belongs to the Developer; a second runner

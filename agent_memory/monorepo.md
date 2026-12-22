@@ -142,7 +142,8 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   `oxlint-config`, `scaffold`, `test-config` and `workspace-state`, and the tool public entries
   `tools/web-build/src/tsdown.ts`, `tools/app-test-config/src/index.ts` and
   `tools/e2e-support/src/index.ts` — the TS entries actually in each `package.json` `exports`) and
-  `no-path-into-node-modules`. Every `forbid` rule sets `to.typeOnly: false`, so `import type` edges
+  `no-path-into-node-modules`. Every `forbid` rule sets `to.typeOnly: false`, which matches only
+  non-type-only dependencies, so an `import type` edge is not a boundary violation and does not
   count. Of the six `correctness` rules, only `circular-dependencies` stays `error`; the other five
   are `off` because only cycles and boundaries run and Knip owns unused code.
   `circular-dependencies` is runtime-only: oxcruise keeps `import type` edges as `type-only` kinds

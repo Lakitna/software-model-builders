@@ -55,14 +55,14 @@ change invalidated, and file a ticket for every defect you will not fix.
 - **You may settle a question with a probe under `./tmp`, read-only against the tracked tree** — a
   throwaway script, copied fixture, or regex/fixture run. Licensed, not merely tolerated: it found
   the painted-vs-hittable border, the card-first selector and the id-collision. Conditions: only
-  under `./tmp` (the gitignored gate-scratch directory) — never a file in `apps/`, `packages/`,
-  `tools/`, `tests/` or a repo root, and never a tracked-file mutation (copy it into `./tmp` first);
-  no `git` write here — a probe may read git (`show`, `log`, `diff`, `ls-files`) but never commit,
-  stage or init; delete it before the verdict, except `tmp/gate/<id>/`, whose gate record is
-  evidence and stays, and `tmp/review/<id>/verified.json`, the re-review snapshot that persists
-  beside it; say in the verdict what you ran and what it showed, quoting output. A probe cannot
-  replace the gate: if it contradicts a gate record, say so, treat the record as suspect, and call
-  it Blocking (per the evidence bullet below) — do not re-run the gate.
+  under `./tmp` (the gitignored gate-scratch directory) — never a file in `apps/`, `harness/`,
+  `packages/`, `tools/`, `tests/` or a repo root, and never a tracked-file mutation (copy it into
+  `./tmp` first); no `git` write here — a probe may read git (`show`, `log`, `diff`, `ls-files`) but
+  never commit, stage or init; delete it before the verdict, except `tmp/gate/<id>/`, whose gate
+  record is evidence and stays, and `tmp/review/<id>/verified.json`, the re-review snapshot that
+  persists beside it; say in the verdict what you ran and what it showed, quoting output. A probe
+  cannot replace the gate: if it contradicts a gate record, say so, treat the record as suspect, and
+  call it Blocking (per the evidence bullet below) — do not re-run the gate.
 - **A docs-only or prose-only diff takes the small-diff fast lane.** When the diff is documentation
   or prose and touches no code, gate, shared helper, public identifier or `RISK-*` citation, a first
   review verifies only the edited sentences against the tree: read the diff, `git show HEAD:` the
@@ -130,9 +130,12 @@ change invalidated, and file a ticket for every defect you will not fix.
       never the verdict.
     - **A scoped `test` record is closure evidence only when its scope is sound.** Read step 0's
       `pnpm check-result` run: it blocks a scoped `test` record whose `scope` does not cover the
-      current delta, or that descends from no green full `test` record at the same `head`. The
-      scaffold quotes the record's `scope` and the full baseline it descends from, so the selection
-      predicate and its own cases are what you judge; where the selection cannot be shown sound, the
+      current delta, or that descends from no green full `test` record at the same `head` when its
+      selection names a member or root suite. A no-suite selection (`members: []`, `suites: []`)
+      needs no full baseline but still recomputes, blocking `scope-under-selects` or
+      `scope-unmappable` when the current delta selects work or cannot be mapped. The scaffold
+      quotes the record's `scope` and the full baseline it descends from, so the selection predicate
+      and its own cases are what you judge; where the selection cannot be shown sound, the
       plan-boundary full regression is still required.
     - **Baselines:** read the `verify:baselines` task result in `tmp/gate/<id>/verify-parallel/` and
       the run's `tmp/gate/<id>/verify.exit.json`; the task must be green and name the moved paths

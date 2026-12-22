@@ -912,9 +912,9 @@ Medium+ totals: 41 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `harness/board/tests/unit/kanban-coverage-handoff.test.ts` — "refuses a second open
-  coverage handoff, a missing field and an unknown ticket (RISK-harness-board-45)"
+  coverage handoff, a missing field and an unknown ticket"
 - unit — `harness/board/tests/unit/kanban-coverage-handoff.test.ts` — "leaves the origin ticket path
-  unchanged and refuses a non-canonical ticket without relocating it (RISK-harness-board-45)"
+  unchanged and refuses a non-canonical ticket without relocating it"
 
 ### RISK-harness-board-46 — The audit reports an abandoned `## Wontfix` ticket instead of skipping it
 

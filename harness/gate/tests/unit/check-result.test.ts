@@ -932,6 +932,83 @@ describe('scoped test record closure (RISK-harness-gate-22)', () => {
     });
 });
 
+const NO_SUITE_SCOPE = {
+    kind: 'changed',
+    changed: ['agent_memory/tests.md'],
+    members: [],
+    suites: [],
+    reason: 'no test suite reads the changed paths (ledger, docs or config only)',
+};
+
+const noSuiteTestRecord = () => ({
+    gate: 'test',
+    path: `tmp/gate/${TICKET}/test.exit.json`,
+    record: {
+        gate: 'test',
+        ticket: TICKET,
+        exit: 0,
+        head: 'abc123',
+        tree: 'cccc2222dddd',
+        startedAt: STAMP,
+        treePaths: { 'agent_memory/tests.md': 'aaa' },
+        scope: NO_SUITE_SCOPE,
+    },
+});
+
+const noSuiteBase = () => ({
+    ticketBody: ticketBody({
+        changed: ['agent_memory/tests.md'],
+        work: ['1. Touch `agent_memory/tests.md`.'],
+    }),
+    changed: ['agent_memory/tests.md'],
+    records: [noSuiteTestRecord()],
+    members: MEMBERS,
+    baseline: undefined,
+});
+
+const noSuiteContext = (overrides: Record<string, unknown> = {}) =>
+    context(Object.assign(noSuiteBase(), overrides));
+
+describe('no-suite changed record closure (RISK-harness-gate-36)', () => {
+    it('passes a no-suite changed scope without a full baseline', () => {
+        const report = analyseResult(noSuiteContext());
+
+        expect(blocking(report)).toEqual([]);
+    });
+
+    it('blocks a no-suite changed scope when the current delta selects a member', () => {
+        const report = analyseResult(
+            noSuiteContext({
+                ticketBody: ticketBody({
+                    changed: ['apps/x/src/a.ts'],
+                    work: ['1. Add `apps/x/src/a.ts`.'],
+                }),
+                changed: ['apps/x/src/a.ts'],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-under-selects' })
+        );
+    });
+
+    it('blocks a no-suite changed scope when the current delta cannot be mapped', () => {
+        const report = analyseResult(
+            noSuiteContext({
+                ticketBody: ticketBody({
+                    changed: ['package.json'],
+                    work: ['1. Touch `package.json`.'],
+                }),
+                changed: ['package.json'],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-unmappable' })
+        );
+    });
+});
+
 const sectionOf = (result: ReturnType<typeof parseResult>, name: string): string | undefined =>
     result.sections === undefined ? undefined : result.sections.get(name);
 
@@ -1055,15 +1132,21 @@ const cliTicketBody = (
         changed?: string[];
         checklist?: string[];
         extra?: string;
+        work?: string[];
     } = {}
 ): string => {
-    const { changed = [SOURCE], checklist = DEFAULT_CHECKLIST, extra = '' } = options;
+    const {
+        changed = [SOURCE],
+        checklist = DEFAULT_CHECKLIST,
+        extra = '',
+        work = [`1. Add \`${SOURCE}\`.`],
+    } = options;
     const lines = [
         '# Check result',
         '',
         '## Work',
         '',
-        `1. Add \`${SOURCE}\`.`,
+        ...work,
         '',
         '## Manual checklist',
         '',
@@ -1449,6 +1532,30 @@ describe('check-result CLI (RISK-harness-gate-05)', () => {
         const result = run(id);
 
         expect(result.status).toBe(0);
+    });
+
+    // RISK-harness-gate-36: a no-suite changed record spawned no suite, so it needs no full baseline
+    // while the current delta still maps to no test work.
+    it('accepts a no-suite test record without a full baseline', async () => {
+        const id = 'no-suite-ticket';
+        const memoryPath = 'agent_memory/tests.md';
+        gitCommitFixture('clean for a no-suite record');
+        await mkdir(path.join(fixture.root, 'agent_memory'), { recursive: true });
+        await writeFile(path.join(fixture.root, memoryPath), 'ledger\n');
+        await writeTicket(
+            id,
+            cliTicketBody({
+                changed: [memoryPath],
+                work: [`1. Touch \`${memoryPath}\`.`],
+            })
+        );
+        const head = git(['rev-parse', 'HEAD']).trim();
+        await writeScopedTestRecord(id, NO_SUITE_SCOPE, head);
+
+        const result = run(id);
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).not.toContain('scope-no-baseline');
     });
 
     it('accepts a scoped record whose scope covers the delta against a full baseline', async () => {

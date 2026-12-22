@@ -1508,9 +1508,7 @@ async function expectSecondPlacementCentred(
     expect(Math.abs(centres[index].y - local.y)).toBeLessThanOrEqual(2);
 }
 
-test('RISK-app-tam-30 a second placement keeps a named first marker under its own press', async ({
-    page,
-}) => {
+test('a second placement keeps a named first marker under its own press', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
     const editor = page.locator('.inline-editor');

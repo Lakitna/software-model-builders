@@ -221,6 +221,8 @@ const withBaselineFallback = (
     report: GateTreeReport,
     gateRoot: string
 ): TestPlan => {
+    // A no-command plan is the deliberate no-suite case (ledger/docs/config only); it spawned no
+    // suite, so it needs no baseline and never falls back to the full suite.
     if (
         gate !== 'test' ||
         plan.command === undefined ||
