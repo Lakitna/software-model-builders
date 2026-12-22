@@ -26,6 +26,8 @@ export type { AssembleStyleOptions } from './core/style-assembly';
 
 export { STYLE_COLORS } from './core/colors';
 
+export { STYLE_TITLE_SIZES } from './core/title-size';
+
 export { groundOf, inkOf } from './core/canvas';
 export type { CanvasTokens } from './core/canvas';
 

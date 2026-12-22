@@ -3,7 +3,7 @@ High contrast: black on white (and white on black), 2px rules and Atkinson Hyper
 for a projector, a print-out or an eye that needs the extra weight. Its text pairs are held to AAA
 by the validator, because that is the promise the style makes.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
@@ -30,7 +30,7 @@ export const contrastStyle = defineStyle({
         ['Atkinson Hyperlegible', 700],
     ],
     roles: {
-        title: { family: HYPER, weight: 700, size: 21 },
+        title: { family: HYPER, weight: 700, size: STYLE_TITLE_SIZES.contrast },
         descriptor: { family: HYPER, weight: 400, size: 15, lineHeight: 22 },
         regionLabel: { family: HYPER, weight: 700, size: 15 },
         axisTitle: { family: HYPER, weight: 700, size: 14 },

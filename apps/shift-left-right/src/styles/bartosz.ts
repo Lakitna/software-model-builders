@@ -7,7 +7,7 @@ behind the light-mode app chrome and the hint in dark mode. Montserrat type (ARS
 open-source cousin). Flat color blocks, no jitter, no decoration: precision-tested software,
 grensverleggend. Every fill reaches ≥ 3:1 against its ground; chips hit ≥ 7:1.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle } from '../vocabulary';
 
@@ -18,7 +18,7 @@ export const bartoszStyle = defineStyle({
     id: 'bartosz',
     name: 'Bartosz',
     roles: {
-        title: { family: MONTSERRAT, weight: 700, size: 22 },
+        title: { family: MONTSERRAT, weight: 700, size: STYLE_TITLE_SIZES.bartosz },
         axisTitle: { family: MONTSERRAT, weight: 600, size: 14 },
         phaseLabel: { family: MONTSERRAT, weight: 600, size: 14 },
         eventLabel: { family: MONTSERRAT, weight: 700, size: 13 },

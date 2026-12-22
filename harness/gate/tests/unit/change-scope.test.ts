@@ -176,7 +176,7 @@ describe('selectTestScope (RISK-harness-gate-22)', () => {
         expect(scope.members).toStrictEqual([{ directory: 'packages/gamma', hasDependents: true }]);
         expect(scope.suites).toStrictEqual(['test:packages', 'test:site']);
         expect(testCommand(scope, 'example-root')).toBe(
-            'pnpm run test:prepare && pnpm -r --workspace-concurrency=1 --filter "...{packages/gamma}" --filter "!example-root" test && pnpm test:packages && pnpm test:site'
+            'pnpm run test:prepare && pnpm -r --workspace-concurrency=4 --filter "...{packages/gamma}" --filter "!example-root" --filter "!./apps/*" test && pnpm -r --workspace-concurrency=1 --filter "...{packages/gamma}" --filter "!example-root" --filter "!./packages/*" --filter "!./harness/*" --filter "!./tools/*" test && pnpm test:packages && pnpm test:site'
         );
     });
 
@@ -363,7 +363,7 @@ describe('testCommand (RISK-harness-gate-22)', () => {
         const scope = selectedScope(['apps/alpha/src/index.ts']);
 
         expect(testCommand(scope, 'example-root')).toBe(
-            'pnpm run test:prepare && pnpm -r --workspace-concurrency=1 --filter "...{apps/alpha}" --filter "!example-root" test && pnpm test:site'
+            'pnpm run test:prepare && pnpm -r --workspace-concurrency=1 --filter "...{apps/alpha}" --filter "!example-root" --filter "!./packages/*" --filter "!./harness/*" --filter "!./tools/*" test && pnpm test:site'
         );
     });
 
@@ -372,7 +372,7 @@ describe('testCommand (RISK-harness-gate-22)', () => {
         const scope = selectedScope(['packages/gamma/tests/unit/model.test.ts']);
 
         expect(testCommand(scope, 'example-root')).toBe(
-            'pnpm run test:prepare && pnpm -r --workspace-concurrency=1 --filter "{packages/gamma}" --filter "!example-root" test'
+            'pnpm run test:prepare && pnpm -r --workspace-concurrency=4 --filter "{packages/gamma}" --filter "!example-root" --filter "!./apps/*" test'
         );
     });
 });

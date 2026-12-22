@@ -20,11 +20,12 @@ Index: `index.md`; rules: `model-builders.md`.
   `packages/builder/src/payload.ts` reads the decompressed stream in chunks and cancels it once the
   total passes `MAX_INFLATED_BYTES`, so a crafted link rejects instead of exhausting the tab.
   `decodeHashPayload` rethrows that breach rather than retrying raw bytes as legacy JSON.
-- The shape fill wire vocabulary is one codec too (`readShapeFillFields`, `shapeFillOverrides`). An
-  absent field stays absent, one malformed field rejects the shape, and the encoder lower-cases
-  colours, clamps a density and elides 1, writing a gradient direction only when stops exist and it
-  is not the default. Opacity stays app-side: the pyramid elides its default, while the graph always
-  writes one.
+- The shape fill wire vocabulary is one codec too (`readShapeFillFields`, `shapeFillOverrides`),
+  used by the pyramid, the graph and the mindsets. An absent field stays absent, one malformed field
+  rejects the shape, and the encoder lower-cases colours, clamps a density and elides 1, writing a
+  gradient direction only when stops exist and it is not the default. Opacity stays app-side: the
+  pyramid elides its default, the graph always writes one, and the mindsets stores one only when
+  present.
 - A model colour is `#rrggbb` in either case. `isHexColor` rejects three-digit shorthand and alpha
   suffixes (`packages/builder/src/guards.ts`, `COLOR_PATTERN`) because no writer emits them.
   `parseHex`'s `#rgb` support is the picker's input path, not a payload notation.

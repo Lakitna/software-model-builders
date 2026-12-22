@@ -9,7 +9,12 @@
  * selected-curve commands in `editor/selection`.
  */
 
-import { type EditorHandlers, type PointerCandidate, createCanvasPointer } from '@repo/ui';
+import {
+    type EditorHandlers,
+    type PointerCandidate,
+    createCanvasPointer,
+    pressCandidate,
+} from '@repo/ui';
 
 import {
     type GraphModel,
@@ -120,25 +125,6 @@ function hitFieldEdit(target: Element): SVGElement | undefined {
 
 function hitCurve(target: Element): SVGElement | undefined {
     return target.closest<SVGElement>('[data-curve-index]') ?? undefined;
-}
-
-/**
-Build a press candidate from one hit test and its action, so the selector list is owned only by
-`hit` and the candidate's `match` and `consume` can never disagree.
-*/
-function pressCandidate<Hit>(
-    hit: (target: Element) => Hit | undefined,
-    action: (matched: Hit, target: Element, event: PointerEvent) => void
-): PointerCandidate {
-    return {
-        match: (target) => hit(target) !== undefined,
-        consume: (target, event) => {
-            const matched = hit(target);
-            if (matched !== undefined) {
-                action(matched, target, event);
-            }
-        },
-    };
 }
 
 export function createPointerHandling(dependencies: PointerDependencies): PointerHandling {

@@ -148,3 +148,7 @@
   `resolveTarget`).
 - A capture drag captures the pointer on the canvas, follows pointermove, commits once on pointerup,
   detaches its move/up/cancel listeners when it ends, and never commits on pointercancel.
+- `pressCandidate` builds one `{ match, consume }` candidate from one hit test and one action, so
+  both call the same hit test with the same target and pointer event and the action runs only with
+  the value the hit test matched. The hit test receives `(target, event)`, so a target-only hit test
+  is assignable too.

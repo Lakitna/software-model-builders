@@ -33,4 +33,5 @@
   repairing it. An absent field stays absent; fields belonging to the builder are ignored.
 - `shapeFillOverrides` is the encoder: colours are lower-cased, a hatch density is clamped and
   elided at 1, and a direction is written only when stops exist and it is not the default diagonal.
-- Opacity is deliberately excluded: the two models store their default differently.
+- Opacity is deliberately excluded: the pyramid elides its default, the graph always writes one, and
+  the mindsets stores one only when present, so each app parses and paints it app-side.

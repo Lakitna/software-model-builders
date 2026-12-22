@@ -10,6 +10,7 @@ import {
     CHROME_BASE,
     PATTERN_STROKE,
     PATTERN_TILE,
+    STYLE_TITLE_SIZES,
     createStyleFactory,
     defineStyleVocabulary,
     standardTextPairs,
@@ -90,7 +91,7 @@ const CLASSIC_TREATMENT: StyleRecipe = {
 Classic's roles, used as the default for a seed that overrides nothing.
 */
 const CLASSIC_ROLES: SkeletonRoles = {
-    title: { family: '', weight: 700, size: 22 },
+    title: { family: '', weight: 700, size: STYLE_TITLE_SIZES.classic },
     label: { family: '', weight: 400, size: 15 },
 };
 

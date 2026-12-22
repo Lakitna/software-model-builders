@@ -1,6 +1,6 @@
 /**
-Pins the one fill-wire rule both model parsers now share: what a shape may carry, and what of it is
-actually stored. A loosened validator here would accept a payload the model's own writers never
+Pins the one fill-wire rule the builders' model parsers share: what a shape may carry, and what of
+it is actually stored. A loosened validator here would accept a payload the model's own writers never
 produce; a loosened encoder would grow every shared URL.
 */
 import { describe, expect, it } from 'vitest';

@@ -4,7 +4,7 @@ The shared chrome contract every builder composes: history, URL state, settings,
 inline editor, the colour picker, the export dialogs and the copy control. App editors and renderers
 live in their app's ledger; this file owns the shared behaviour they all inherit.
 
-Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk             | Tier   | Kind           | Status   |
 | ---------------- | ------ | -------------- | -------- |
@@ -55,6 +55,7 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-45` | medium | export         | tested   |
 | `RISK-pkg-ui-46` | medium | export         | tested   |
 | `RISK-pkg-ui-47` | medium | editor         | tested   |
+| `RISK-pkg-ui-48` | medium | editor         | tested   |
 
 ### RISK-pkg-ui-01 — A junk stored field replaces a valid one when the export dialog opens
 
@@ -1023,3 +1024,30 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   the move, up and cancel listeners on pointerup and pointercancel"
 - unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > commits
   only on pointerup, never on a move or a cancel"
+
+### RISK-pkg-ui-48 — The press-candidate helper's match and consume disagree
+
+| Field        | Value                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                                                               |
+| Failure      | `pressCandidate` calls a different hit test for `match` and `consume` or passes different arguments, so a press matches one element and consumes another.                                                                            |
+| Impact       | 3 (Moderate): a press acts on the wrong element or a matching candidate runs no action; a second press recovers.                                                                                                                     |
+| Likelihood   | 2 (Unlikely): the helper pairs both calls once and all three apps share it.                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                               |
+| Requirements | `REQ-pkg-ui-17`                                                                                                                                                                                                                      |
+| Red if       | `match` and `consume` disagree on the hit test call or its arguments.                                                                                                                                                                |
+| Mutation     | In `pressCandidate` (`packages/ui/src/canvas-pointer/dispatch.ts`), make `match` return `false`, so `calls one hit test for both match and consume with the same target and event, and passes the matched value to the action` reds. |
+| Verified     | read, 2026-12-22                                                                                                                                                                                                                     |
+| Status       | tested                                                                                                                                                                                                                               |
+
+**Tests**
+
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-48 the press-candidate
+  helper > calls one hit test for both match and consume with the same target and event, and passes
+  the matched value to the action"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-48 the press-candidate
+  helper > runs the action only when the hit test returned a value"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-48 the press-candidate
+  helper > composes with didDispatchPointer's first-match dispatch"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-48 the press-candidate
+  helper > accepts a target-only hit function"

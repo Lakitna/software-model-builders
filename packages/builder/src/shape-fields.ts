@@ -1,18 +1,20 @@
 /**
  * The fill half of a shape's wire format, shared by every builder.
  *
- * A pyramid layer and a graph curve carry the same optional override vocabulary — a hand-picked
- * flag, a hatch name, a tint, a density, 2–8 gradient stops and a direction — and both parsers used
- * to validate it and elide it themselves. Two copies of a *wire* rule drift, and the fill rule
- * itself was unified for exactly that reason, so this is the parsing half of the same decision:
+ * A pyramid layer, a graph curve, and a mindsets region or marker carry the same optional override
+ * vocabulary — a hand-picked flag, a hatch name, a tint, a density, 2–8 gradient stops and a
+ * direction — and each parser used to validate it and elide it itself. Copies of a *wire* rule
+ * drift, and the fill rule itself was unified for exactly that reason, so this is the parsing half
+ * of the same decision:
  *
  *  - `readShapeFillFields` is the validator: absent stays absent, malformed rejects the shape.
  *  - `shapeFillOverrides` is the encoder: what actually gets stored, with the elisions that keep a
  *    URL short (a scale of 1 is the style's own density, the default diagonal is never written, and
  *    a direction without stops means nothing).
  *
- * Opacity is deliberately **not** here: the two models store it differently (the pyramid elides its
- * default, the graph always writes one), so each parser keeps its own rule.
+ * Opacity is deliberately **not** here: each builder stores it differently (the pyramid elides its
+ * default, the graph always writes one, the mindsets stores one only when present), so each parser
+ * keeps its own rule.
  */
 
 import {

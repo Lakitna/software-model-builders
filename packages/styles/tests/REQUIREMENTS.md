@@ -134,3 +134,11 @@
 - The `.css` files in `packages/styles/src/chrome/` are exactly the sheets `CHROME_SHEETS` names
   (order is not significant — both sides are sorted before comparison): a sheet file with no entry,
   or an entry with no file, is drift. A fourth sheet is one file plus one constant.
+
+### REQ-pkg-styles-14 — One title size per style
+
+- `STYLE_TITLE_SIZES` (`packages/styles/src/core/title-size.ts`) is the one home for each style's
+  `roles.title.size`, in `STYLE_MENU` order, exported from the package's public entry.
+- Every app's `src/vocabulary.ts` and `src/styles/<id>.ts` takes `roles.title.size` from that table
+  by its style id; no numeric title-size literal remains in an app. Family and weight stay the app's
+  own. Detail: `agent_memory/styles.md`.

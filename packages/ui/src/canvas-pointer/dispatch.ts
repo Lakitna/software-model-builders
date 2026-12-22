@@ -37,6 +37,26 @@ export interface PointerCandidate {
 }
 
 /**
+ * Build a press candidate from one hit test and its action, so `match` and `consume` share one
+ * selector and can never disagree. `hit` receives the target and the pointer event, so a
+ * target-only hit test is assignable too.
+ */
+export function pressCandidate<Hit>(
+    hit: (target: Element, event: PointerEvent) => Hit | undefined,
+    action: (matched: Hit, target: Element, event: PointerEvent) => void
+): PointerCandidate {
+    return {
+        match: (target, event) => hit(target, event) !== undefined,
+        consume: (target, event) => {
+            const matched = hit(target, event);
+            if (matched !== undefined) {
+                action(matched, target, event);
+            }
+        },
+    };
+}
+
+/**
  * Hand the press to the first candidate whose `match` returns true and stop there. Returns whether
  * a candidate consumed it; `false` is the caller's fallthrough (the empty canvas).
  */

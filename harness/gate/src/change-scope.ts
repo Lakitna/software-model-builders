@@ -233,12 +233,15 @@ The shell command a selection runs, or `undefined` when no suite reads the delta
 
 `pnpm run test:prepare` is the same pre-step `pnpm test` runs: the harness includes the static
 server every GUI suite spawns, and the product packages build the compiled entries the workspace
-suites spawn; the member run is `pnpm -r --workspace-concurrency=1` with one directory-scoped filter
-per changed member. `...{<dir>}`
-adds every dependent; `{<dir>}` is the member alone (a test-only change). `--filter "!<root>"`
-removes the workspace root, which devDepends on the shared config packages and whose `test` script is
-the full chain; the root suites the delta reaches are appended explicitly, so excluding it neither
-drops a suite nor records a scope that omits the full run.
+suites spawn. The member run is two phases partitioned on `apps/`: when a selected member is not under
+`apps/`, a unit phase runs at `--workspace-concurrency=4` with `--filter "!./apps/*"`; when a selected
+member is under `apps/` or has dependents, an app phase runs at `--workspace-concurrency=1` with
+`--filter "!./packages/*" --filter "!./harness/*" --filter "!./tools/*"`, so no browser suite overlaps
+another. Each phase carries one directory-scoped filter per changed member. `...{<dir>}` adds every
+dependent; `{<dir>}` is the member alone (a test-only change). `--filter "!<root>"` removes the
+workspace root, which devDepends on the shared config packages and whose `test` script is the full
+chain; the root suites the delta reaches are appended explicitly, so excluding it neither drops a
+suite nor records a scope that omits the full run.
 */
 export const testCommand = (scope: ChangedScope, rootPackage: string): string | undefined => {
     const { members, suites } = scope;
@@ -256,7 +259,16 @@ export const testCommand = (scope: ChangedScope, rootPackage: string): string | 
             }),
             `--filter "!${rootPackage}"`,
         ].join(' ');
-        parts.push(`pnpm -r --workspace-concurrency=1 ${filters} test`);
+        if (members.some((member) => !member.directory.startsWith('apps/'))) {
+            parts.push(`pnpm -r --workspace-concurrency=4 ${filters} --filter "!./apps/*" test`);
+        }
+        if (
+            members.some((member) => member.directory.startsWith('apps/') || member.hasDependents)
+        ) {
+            parts.push(
+                `pnpm -r --workspace-concurrency=1 ${filters} --filter "!./packages/*" --filter "!./harness/*" --filter "!./tools/*" test`
+            );
+        }
     }
     for (const suite of suites) {
         parts.push(`pnpm ${suite}`);

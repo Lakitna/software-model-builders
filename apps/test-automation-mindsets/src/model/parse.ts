@@ -3,14 +3,19 @@
 keeps is copied, nothing is passed through by reference. A payload that is *nearly* right is not
 partly applied — it is rejected whole.
 */
-import { isFiniteNumber, isNonEmptyString, isRecord } from '@repo/builder';
-import type { PatternName, ShapeFill } from '@repo/styles';
+import {
+    isFiniteNumber,
+    isNonEmptyString,
+    isRecord,
+    readShapeFillFields,
+    shapeFillOverrides,
+} from '@repo/builder';
+import type { ShapeFill } from '@repo/styles';
 
 import {
     MAX_MARKERS,
     MIN_POLYGON_POINTS,
     MODEL_VERSION,
-    STORED_PATTERNS,
     type AvoidSpec,
     type Marker,
     type MindsetsModel,
@@ -77,8 +82,11 @@ const parseMarker = (value: unknown): Marker | undefined => {
         }
     }
     const marker: Marker = { id: value.id, text: value.text, at, target };
-    const fill = parseShapeFill(value.fill);
-    if (fill !== undefined) {
+    if (value.fill !== undefined) {
+        const fill = parseShapeFill(value.fill);
+        if (fill === undefined) {
+            return undefined;
+        }
         marker.fill = fill;
     }
     if (isNonEmptyString(value.arrow)) {
@@ -88,50 +96,22 @@ const parseMarker = (value: unknown): Marker | undefined => {
 };
 
 /**
-A stored fill, whitelisted field by field. An unknown pattern name is dropped rather than trusted.
+A stored fill, whitelisted field by field through the shared codec. `color` and `opacity` are
+app-side (the codec excludes them); a malformed shared field rejects the whole fill.
 */
-function parseShapeFill(value: unknown): ShapeFill | undefined {
+export function parseShapeFill(value: unknown): ShapeFill | undefined {
     if (!isRecord(value) || typeof value.color !== 'string') {
         return undefined;
     }
-    const fill: {
-        color: string;
-        colorCustom?: boolean;
-        fillPattern?: PatternName;
-        patternColor?: string;
-        patternScale?: number;
-        gradientColors?: string[];
-        gradientAngle?: number;
-        opacity?: number;
-    } = { color: value.color };
-    if (value.colorCustom === true) {
-        fill.colorCustom = true;
+    const fields = readShapeFillFields(value);
+    if (fields === undefined) {
+        return undefined;
     }
-    if (typeof value.fillPattern === 'string') {
-        const pattern = STORED_PATTERNS.find((name) => name === value.fillPattern);
-        if (pattern !== undefined) {
-            fill.fillPattern = pattern;
-        }
-    }
-    if (typeof value.patternColor === 'string') {
-        fill.patternColor = value.patternColor;
-    }
-    if (isFiniteNumber(value.patternScale)) {
-        fill.patternScale = value.patternScale;
-    }
-    if (Array.isArray(value.gradientColors)) {
-        const stops = value.gradientColors.filter((stop: unknown) => typeof stop === 'string');
-        if (stops.length >= 2 && stops.length === value.gradientColors.length) {
-            fill.gradientColors = stops;
-        }
-    }
-    if (isFiniteNumber(value.gradientAngle)) {
-        fill.gradientAngle = value.gradientAngle;
-    }
+    const base = { color: value.color.toLowerCase() };
     if (isFiniteNumber(value.opacity)) {
-        fill.opacity = value.opacity;
+        return Object.assign(shapeFillOverrides(fields), base, { opacity: value.opacity });
     }
-    return fill;
+    return Object.assign(shapeFillOverrides(fields), base);
 }
 
 function parseFills(value: unknown): Record<string, ShapeFill> | undefined {

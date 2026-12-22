@@ -1,7 +1,7 @@
 /* oxlint-disable unicorn/no-null -- the guards exist to reject null; testing that is the point. */
 
 /**
-Pins the guard boundaries the two parsers rely on. Each case here is a shape a malformed share link
+Pins the guard boundaries the model parsers rely on. Each case here is a shape a malformed share link
 can actually carry, so a loosened guard (three-digit hex, an alpha suffix, a one-stop gradient) turns
 red here instead of silently accepting a payload the model's own writers never produce.
 */

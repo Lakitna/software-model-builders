@@ -2,7 +2,7 @@
 De Stijl: rectangles of primary colour with thick black rules, on cream. The planes are flat fields,
 so the 3px rule does the work a gradient would do elsewhere.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
@@ -54,7 +54,7 @@ export const deStijlStyle = defineStyle({
         ['Jost', 600],
     ],
     roles: {
-        title: { family: JOST, weight: 600, size: 21 },
+        title: { family: JOST, weight: 600, size: STYLE_TITLE_SIZES['de-stijl'] },
         descriptor: { family: JOST, weight: 400, size: 15, lineHeight: 22 },
         regionLabel: { family: JOST, weight: 600, size: 15 },
         axisTitle: { family: JOST, weight: 500, size: 14 },

@@ -2,7 +2,7 @@
 De Stijl (Rietveld / Mondriaan): flat primary fields separated by heavy black rules, right angles
 only, geometric Jost lettering, an outer frame. The composition is a grid; the graph is just in it.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle } from '../vocabulary';
 
@@ -13,7 +13,7 @@ export const deStijlStyle = defineStyle({
     id: 'de-stijl',
     name: 'De Stijl',
     roles: {
-        title: { family: JOST, weight: 500, size: 21 },
+        title: { family: JOST, weight: 500, size: STYLE_TITLE_SIZES['de-stijl'] },
         axisTitle: { family: JOST, weight: 500, size: 14 },
         phaseLabel: { family: JOST, weight: 600, size: 14 },
         eventLabel: { family: JOST, weight: 600, size: 13 },

@@ -4,7 +4,7 @@ The original look, extracted verbatim from the pre-style-system renderer so that
 fonts, per-curve stored colors (`colorSource: 'data'`), plain-halo labels, no frame, no jitter,
 Klein-blue accent chrome.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { PALETTE } from '../model';
 import { defineStyle } from '../vocabulary';
@@ -13,7 +13,7 @@ export const classicStyle = defineStyle({
     id: 'classic',
     name: 'Classic',
     roles: {
-        title: { family: '', weight: 700, size: 22 },
+        title: { family: '', weight: 700, size: STYLE_TITLE_SIZES.classic },
         axisTitle: { family: '', weight: 600, size: 14 },
         phaseLabel: { family: '', weight: 600, size: 15 },
         eventLabel: { family: '', weight: 700, size: 14 },

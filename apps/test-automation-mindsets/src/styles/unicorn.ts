@@ -2,7 +2,7 @@
 Unicorn: pastel gradient fields, rounded type and a pink sheet. The fills are gradients rather than
 flat colour, so the boundaries are drawn with a soft violet rule.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
@@ -39,7 +39,7 @@ export const unicornStyle = defineStyle({
         ['Quicksand', 500],
     ],
     roles: {
-        title: { family: FREDOKA, weight: 700, size: 23 },
+        title: { family: FREDOKA, weight: 700, size: STYLE_TITLE_SIZES.unicorn },
         descriptor: { family: QUICKSAND, weight: 500, size: 15, lineHeight: 22 },
         regionLabel: { family: FREDOKA, weight: 600, size: 15 },
         axisTitle: { family: FREDOKA, weight: 600, size: 14 },

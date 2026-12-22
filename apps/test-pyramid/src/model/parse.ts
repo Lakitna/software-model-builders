@@ -84,7 +84,7 @@ function parseLayers(rawLayers: readonly unknown[]): GeneratorLayer[] | undefine
 
 /**
 The validated fields of one layer that are this builder's own. The fill overrides come from
-`readShapeFillFields`, which both models share.
+`readShapeFillFields`, the shared fill codec every builder uses.
 */
 interface LayerFields {
     readonly label: string;

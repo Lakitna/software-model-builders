@@ -1,8 +1,13 @@
 /**
-RISK-app-tam-05 — the model travels in the URL: encode/decode is lossless and rejects junk.
+RISK-app-tam-05 — the model travels in the URL: encode/decode round-trips to the normalised stored
+form and rejects junk.
+RISK-app-tam-01 — a payload with a malformed fill field, an unknown pattern name included, is
+rejected whole.
 
 Both halves are async (the shared envelope DEFLATEs through a stream), so every call is awaited.
 */
+import { decodeHashPayload, encodeHashPayload } from '@repo/builder';
+import { patched } from '@repo/e2e-support';
 import { describe, expect, it } from 'vitest';
 
 import { createDefaultModel, type MindsetsModel } from '../../src/model';
@@ -41,6 +46,71 @@ describe('encodeModel / decodeModel', () => {
     it('round-trips markers, a leader, a fill override and non-ASCII text', async () => {
         const model = withEverything();
         expect(await decodeModel(await encodeModel(model))).toEqual(model);
+    });
+
+    it('round-trips a normalisable fill to its normalised stored form', async () => {
+        const model = createDefaultModel();
+        model.fills = {
+            everything: {
+                color: '#2F6F4F',
+                colorCustom: true,
+                patternColor: '#AABBCC',
+                patternScale: 9,
+                gradientColors: ['#AABBCC', '#DDEEFF'],
+                gradientAngle: 135,
+            },
+        };
+        model.markers.push({
+            id: 'm1',
+            text: 'Smoke suite',
+            at: { x: 8, y: 3 },
+            target: undefined,
+            fill: {
+                color: '#1F4E79',
+                patternColor: '#AABBCC',
+                patternScale: 0.1,
+                opacity: 0.4,
+            },
+        });
+
+        const expected = createDefaultModel();
+        expected.fills = {
+            everything: {
+                color: '#2f6f4f',
+                colorCustom: true,
+                patternColor: '#aabbcc',
+                patternScale: 3,
+                gradientColors: ['#aabbcc', '#ddeeff'],
+            },
+        };
+        expected.markers.push({
+            id: 'm1',
+            text: 'Smoke suite',
+            at: { x: 8, y: 3 },
+            target: undefined,
+            fill: {
+                color: '#1f4e79',
+                patternColor: '#aabbcc',
+                patternScale: 0.5,
+                opacity: 0.4,
+            },
+        });
+
+        const encoded = await encodeModel(model);
+        expect(await decodeHashPayload(encoded)).toEqual(expected);
+        expect(await decodeModel(encoded)).toEqual(expected);
+        expect(model.fills.everything.patternColor).toBe('#AABBCC');
+        expect(model.fills.everything.patternScale).toBe(9);
+        const marker = model.markers.at(0);
+        const markerFill = marker === undefined ? undefined : marker.fill;
+        expect(markerFill === undefined ? undefined : markerFill.patternScale).toBe(0.1);
+    });
+
+    it('RISK-app-tam-01 decodes a payload carrying an unknown pattern name to undefined', async () => {
+        const model = patched(createDefaultModel(), {
+            fills: { everything: { color: '#2f6f4f', fillPattern: 'zigzag' } },
+        });
+        expect(await decodeModel(await encodeHashPayload(model))).toBeUndefined();
     });
 
     it('produces URL-safe characters only', async () => {

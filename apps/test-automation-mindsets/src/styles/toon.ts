@@ -5,7 +5,7 @@ on warm paper — the same look the pyramid and the graph ship, adapted to a pla
 The ink outline is what makes the loud fills legitimate: the boundaries are drawn, not implied by
 fill contrast (`requireStyleValidator(vocabulary, STYLES)`, bound in `styles/index.ts`).
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
@@ -38,7 +38,7 @@ export const toonStyle = defineStyle({
         ['Comic Neue', 700],
     ],
     roles: {
-        title: { family: BALOO, weight: 800, size: 22 },
+        title: { family: BALOO, weight: 800, size: STYLE_TITLE_SIZES.toon },
         descriptor: { family: COMIC, weight: 400, size: 15, lineHeight: 22 },
         regionLabel: { family: BALOO, weight: 600, size: 15 },
         axisTitle: { family: BALOO, weight: 600, size: 14 },

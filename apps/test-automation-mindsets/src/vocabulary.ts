@@ -9,6 +9,7 @@
 import {
     CHROME_BASE,
     RECIPES,
+    STYLE_TITLE_SIZES,
     createStyleFactory,
     defineStyleVocabulary,
     hasUnoutlinedSolidFills,
@@ -30,7 +31,7 @@ System stack used when a bundled family is unavailable.
 const STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 const ROLES: MindsetsRoles = {
-    title: { family: '', weight: 700, size: 22 },
+    title: { family: '', weight: 700, size: STYLE_TITLE_SIZES.classic },
     descriptor: { family: '', weight: 400, size: 15, lineHeight: 22 },
     regionLabel: { family: '', weight: 700, size: 15 },
     axisTitle: { family: '', weight: 600, size: 14 },

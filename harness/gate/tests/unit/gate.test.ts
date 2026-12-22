@@ -195,7 +195,7 @@ describe('startGate spawns the planned command (RISK-harness-gate-22)', () => {
         recorder.finish();
 
         expect(recorder.commands).toStrictEqual([
-            'pnpm run test:prepare && pnpm -r --workspace-concurrency=1 --filter "...{apps/alpha}" --filter "!example-root" test && pnpm test:site',
+            'pnpm run test:prepare && pnpm -r --workspace-concurrency=1 --filter "...{apps/alpha}" --filter "!example-root" --filter "!./packages/*" --filter "!./harness/*" --filter "!./tools/*" test && pnpm test:site',
         ]);
         const { scope } = readGateRecord(gateDirectory(TICKET), 'test');
         if (scope === undefined || scope.kind !== 'changed') {

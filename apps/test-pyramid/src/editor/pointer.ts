@@ -10,7 +10,12 @@
  * module's.
  */
 
-import { type EditorHandlers, type PointerCandidate, createCanvasPointer } from '@repo/ui';
+import {
+    type EditorHandlers,
+    type PointerCandidate,
+    createCanvasPointer,
+    pressCandidate,
+} from '@repo/ui';
 
 import { type PyramidModel, canAddLayer, clampWidth, insertLayer, reorderLayer } from '../model';
 import { edgeGeometry, layerHeightFor, unitFor } from '../render';
@@ -60,25 +65,6 @@ function hitLayerField(target: Element): LayerFieldHit | undefined {
 
 function hitLayerBody(target: Element): SVGElement | undefined {
     return target.closest<SVGElement>('path[data-layer-index]') ?? undefined;
-}
-
-/**
-Build a press candidate from one hit test and its action, so the selector list is owned only by
-`hit` and the candidate's `match` and `consume` can never disagree.
-*/
-function pressCandidate<Hit>(
-    hit: (target: Element) => Hit | undefined,
-    action: (matched: Hit, target: Element, event: PointerEvent) => void
-): PointerCandidate {
-    return {
-        match: (target) => hit(target) !== undefined,
-        consume: (target, event) => {
-            const matched = hit(target);
-            if (matched !== undefined) {
-                action(matched, target, event);
-            }
-        },
-    };
 }
 
 export interface PointerDependencies {

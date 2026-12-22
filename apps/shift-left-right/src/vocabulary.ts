@@ -11,6 +11,7 @@ import {
     CHROME_BASE,
     PATTERN_STROKE,
     PATTERN_TILE,
+    STYLE_TITLE_SIZES,
     createStyleFactory,
     defineStyleVocabulary,
     hasUnoutlinedSolidFills,
@@ -85,7 +86,7 @@ const CLASSIC_TREATMENT: StyleRecipe = {
 Classic's roles, used as the default for a seed that overrides nothing.
 */
 const CLASSIC_ROLES: GraphRoles = {
-    title: { family: '', weight: 700, size: 22 },
+    title: { family: '', weight: 700, size: STYLE_TITLE_SIZES.classic },
     axisTitle: { family: '', weight: 600, size: 14 },
     phaseLabel: { family: '', weight: 600, size: 15 },
     eventLabel: { family: '', weight: 700, size: 14 },

@@ -34,11 +34,13 @@ Index: `index.md`; rules: `model-builders.md`.
   outline width (`regionOutline`, `layerOutline` or `curveOutline`) is 0 and whose fills are solid.
 - **The model title is one size per style across the builders (owner rule).** The sheet's title
   (`roles.title`, `data-edit-field="title"`) uses the same size in the pyramid, the graph and the
-  mindsets for a given style; the graph's `styles/<id>.ts` seeds carry those sizes and are the
-  reference the other two copy. Family and weight stay the app's own, as does every other role.
-  Unifying a title size means editing the pyramid's and mindsets' seeds and reseeding their canvas
-  baselines; the ink-top share fixes the ink top (`layout-and-export.md`), so no band moves and the
-  reseed is glyphs only.
+  mindsets for a given style. That size's one home is `STYLE_TITLE_SIZES`
+  (`packages/styles/src/core/title-size.ts`), exported from `@repo/styles`; every app's
+  `vocabulary.ts` and `src/styles/<id>.ts` seed takes `roles.title.size` from it by style id, so no
+  seed carries the number twice and a change to it repaints all three builders at once (a deliberate
+  visual change that owns the three apps' canvas baseline reseed). Family and weight stay the app's
+  own, as does every other role. The ink-top share fixes the ink top (`layout-and-export.md`), so no
+  band moves and a reseed is glyphs only.
 - **`bartosz`** (bartosz.nl brand) is deliberately sparse: "the brand only has 2-3 colours, lean
   into it". White ground with purple `#5A2CBC` ink and purple-only fills in light, night purple
   `#150C2E` with lilac fills in dark, and every fill at least 3:1 on its ground so

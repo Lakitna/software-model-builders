@@ -62,7 +62,7 @@ export function isNonEmptyString(value: unknown): value is string {
 }
 
 /**
-True for a string or `undefined`: the "optional text field" shape both models use.
+True for a string or `undefined`: the "optional text field" shape the builders use.
 */
 export function isOptionalString(value: unknown): value is string | undefined {
     return value === undefined || typeof value === 'string';

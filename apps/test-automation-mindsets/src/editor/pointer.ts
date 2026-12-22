@@ -8,7 +8,7 @@
  * `editor/state.ts` and the draft bookkeeping from `editor/draft.ts`.
  */
 
-import { type PointerCandidate, createCanvasPointer } from '@repo/ui';
+import { type PointerCandidate, createCanvasPointer, pressCandidate } from '@repo/ui';
 
 import { MAX_MARKERS, mindsetAt, nextMarkerId, type Marker, type MindsetsModel } from '../model';
 import type { MarkerHit } from '../render/marker-hit';
@@ -36,25 +36,6 @@ interface MarkerUnder {
 interface MarkerDragHit {
     readonly marker: Marker;
     readonly mode: 'body' | 'leader';
-}
-
-/**
-Build a press candidate from one hit test and its action, so the hit test is owned once and the
-candidate's `match` and `consume` can never disagree.
-*/
-function pressCandidate<Hit>(
-    hit: (target: Element, event: PointerEvent) => Hit | undefined,
-    action: (matched: Hit, target: Element, event: PointerEvent) => void
-): PointerCandidate {
-    return {
-        match: (target, event) => hit(target, event) !== undefined,
-        consume: (target, event) => {
-            const matched = hit(target, event);
-            if (matched !== undefined) {
-                action(matched, target, event);
-            }
-        },
-    };
 }
 
 export interface PointerDependencies {

@@ -10,7 +10,7 @@ Coordinates are model units: `x` is test scope in percent (`0`–`100`), `y` is 
 people (`1`–`1000`, logarithmic). Every polygon and every marker is expressed that way, so the
 renderer maps once and nothing downstream needs to know about pixels.
 */
-import type { PatternName, ShapeFill } from '@repo/styles';
+import type { ShapeFill } from '@repo/styles';
 
 /**
 Region ids are data, not a union: a model may carry more mindsets than the two presets ship.
@@ -148,16 +148,3 @@ Markers are the only thing the author adds one at a time; the cap keeps a link s
 editor's hit-testing sane.
 */
 export const MAX_MARKERS = 40;
-
-/**
-Fill patterns a stored override may name. Kept as a list so a tampered payload cannot introduce a
-pattern the renderer does not know.
-*/
-export const STORED_PATTERNS: readonly PatternName[] = [
-    'none',
-    'diag45',
-    'diag-45',
-    'cross',
-    'dots',
-    'horizontal',
-];

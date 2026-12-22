@@ -3,7 +3,7 @@ Black-and-white engineering drawing, hand-drawn and wall-art grade: wobbled ink 
 patterns instead of fills, a double border frame, lettering-architect handwriting with mono
 annotations. The graph reads as a drawing sheet.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle } from '../vocabulary';
 
@@ -15,7 +15,7 @@ export const draftsmanStyle = defineStyle({
     id: 'draftsman',
     name: 'Draftsman',
     roles: {
-        title: { family: HAND, weight: 400, size: 24 },
+        title: { family: HAND, weight: 400, size: STYLE_TITLE_SIZES.draftsman },
         axisTitle: { family: HAND, weight: 400, size: 16 },
         phaseLabel: { family: HAND, weight: 400, size: 16 },
         eventLabel: { family: HAND, weight: 400, size: 15 },

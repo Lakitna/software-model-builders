@@ -2,7 +2,7 @@
 Coloured-pencil hatching inside an engineering frame. The regions are hatched rather than filled, so
 the ramp is the muted pencil set the recipe cycles.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
@@ -18,7 +18,7 @@ export const draftsmanStyle = defineStyle({
         muted: { light: '#a8a293', dark: '#4a5361' },
         danger: { light: pencils.red, dark: '#ff8a9c' },
     }),
-    roles: { title: { family: '', weight: 700, size: 24 } },
+    roles: { title: { family: '', weight: 700, size: STYLE_TITLE_SIZES.draftsman } },
     chrome: {
         light: { '--accent': '#1f4e79' },
         dark: { '--accent': '#9cc3e8' },

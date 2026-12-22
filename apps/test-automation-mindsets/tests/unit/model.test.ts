@@ -3,6 +3,7 @@ RISK-app-tam-01 / RISK-app-tam-02 / RISK-app-tam-03 — the model validates its 
 renderer.
 RISK-app-tam-04 — model shape and default: the mindset parameters are the model's own polygons, a
 marker is `{ id, text, at, target }`, and the default is the Full preset with no markers.
+RISK-app-tam-05 — a valid fill parses to its normalised stored form.
 RISK-app-tam-35 — the region list has no fixed length: a six-region model still parses and still
 answers.
 */
@@ -31,6 +32,17 @@ const withMarker = (): MindsetsModel => {
         at: { x: 8, y: 3 },
         target: undefined,
     });
+    return model;
+};
+
+const regionWithFill = (fill: object): MindsetsModel =>
+    patched(createDefaultModel(), { fills: { everything: fill } });
+
+const markerWithFill = (fill: object): MindsetsModel => {
+    const model = createDefaultModel();
+    model.markers = [
+        patched({ id: 'm1', text: 'Smoke suite', at: { x: 5, y: 5 }, target: undefined }, { fill }),
+    ];
     return model;
 };
 
@@ -141,6 +153,76 @@ describe('parseModel', () => {
         const modelBoundary = modelRegion === undefined ? undefined : modelRegion.boundary;
         expect(parsedBoundary).not.toBe(modelBoundary);
         expect(parsedBoundary).toEqual(modelBoundary);
+    });
+});
+
+describe('RISK-app-tam-01 parseModel rejects malformed shared fill fields whole', () => {
+    it('rejects an unknown fillPattern on a region fill', () => {
+        expect(
+            parseModel(regionWithFill({ color: '#2f6f4f', fillPattern: 'zigzag' }))
+        ).toBeUndefined();
+    });
+
+    it('rejects an unknown fillPattern on a marker fill', () => {
+        expect(
+            parseModel(markerWithFill({ color: '#1f4e79', fillPattern: 'zigzag' }))
+        ).toBeUndefined();
+    });
+
+    it('rejects a non-hex patternColor', () => {
+        expect(
+            parseModel(regionWithFill({ color: '#2f6f4f', patternColor: '#abc' }))
+        ).toBeUndefined();
+    });
+
+    it('rejects a non-finite patternScale or gradientAngle', () => {
+        expect(
+            parseModel(regionWithFill({ color: '#2f6f4f', patternScale: Number.POSITIVE_INFINITY }))
+        ).toBeUndefined();
+        expect(
+            parseModel(
+                regionWithFill({
+                    color: '#2f6f4f',
+                    gradientColors: ['#000000', '#ffffff'],
+                    gradientAngle: Number.NaN,
+                })
+            )
+        ).toBeUndefined();
+    });
+
+    it('rejects a gradientColors entry that is not a hex colour', () => {
+        expect(
+            parseModel(regionWithFill({ color: '#2f6f4f', gradientColors: ['#000000', 'red'] }))
+        ).toBeUndefined();
+    });
+});
+
+describe('RISK-app-tam-05 parseModel stores the normalised fill form', () => {
+    it('normalises uppercase colours, an out-of-band density and the default gradient direction', () => {
+        const model = patched(createDefaultModel(), {
+            fills: {
+                everything: {
+                    color: '#2F6F4F',
+                    colorCustom: true,
+                    fillPattern: 'diag45',
+                    patternColor: '#AABBCC',
+                    patternScale: 9,
+                    gradientColors: ['#AABBCC', '#DDEEFF'],
+                    gradientAngle: 135,
+                },
+            },
+        });
+        const parsed = parseModel(model);
+        expect(parsed === undefined ? undefined : parsed.fills).toEqual({
+            everything: {
+                color: '#2f6f4f',
+                colorCustom: true,
+                fillPattern: 'diag45',
+                patternColor: '#aabbcc',
+                patternScale: 3,
+                gradientColors: ['#aabbcc', '#ddeeff'],
+            },
+        });
     });
 });
 

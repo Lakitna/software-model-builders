@@ -23,6 +23,7 @@ import {
 } from './dispatch';
 
 export type { CaptureDragHandlers } from './capture-drag';
+export { pressCandidate } from './dispatch';
 export type { PointerCandidate, PressControl, PressEditor } from './dispatch';
 
 export interface CanvasPointerOptions {

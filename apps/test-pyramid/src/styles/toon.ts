@@ -2,7 +2,7 @@
 Cartoon: wobbly ink outlines around every layer, rounded corners, sticker-shadow bubble labels and a
 saturated playful palette on warm paper. Drawn by an enthusiastic inker.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle } from '../vocabulary';
 
@@ -14,7 +14,7 @@ export const toonStyle = defineStyle({
     id: 'toon',
     name: 'Cartoon',
     roles: {
-        title: { family: BALOO, weight: 800, size: 22 },
+        title: { family: BALOO, weight: 800, size: STYLE_TITLE_SIZES.toon },
         label: { family: BALOO, weight: 600, size: 15 },
         notes: { family: COMIC, weight: 700, size: 13, lineHeight: 17 },
         descriptor: { family: COMIC, weight: 400, size: 13, lineHeight: 17 },

@@ -2,7 +2,7 @@
 Bartosz: white pill labels on violet fields, Montserrat throughout, no frame — the house's own
 button language, which is why its type reaches the chrome as well.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle, mindsetsCanvas } from '../vocabulary';
 
@@ -36,7 +36,7 @@ export const bartoszStyle = defineStyle({
         ['Montserrat', 700],
     ],
     roles: {
-        title: { family: MONTSERRAT, weight: 700, size: 22 },
+        title: { family: MONTSERRAT, weight: 700, size: STYLE_TITLE_SIZES.bartosz },
         descriptor: { family: MONTSERRAT, weight: 400, size: 15, lineHeight: 22 },
         regionLabel: { family: MONTSERRAT, weight: 600, size: 15 },
         axisTitle: { family: MONTSERRAT, weight: 600, size: 14 },

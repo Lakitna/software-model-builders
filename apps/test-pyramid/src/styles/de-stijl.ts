@@ -3,7 +3,7 @@ De Stijl (Rietveld / Mondriaan): flat primary fields separated by heavy black ru
 only, geometric Jost lettering, an outer frame and a vertical rule dividing pyramid from legend. The
 composition is a grid; the pyramid is just in it.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle } from '../vocabulary';
 
@@ -14,7 +14,7 @@ export const deStijlStyle = defineStyle({
     id: 'de-stijl',
     name: 'De Stijl',
     roles: {
-        title: { family: JOST, weight: 500, size: 21 },
+        title: { family: JOST, weight: 500, size: STYLE_TITLE_SIZES['de-stijl'] },
         label: { family: JOST, weight: 600, size: 15 },
         notes: { family: JOST, weight: 400, size: 12.5, lineHeight: 16 },
         descriptor: { family: JOST, weight: 400, size: 12.5, lineHeight: 16 },

@@ -4,7 +4,7 @@ Institute for low-vision readers), oversized chips with 2px borders, and a palet
 fill reaches ≥ 3:1 against the ground while all text pairs reach ≥ 7:1. No jitter, no shadows, no
 decoration — maximum legibility.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle } from '../vocabulary';
 
@@ -15,7 +15,7 @@ export const contrastStyle = defineStyle({
     id: 'contrast',
     name: 'High contrast',
     roles: {
-        title: { family: HYPER, weight: 700, size: 21 },
+        title: { family: HYPER, weight: 700, size: STYLE_TITLE_SIZES.contrast },
         axisTitle: { family: HYPER, weight: 700, size: 14 },
         phaseLabel: { family: HYPER, weight: 700, size: 14 },
         eventLabel: { family: HYPER, weight: 700, size: 13 },

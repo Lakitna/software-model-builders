@@ -3,9 +3,11 @@
 Index: `index.md`; rules: `model-builders.md`. Site-wide.
 
 - **Layout:** a pnpm workspace (`apps/*`, `harness/*`, `packages/*`, `tools/*`) with no Turborepo.
-  Root scripts delegate to `pnpm -r`; root `test` pins `--workspace-concurrency=1` because two
-  browser suites at once CPU-starve each other. Ports: pyramid 8081, graph 8082, mindsets 8100,
-  `@repo/ui` 8083, `@repo/svg` 8084, `@repo/e2e-support` 8085, site suite 8090.
+  Root scripts delegate to `pnpm -r`; root `test` runs the non-app workspace members at
+  `--workspace-concurrency=4`, then `apps/*` at `--workspace-concurrency=1`; `apps/*` and the
+  `test:packages` / `test:site` suites stay serial because two browser suites at once CPU-starve
+  each other. Ports: pyramid 8081, graph 8082, mindsets 8100, `@repo/ui` 8083, `@repo/svg` 8084,
+  `@repo/e2e-support` 8085, site suite 8090.
 - **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`. `tsrs` is the
   workspace typecheck CLI, exact-pinned; `typescript` stays at the root for the VS Code tsdk and
   every member that invokes a typecheck script declares `tsrs` in `devDependencies` instead of

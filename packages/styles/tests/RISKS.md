@@ -3,7 +3,7 @@
 The fill rule, colour maths, contrast audit, hatch tile and style registry every builder reads. App
 style seeds and renderers live in their app's ledger; this file owns the shared contract they cite.
 
-Medium+ totals: 54 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 55 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind           | Status |
 | -------------------- | ------ | -------------- | ------ |
@@ -61,6 +61,7 @@ Medium+ totals: 54 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-styles-54` | medium | render         | tested |
 | `RISK-pkg-styles-55` | medium | render         | tested |
 | `RISK-pkg-styles-56` | medium | render         | tested |
+| `RISK-pkg-styles-57` | medium | render         | tested |
 
 ### RISK-pkg-styles-01 — A stored opacity outside the shared bounds is painted as-is
 
@@ -1151,3 +1152,27 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 
 - unit — `packages/styles/tests/unit/fills.test.ts` — "fillForShape > treats a data-coloured style
   as \"skip the palette\", not \"skip the fills\""
+
+### RISK-pkg-styles-57 — One builder retypes a style's title size
+
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                                                                     |
+| Failure      | One builder retypes a style's title size so the same style's title drifts between apps.                                                                                                    |
+| Impact       | 3 (Moderate): the same style's title size differs in one builder; switching style or rebuilding recovers.                                                                                  |
+| Likelihood   | 2 (Unlikely): only a seed or vocabulary edit that re-types the number reaches it; every shipped style currently reads the shared table.                                                    |
+| Tier         | medium                                                                                                                                                                                     |
+| Requirements | `REQ-pkg-styles-14`                                                                                                                                                                        |
+| Red if       | An app's `title` role declaration carries a numeric `size:` literal instead of a `STYLE_TITLE_SIZES` reference, or `STYLE_TITLE_SIZES` holds a style's size other than its recorded value. |
+| Mutation     | Replace `STYLE_TITLE_SIZES.toon` with `21` in `apps/test-pyramid/src/styles/toon.ts`, or change `toon` in `packages/styles/src/core/title-size.ts`.                                        |
+| Verified     | read, 2026-12-22                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `packages/styles/tests/unit/title-size.test.ts` — "RISK-pkg-styles-57 STYLE_TITLE_SIZES >
+  every app title role takes its size from STYLE_TITLE_SIZES, never a numeric literal"
+- unit — `packages/styles/tests/unit/title-size.test.ts` — "RISK-pkg-styles-57 STYLE_TITLE_SIZES >
+  keys exactly the STYLE_MENU ids, each a positive recorded title size"
+- unit — `packages/styles/tests/unit/title-size.test.ts` — "RISK-pkg-styles-57 STYLE_TITLE_SIZES >
+  every app file that declares a title role value-imports STYLE_TITLE_SIZES from @repo/styles"

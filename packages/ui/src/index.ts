@@ -117,7 +117,7 @@ export type { ExportSettingsBase, SettingsStore } from './settings';
 export { startGesture } from './gesture';
 export type { GestureOptions, GestureState } from './gesture';
 
-export { createCanvasPointer } from './canvas-pointer';
+export { createCanvasPointer, pressCandidate } from './canvas-pointer';
 export type {
     CanvasPointer,
     CanvasPointerOptions,

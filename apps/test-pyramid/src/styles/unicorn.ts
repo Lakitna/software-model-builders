@@ -4,7 +4,7 @@ shadows, glitter is scattered across the whole sheet, and Fredoka rounds everyth
 its life. Unapologetically too much — that is the point. Text contrast stays readable (deep plum on
 white bubbles) per the house rules.
 */
-import { STYLE_COLORS } from '@repo/styles';
+import { STYLE_COLORS, STYLE_TITLE_SIZES } from '@repo/styles';
 
 import { defineStyle } from '../vocabulary';
 
@@ -16,7 +16,7 @@ export const unicornStyle = defineStyle({
     id: 'unicorn',
     name: 'Unicorn',
     roles: {
-        title: { family: FREDOKA, weight: 700, size: 23 },
+        title: { family: FREDOKA, weight: 700, size: STYLE_TITLE_SIZES.unicorn },
         label: { family: FREDOKA, weight: 600, size: 15 },
         notes: { family: QUICKSAND, weight: 500, size: 13, lineHeight: 17 },
         descriptor: { family: QUICKSAND, weight: 400, size: 12.5, lineHeight: 16 },

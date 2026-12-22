@@ -97,18 +97,18 @@ Medium+ totals: 85 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-01 — A malformed `#p=` payload is partly applied instead of rejected whole
 
-| Field        | Value                                                                                                                                                               |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                               |
-| Failure      | A share-link payload with one malformed region is repaired or its bad entry is skipped, so the editor opens on a model the author never had instead of the default. |
-| Impact       | 3 (Moderate): The wrong model replaces the default; the user can notice and clear the hash or reload.                                                               |
-| Likelihood   | 2 (Unlikely): a corrupt payload needs a truncated or hand-edited link, but the parse gate is the only thing between it and the editor.                              |
-| Tier         | medium                                                                                                                                                              |
-| Requirements | `REQ-app-tam-03`                                                                                                                                                    |
-| Red if       | A payload with one non-object region, or a duplicate region id, is handed back as a model with that entry dropped instead of rejected whole.                        |
-| Mutation     | In `parseRegions`, `continue` instead of `return undefined` when `parseRegion` rejects an entry.                                                                    |
-| Verified     | read, 2026-12-01                                                                                                                                                    |
-| Status       | tested                                                                                                                                                              |
+| Field        | Value                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                          |
+| Failure      | A share-link payload with one malformed region or shared fill field is repaired or its bad entry is skipped, so the editor opens on a model the author never had instead of the default.                       |
+| Impact       | 3 (Moderate): The wrong model replaces the default; the user can notice and clear the hash or reload.                                                                                                          |
+| Likelihood   | 2 (Unlikely): a corrupt payload needs a truncated or hand-edited link, but the parse gate is the only thing between it and the editor.                                                                         |
+| Tier         | medium                                                                                                                                                                                                         |
+| Requirements | `REQ-app-tam-03`                                                                                                                                                                                               |
+| Red if       | A payload with one non-object region, a duplicate region id, or a malformed shared fill field (an unknown `fillPattern` included) is handed back as a model with that entry dropped instead of rejected whole. |
+| Mutation     | In `parseRegions`, `continue` instead of `return undefined` when `parseRegion` rejects an entry, or in `parseShapeFill` keep a fill whose shared `readShapeFillFields` answered `undefined`.                   |
+| Verified     | read, 2026-12-01                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                         |
 
 **Tests**
 
@@ -116,6 +116,18 @@ Medium+ totals: 85 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   `parseModel > rejects a region with a degenerate polygon`
 - unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
   `parseModel > rejects a non-finite coordinate, a duplicate id and too many markers`
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-01 parseModel rejects malformed shared fill fields whole > rejects an unknown fillPattern on a region fill`
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-01 parseModel rejects malformed shared fill fields whole > rejects an unknown fillPattern on a marker fill`
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-01 parseModel rejects malformed shared fill fields whole > rejects a non-hex patternColor`
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-01 parseModel rejects malformed shared fill fields whole > rejects a non-finite patternScale or gradientAngle`
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-01 parseModel rejects malformed shared fill fields whole > rejects a gradientColors entry that is not a hex colour`
+- unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
+  `encodeModel / decodeModel > RISK-app-tam-01 decodes a payload carrying an unknown pattern name to undefined`
 
 ### RISK-app-tam-02 — A future model version is accepted as today's model
 
@@ -179,23 +191,27 @@ Medium+ totals: 85 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-05 — A valid `#p=` link loses a marker field
 
-| Field        | Value                                                                                                                                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                                              |
-| Failure      | A shared link restores the markers but loses a leader target, a fill override, the leader colour or a non-ASCII character, so the recipient edits a different model. |
-| Impact       | 4 (Major): The shared model is wrong in a way the user notices on inspection; a fresh link or manual repair is needed.                                               |
-| Likelihood   | 3 (Possible): any shared link that carries a marker with a leader or a fill reaches it.                                                                              |
-| Tier         | high                                                                                                                                                                 |
-| Requirements | `REQ-app-tam-02`                                                                                                                                                     |
-| Red if       | A valid `#p=` link comes back missing any marker field it carried.                                                                                                   |
-| Mutation     | Drop `marker.arrow = value.arrow` (or the `target` assignment) from `parseMarker`.                                                                                   |
-| Verified     | read, 2026-12-01                                                                                                                                                     |
-| Status       | tested                                                                                                                                                               |
+| Field        | Value                                                                                                                                                                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                                                                                                                         |
+| Failure      | A shared link restores the markers but loses a leader target, a fill override, the leader colour or a non-ASCII character, or a fill comes back in a different form from its normalised stored form (colours lower-cased, density clamped, default direction elided), so the recipient edits a different model. |
+| Impact       | 4 (Major): The shared model is wrong in a way the user notices on inspection; a fresh link or manual repair is needed.                                                                                                                                                                                          |
+| Likelihood   | 3 (Possible): any shared link that carries a marker with a leader or a fill reaches it.                                                                                                                                                                                                                         |
+| Tier         | high                                                                                                                                                                                                                                                                                                            |
+| Requirements | `REQ-app-tam-02`                                                                                                                                                                                                                                                                                                |
+| Red if       | A valid `#p=` link comes back missing any marker field it carried, or a normalisable fill does not round-trip to its normalised stored form.                                                                                                                                                                    |
+| Mutation     | Drop `marker.arrow = value.arrow` (or the `target` assignment) from `parseMarker`.                                                                                                                                                                                                                              |
+| Verified     | read, 2026-12-01                                                                                                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                                                                                                          |
 
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
   `encodeModel / decodeModel > round-trips markers, a leader, a fill override and non-ASCII text`
+- unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
+  `encodeModel / decodeModel > round-trips a normalisable fill to its normalised stored form`
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-05 parseModel stores the normalised fill form > normalises uppercase colours, an out-of-band density and the default gradient direction`
 
 ### RISK-app-tam-06 — The y axis is not logarithmic
 

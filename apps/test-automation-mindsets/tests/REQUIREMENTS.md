@@ -15,16 +15,20 @@ before the test that proves it.
 
 ### REQ-app-tam-02 — URL round-trip
 
-- `#p=` carries the whole model losslessly — title, description, regions, avoid zones, colour
-  overrides, and markers with their leaders — and junk is rejected instead of half-applied
-  (`wire.test.ts`, `toolbar.spec.ts` "both toggles travel in the share link"; the envelope is
-  `REQ-pkg-ui-06`).
+- `#p=` carries the whole model — title, description, regions, avoid zones, colour overrides, and
+  markers with their leaders — with every fill round-tripped to its normalised stored form (colours
+  lower-cased, a hatch density clamped and elided at 1, a gradient direction kept only with stops
+  and not at the default diagonal, a stored `opacity` preserved), and junk is rejected instead of
+  half-applied (`wire.test.ts`, `toolbar.spec.ts` "both toggles travel in the share link"; the
+  envelope is `REQ-pkg-ui-06`).
 
 ### REQ-app-tam-03 — Model validation
 
 - `parseModel` accepts only this builder's shape and rejects the payload **whole**: wrong version,
   an empty or malformed region list, a duplicate id, a polygon with fewer than three points, a
-  non-finite coordinate, or too many markers (`model.test.ts`).
+  non-finite coordinate, too many markers, or a malformed shared fill field on a region or marker —
+  including an unknown `fillPattern`, a non-hex `patternColor`, a non-finite `patternScale` or
+  `gradientAngle`, or a `gradientColors` entry that is not a hex colour (`model.test.ts`).
 
 ### REQ-app-tam-04 — Export
 
