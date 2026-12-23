@@ -5,7 +5,7 @@ unit-tier Vitest factory and the component-tier Playwright factory. The app-shap
 product-side. The package's unit tier reads the returned configs directly, so a row with no test is
 a gap even where every consumer suite is green.
 
-Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 8 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                          | Tier   | Kind           | Status |
 | ----------------------------- | ------ | -------------- | ------ |
@@ -16,6 +16,7 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | `RISK-harness-test-config-05` | medium | test-integrity | tested |
 | `RISK-harness-test-config-06` | high   | test-integrity | tested |
 | `RISK-harness-test-config-07` | medium | test-integrity | tested |
+| `RISK-harness-test-config-08` | medium | test-integrity | tested |
 
 ### RISK-harness-test-config-01 — The unit tier leaves `node` for a DOM-capable environment
 
@@ -162,3 +163,23 @@ Medium+ totals: 7 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 
 - unit — `harness/test-config/tests/unit/web-server.test.ts` — "RISK-harness-test-config-07 the
   component GUI factory collects from tests/e2e > keeps testDir at tests/e2e"
+
+### RISK-harness-test-config-08 — The component GUI factory stops running tests in parallel
+
+| Field        | Value                                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                     |
+| Failure      | The component factory sets `fullyParallel` to `false`, so tests within one package GUI spec file run serially in a single worker and an order-coupled spec that only passes after a sibling test in the same file passes unseen; every consumer suite stays green. |
+| Impact       | 3 (Moderate): a coupled package GUI test is no longer evidence; the loss is invisible until the coupling exposes itself.                                                                                                                                           |
+| Likelihood   | 2 (Unlikely): a factory edit; the setting is one boolean correct today.                                                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                             |
+| Requirements | `REQ-harness-test-config-02`                                                                                                                                                                                                                                       |
+| Red if       | The config returned by `defineComponentTestConfig()` does not report `fullyParallel: true`.                                                                                                                                                                        |
+| Mutation     | Set `fullyParallel: false` in `defineComponentTestConfig`.                                                                                                                                                                                                         |
+| Verified     | read, 2026-12-23                                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                             |
+
+**Tests**
+
+- unit — `harness/test-config/tests/unit/web-server.test.ts` — "RISK-harness-test-config-08 the
+  component GUI factory runs tests in parallel > reports fullyParallel true"

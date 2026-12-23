@@ -1,6 +1,7 @@
 /**
- * RISK-harness-test-config-06 / RISK-harness-test-config-07 — the component GUI factory's web server
- * builds before it serves and collects from `tests/e2e`.
+ * RISK-harness-test-config-06 / RISK-harness-test-config-07 / RISK-harness-test-config-08 — the
+ * component GUI factory's web server builds before it serves, collects from `tests/e2e` and runs
+ * tests in parallel.
  *
  * The factory returns Playwright's config as plain data, so the command is read directly: no
  * browser. The build-then-serve contract itself is `agent_memory/tests.md` ("Playwright plumbing");
@@ -50,5 +51,14 @@ describe('RISK-harness-test-config-07 the component GUI factory collects from te
         // A drift here moves every consumer suite's spec root, and Playwright's no-tests error only
         // names it when the new directory holds no specs at all.
         expect(defineComponentTestConfig({ port: 1 }).testDir).toBe('./tests/e2e');
+    });
+});
+
+describe('RISK-harness-test-config-08 the component GUI factory runs tests in parallel', () => {
+    it('reports fullyParallel true', () => {
+        // With `false`, tests in one spec file run serially in a single worker, so an order-coupled
+        // spec passes unseen while every consumer suite stays green.
+        expect(defineComponentTestConfig({ port: 1 }).fullyParallel).toBe(true);
+        expect(defineComponentTestConfig({ port: 1, webServer: false }).fullyParallel).toBe(true);
     });
 });

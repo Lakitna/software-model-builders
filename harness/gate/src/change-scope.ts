@@ -9,8 +9,9 @@ logic is sound; the record stores the selection it applied (`GateRecord.scope`).
 
 Soundness is the point: over-selection is cheap, under-selection is a false green. A delta the tier
 reads but this predicate cannot map - the root manifest, the lockfile, the root test configs, the
-shared harness configs and bundling factory, the gate itself, or a new/deleted member - refuses and
-says the full test gate runs instead; `gate.ts` then fails closed to the full suite.
+shared harness configs and bundling factory, the gate's selection/closure core files, or a
+new/deleted member - refuses and says the full test gate runs instead; `gate.ts` then fails closed
+to the full suite.
 A path no suite in the tier reads (a ledger, `agent_memory/`, a lint/knip/oxcruise config) selects
 nothing and records why.
 

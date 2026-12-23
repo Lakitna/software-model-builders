@@ -26,9 +26,10 @@ before the test that proves it.
 
 - `parseModel` accepts only this builder's shape and rejects the payload **whole**: wrong version,
   an empty or malformed region list, a duplicate id, a polygon with fewer than three points, a
-  non-finite coordinate, too many markers, or a malformed shared fill field on a region or marker —
-  including an unknown `fillPattern`, a non-hex `patternColor`, a non-finite `patternScale` or
-  `gradientAngle`, or a `gradientColors` entry that is not a hex colour (`model.test.ts`).
+  non-finite coordinate, too many markers, or a malformed fill field on a region or marker —
+  including a non-hex `color`, a present non-finite `opacity`, an unknown `fillPattern`, a non-hex
+  `patternColor`, a non-finite `patternScale` or `gradientAngle`, or a `gradientColors` entry that
+  is not a hex colour (`model.test.ts`).
 
 ### REQ-app-tam-04 — Export
 

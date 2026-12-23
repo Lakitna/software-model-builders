@@ -21,7 +21,7 @@ and tool tiers.
 
 `typecheck` deliberately stays in the parallel phase: every workspace package exports `./src/*.ts`,
 so type-checking never needs a built `dist/`. `build` stays in its own phase because both it and
-`typecheck` run `tsc -p tsconfig.node.json` with `composite: true`, and two writers on the same
+`typecheck` run `tsrs -p tsconfig.node.json` with `composite: true`, and two writers on the same
 `.tsbuildinfo` file is a corruption risk this gate should not take.
 
 Phases are gated: a failed phase skips the ones after it, so a lint slip does not pay for a build.

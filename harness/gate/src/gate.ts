@@ -11,12 +11,12 @@ and, for a test run, `scope`.
 
 The `test` gate always decides its own scope; there is no scope flag. It maps the changed set to the
 test work with `selectTestScope()` and spawns that command instead of `pnpm test`, storing the
-selection on the record. Before spawning a changed selection, `startGate` checks for a green full
+selection on the record. Before accepting a changed selection, `startGate` checks for a green full
 `test` record at the same committed head that covers the tree (`findFullTestBaseline`); without one it
 runs the full `pnpm test` in the same invocation and records `scope: {kind: "full", reason}`, rather
 than writing a scoped record `check-result` would bounce. A delta the predicate cannot map also falls
 back to the full `pnpm test` and records `{kind: "full", reason}`; a delta only ledger/docs/config
-paths touch runs no suite and records why.
+paths touch runs no suite and records why when the whole-tree changed set lies in `scope.changed`.
 
 The ticket id is required: the directory belongs to one ticket, so two agents running gates on the
 same working tree cannot overwrite each other's evidence. `owner` is the one id for runs that belong
@@ -48,8 +48,10 @@ import {
     type GateRecord,
     type GateTreeReport,
 } from './gate-record';
+import { normalizePath } from './check-result/parse';
 import { findFullTestBaseline } from './test-baseline';
-import { readGitExact, treeReport } from '@repo/harness-workspace-state';
+import { readTicketBody } from './ticket-scope';
+import { changedFiles, readGitExact, treeReport } from '@repo/harness-workspace-state';
 
 const readGit = (): string => {
     try {
@@ -113,7 +115,7 @@ export const parseArguments = (arguments_: readonly string[]): GateArguments => 
 /**
 Every gate is serialised per checkout, `verify` included. Both kinds run the tree's single `build`
 (`pnpm -r build` then `assemble-site`, which wipes `dist/` before repopulating it) and both
-typecheck with `tsc -p tsconfig.node.json` against the packages' shared `composite`
+typecheck with `tsrs -p tsconfig.node.json` against the packages' shared `composite`
 `tsconfig.node.tsbuildinfo`, so two runs would race one write target and could each record `exit: 0`
 over a build the other process wrote. A `test` run additionally shares the Playwright suites' fixed
 ports and `reuseExistingServer`: the run that **spawned** a `serve` server kills it when that run
@@ -212,23 +214,26 @@ The plan to spawn: the changed plan unless no green full `test` record at this c
 its tree. `check-result` would block such a scoped record with `scope-no-baseline`, so the run pays
 the full suite in this invocation instead and records `{kind: "full", reason}`. `clearGateRecord`
 already removed this ticket's previous record, so it cannot be its own baseline. `gateRoot` holds
-the sibling ticket directories and defaults to the parent of this ticket's directory.
+the sibling ticket directories and defaults to the parent of this ticket's directory. A no-suite
+plan (no command) needs no baseline only when every whole-tree changed path is in `scope.changed`;
+an unlisted changed path must be covered by the same-head full baseline or the run falls back full.
 */
-const withBaselineFallback = (
-    gate: string,
-    plan: TestPlan,
-    head: string,
-    report: GateTreeReport,
-    gateRoot: string
-): TestPlan => {
-    // A no-command plan is the deliberate no-suite case (ledger/docs/config only); it spawned no
-    // suite, so it needs no baseline and never falls back to the full suite.
-    if (
-        gate !== 'test' ||
-        plan.command === undefined ||
-        plan.scope === undefined ||
-        plan.scope.kind !== 'changed'
-    ) {
+interface BaselineRequest {
+    readonly gate: string;
+    readonly head: string;
+    readonly report: GateTreeReport;
+    readonly gateRoot: string;
+    readonly changed: readonly string[];
+}
+
+const withBaselineFallback = (plan: TestPlan, request: BaselineRequest): TestPlan => {
+    const { gate, head, report, gateRoot, changed } = request;
+    if (gate !== 'test' || plan.scope === undefined || plan.scope.kind !== 'changed') {
+        return plan;
+    }
+    const recordedChanged = new Set(plan.scope.changed.map((file) => normalizePath(file)));
+    const hasUnlistedChange = changed.some((file) => !recordedChanged.has(normalizePath(file)));
+    if (plan.command === undefined && !hasUnlistedChange) {
         return plan;
     }
     const partial: Partial<GateRecord> = {
@@ -271,13 +276,28 @@ export const startGate = (
     // the paths and content of every tracked change and every untracked file the run saw.
     const report = seams.report ?? treeReport();
     const head = seams.head ?? readGit();
-    const plan = withBaselineFallback(
+    const wholeTreeChanged = gate === 'test' ? (seams.changes ?? changedFiles()) : undefined;
+    const ticketBody =
+        seams.ticketBody ?? readTicketBody(seams.ticketRoot ?? process.cwd(), ticket);
+    const planSeams: StartGateSeams = {
+        changes: wholeTreeChanged ?? seams.changes,
+        ticketBody,
+        trackedPaths: Object.keys(report.treePaths),
+        members: seams.members,
+        rootPackage: seams.rootPackage,
+        spawner: seams.spawner,
+        head: seams.head,
+        report: seams.report,
+        gateRoot: seams.gateRoot,
+        ticketRoot: seams.ticketRoot,
+    };
+    const plan = withBaselineFallback(planTestRun(gate, planSeams), {
         gate,
-        planTestRun(gate, seams),
         head,
         report,
-        seams.gateRoot ?? path.dirname(directory)
-    );
+        gateRoot: seams.gateRoot ?? path.dirname(directory),
+        changed: wholeTreeChanged ?? [],
+    });
     const record: GateRecord = initialGateRecord({
         gate,
         ticket,

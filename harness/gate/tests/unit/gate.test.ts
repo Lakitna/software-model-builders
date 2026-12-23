@@ -173,6 +173,49 @@ describe('planTestRun (RISK-harness-gate-22)', () => {
         expect(plan.command).toBeUndefined();
         expect(plan.scope).toMatchObject({ kind: 'changed', members: [], suites: [] });
     });
+
+    // RISK-harness-gate-22: the selection input is the ticket's declared ## Work delta, so a
+    // sibling refused path or another member outside Work neither vetoes nor widens the selection.
+    it('scopes the changed input to the ticket Work delta', () => {
+        const plan = planTestRun('test', {
+            changes: [
+                'apps/alpha/src/index.ts',
+                'apps/beta/src/index.ts',
+                'harness/gate/src/gate.ts',
+            ],
+            members: MEMBERS,
+            rootPackage: 'example-root',
+            ticketBody: ['## Work', '', '1. Edit `apps/alpha/src/index.ts`.', ''].join('\n'),
+        });
+
+        expect(plan.command).toBe(
+            'pnpm run test:prepare && pnpm -r --workspace-concurrency=1 --filter "...{apps/alpha}" --filter "!example-root" --filter "!./packages/*" --filter "!./harness/*" --filter "!./tools/*" test && pnpm test:site'
+        );
+        expect(plan.scope).toStrictEqual({
+            kind: 'changed',
+            changed: ['apps/alpha/src/index.ts'],
+            members: [{ directory: 'apps/alpha', hasDependents: true }],
+            suites: ['test:site'],
+            reason: 'changed scope: 1 member, 1 root suite',
+        });
+    });
+
+    // RISK-harness-gate-22: with no ticket body the whole changed set is the input, so the same
+    // refused sibling path still falls back to the full suite.
+    it('keeps the whole-tree fallback when no ticket body is supplied', () => {
+        const plan = planTestRun('test', {
+            changes: [
+                'apps/alpha/src/index.ts',
+                'apps/beta/src/index.ts',
+                'harness/gate/src/gate.ts',
+            ],
+            members: MEMBERS,
+            rootPackage: 'example-root',
+        });
+
+        expect(plan.command).toBe('pnpm test');
+        expect(plan.scope).toMatchObject({ kind: 'full' });
+    });
 });
 
 describe('startGate spawns the planned command (RISK-harness-gate-22)', () => {
@@ -203,6 +246,36 @@ describe('startGate spawns the planned command (RISK-harness-gate-22)', () => {
         }
         expect(scope.members).toStrictEqual([{ directory: 'apps/alpha', hasDependents: true }]);
         expect(scope.suites).toStrictEqual(['test:site']);
+    });
+
+    // RISK-harness-gate-22: startGate passes the ticket body into the plan, so a sibling refused
+    // path outside Work does not force the full suite and the record's scope names only the ticket
+    // path.
+    it('scopes the start plan to the ticket Work delta', () => {
+        const recorder = createRecorder();
+        const gateRoot = fixtureGateRoot();
+        writeBaseline(gateRoot);
+
+        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {
+            changes: ['apps/alpha/src/index.ts', 'harness/gate/src/gate.ts'],
+            members: MEMBERS,
+            rootPackage: 'example-root',
+            head: FIXTURE_HEAD,
+            report: FIXTURE_REPORT,
+            gateRoot,
+            ticketBody: ['## Work', '', '1. Edit `apps/alpha/src/index.ts`.', ''].join('\n'),
+            spawner: recorder.spawner,
+        });
+        recorder.finish();
+
+        expect(recorder.commands).toStrictEqual([
+            'pnpm run test:prepare && pnpm -r --workspace-concurrency=1 --filter "...{apps/alpha}" --filter "!example-root" --filter "!./packages/*" --filter "!./harness/*" --filter "!./tools/*" test && pnpm test:site',
+        ]);
+        const { scope } = readGateRecord(gateDirectory(TICKET), 'test');
+        if (scope === undefined || scope.kind !== 'changed') {
+            throw new Error('expected the record to carry a changed scope');
+        }
+        expect(scope.changed).toStrictEqual(['apps/alpha/src/index.ts']);
     });
 
     // RISK-harness-gate-22: an unmappable delta spawns the full gate and marks the record full with the
@@ -316,6 +389,62 @@ describe('startGate baseline pre-check (RISK-harness-gate-24)', () => {
         expect(recorder.commands).toStrictEqual(['pnpm test']);
         const record = readGateRecord(gateDirectory(TICKET), 'test');
         expect(record.scope).toMatchObject({ kind: 'full' });
+    });
+
+    // RISK-harness-gate-24: a no-suite ticket delta beside an unlisted whole-tree changed path
+    // still needs a same-head full baseline covering the tree; without one it pays the full suite.
+    it('falls back for a no-suite ticket delta with an unlisted changed path and no baseline', () => {
+        const recorder = createRecorder();
+        const gateRoot = fixtureGateRoot();
+        mkdirSync(gateRoot, { recursive: true });
+
+        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {
+            changes: ['agent_memory/tests.md', 'apps/alpha/src/index.ts'],
+            members: MEMBERS,
+            rootPackage: 'example-root',
+            head: FIXTURE_HEAD,
+            report: FIXTURE_REPORT,
+            gateRoot,
+            ticketBody: ['## Work', '', '1. Touch `agent_memory/tests.md`.', ''].join('\n'),
+            spawner: recorder.spawner,
+        });
+        recorder.finish();
+
+        expect(recorder.commands).toStrictEqual(['pnpm test']);
+        const record = readGateRecord(gateDirectory(TICKET), 'test');
+        expect(record.scope).toStrictEqual({
+            kind: 'full',
+            reason: 'no green full test record at this head covers the delta, so the full test gate ran',
+        });
+    });
+
+    // RISK-harness-gate-24: a same-head full baseline covering the whole tree keeps a no-suite
+    // ticket delta beside an unlisted changed path.
+    it('keeps a no-suite ticket delta when a same-head full baseline covers the whole tree', () => {
+        const recorder = createRecorder();
+        const gateRoot = fixtureGateRoot();
+        writeBaseline(gateRoot);
+
+        startGate('test', TICKET, path.join(gateDirectory(TICKET), 'unused.lock'), {
+            changes: ['agent_memory/tests.md', 'apps/alpha/src/index.ts'],
+            members: MEMBERS,
+            rootPackage: 'example-root',
+            head: FIXTURE_HEAD,
+            report: FIXTURE_REPORT,
+            gateRoot,
+            ticketBody: ['## Work', '', '1. Touch `agent_memory/tests.md`.', ''].join('\n'),
+            spawner: recorder.spawner,
+        });
+        recorder.finish();
+
+        expect(recorder.commands).toStrictEqual([]);
+        const record = readGateRecord(gateDirectory(TICKET), 'test');
+        expect(record.scope).toMatchObject({
+            kind: 'changed',
+            changed: ['agent_memory/tests.md'],
+            members: [],
+            suites: [],
+        });
     });
 });
 

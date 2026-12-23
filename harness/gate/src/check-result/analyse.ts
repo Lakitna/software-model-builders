@@ -51,6 +51,7 @@ export interface CheckContext {
     readonly members?: readonly WorkspaceMember[];
     readonly drift?: readonly string[];
     readonly changed: readonly string[];
+    readonly scopeChanged?: readonly string[];
     readonly actualTree?: string;
     readonly fileMtimes?: Record<string, string | undefined>;
     readonly declarations: {

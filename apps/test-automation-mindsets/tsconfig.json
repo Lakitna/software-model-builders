@@ -1,5 +1,5 @@
 {
-  // Browser app bundled by tsdown; tsc only type-checks it. Every compilerOption comes from the
+  // Browser app bundled by tsdown; tsrs only type-checks it. Every compilerOption comes from the
   // shared preset.
   "extends": "@repo/harness-typescript-config/browser-app.json",
   "include": ["src"],

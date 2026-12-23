@@ -257,11 +257,20 @@ export const claimPathsOf = (context: PathContext, result: ParsedResult): Set<st
 };
 
 /**
+The ticket's `## Work` edit targets resolved against `candidates`: the declared delta the `test`
+gate scopes its selection input to and `check-result` recomputes the closure from.
+*/
+export const workPathsOf = (body: string, candidates: ReadonlySet<string>): Set<string> => {
+    const work = topSection(body, '## Work') ?? '';
+    return resolveTokens(extractPathTokens(work), candidates);
+};
+
+/**
 Resolve each token to a repo-relative path: a full path is kept, and a bare file name that is itself
 a changed/tracked candidate resolves to that exact path first. Only then does the unique-basename
 rule apply, because a token equal to a candidate is already a complete repo-relative path.
 */
-const resolveTokens = (tokens: Set<string>, candidates: Set<string>): Set<string> => {
+const resolveTokens = (tokens: Set<string>, candidates: ReadonlySet<string>): Set<string> => {
     const resolved = new Set<string>();
     for (const token of tokens) {
         if (token.includes('/')) {

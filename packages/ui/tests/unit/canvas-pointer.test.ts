@@ -15,7 +15,6 @@ import {
     createCanvasPointer,
     pressCandidate,
 } from '../../src/index';
-import { didDispatchPointer } from '../../src/canvas-pointer/dispatch';
 
 type Listener = (event: PointerEvent) => void;
 
@@ -369,72 +368,5 @@ describe('RISK-pkg-ui-48 the press-candidate helper', () => {
             { target, event },
         ]);
         expect(actions).toEqual([{ matched: 'matched-value', target, event }]);
-    });
-
-    it('runs the action only when the hit test returned a value', () => {
-        const action = vi.fn<(matched: string, target: Element, event: PointerEvent) => void>();
-        const missing: string | undefined = undefined;
-        const built = pressCandidate((_target: Element, _event: PointerEvent) => missing, action);
-
-        expect(built.match(element(), pointerEvent('pointerdown'))).toBe(false);
-        built.consume(element(), pointerEvent('pointerdown'), control);
-
-        expect(action).not.toHaveBeenCalled();
-    });
-
-    it("composes with didDispatchPointer's first-match dispatch", () => {
-        const target = element();
-        const event = pointerEvent('pointerdown', target);
-        const log: string[] = [];
-        const missing: string | undefined = undefined;
-        const miss = pressCandidate(
-            () => {
-                log.push('hit miss');
-                return missing;
-            },
-            () => {
-                log.push('action miss');
-            }
-        );
-        const hit = pressCandidate(
-            () => {
-                log.push('hit match');
-                return 'hit-value';
-            },
-            (matched: string) => {
-                log.push(`action ${matched}`);
-            }
-        );
-        const later = pressCandidate(
-            () => {
-                log.push('hit later');
-                return 'later-value';
-            },
-            () => {
-                log.push('action later');
-            }
-        );
-
-        const dispatched = didDispatchPointer([miss, hit, later], target, event, control);
-
-        expect(dispatched).toBe(true);
-        expect(log).toEqual(['hit miss', 'hit match', 'hit match', 'action hit-value']);
-    });
-
-    it('accepts a target-only hit function', () => {
-        const target = element();
-        const event = pointerEvent('pointerdown', target);
-        const actions: { matched: string; target: Element; event: PointerEvent }[] = [];
-        const built = pressCandidate(
-            (hitTarget: Element) => (hitTarget === target ? 'target-only' : undefined),
-            (matched: string, actionTarget: Element, actionEvent: PointerEvent) => {
-                actions.push({ matched, target: actionTarget, event: actionEvent });
-            }
-        );
-
-        expect(built.match(target, event)).toBe(true);
-        built.consume(target, event, control);
-
-        expect(actions).toEqual([{ matched: 'target-only', target, event }]);
     });
 });

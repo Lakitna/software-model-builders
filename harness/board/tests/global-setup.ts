@@ -1,7 +1,8 @@
 /**
-Builds the compiled board CLI once before any spec runs. The `kanban-*.test.ts` specs spawn
-`harness/dist/cli.js`; the suite runs spec files serially, so `board-script.test.ts`'s `pnpm board`
-launch cases that rebuild the entry never overlap another spec's spawn.
+Builds the compiled board CLI once per Vitest invocation before any spec runs. The
+`kanban-*.test.ts` specs spawn `harness/dist/cli.js`; `board-script.test.ts` runs in its own
+invocation, so its `pnpm board` launch cases that rebuild the entry never overlap another spec's
+spawn.
 */
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

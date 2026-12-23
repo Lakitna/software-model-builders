@@ -71,10 +71,10 @@ The comparison's second route to `[]`, a stored value that is not a digest, is
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "names a tracked path whose
-  content drifted after the map was stored"
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "names a path the map stores but
-  the checkout no longer has"
+- unit — `harness/workspace-state/tests/unit/tree-state-path-drift.test.ts` — "names a tracked path
+  whose content drifted after the map was stored"
+- unit — `harness/workspace-state/tests/unit/tree-state-path-drift.test.ts` — "names a path the map
+  stores but the checkout no longer has"
 
 ### RISK-harness-workspace-state-03 — A tracked path missing on disk is recorded as a digest
 
@@ -93,8 +93,8 @@ The comparison's second route to `[]`, a stored value that is not a digest, is
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "records null for a tracked file
-  deleted on disk"
+- unit — `harness/workspace-state/tests/unit/tree-state-paths.test.ts` — "records null for a tracked
+  file deleted on disk"
 
 ### RISK-harness-workspace-state-04 — A failed git call is recorded as a fingerprint
 
@@ -143,8 +143,8 @@ The changed set's and the untracked map's key form are `RISK-harness-workspace-s
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "keys a tracked nested non-ASCII
-  path by the POSIX path git prints"
+- unit — `harness/workspace-state/tests/unit/tree-state-paths.test.ts` — "keys a tracked nested
+  non-ASCII path by the POSIX path git prints"
 
 ### RISK-harness-workspace-state-06 — The changed set drops the tracked diff
 
@@ -166,8 +166,8 @@ The untracked half and the ignored-file exclusion are `RISK-harness-workspace-st
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "names a dirty tracked file and
-  an untracked file, and skips an ignored one"
+- unit — `harness/workspace-state/tests/unit/tree-state-default-root.test.ts` — "names a dirty
+  tracked file and an untracked file, and skips an ignored one"
 
 ### RISK-harness-workspace-state-07 — A file that exists reads as mtime-null
 
@@ -189,8 +189,8 @@ The non-ISO format and the absent-file route are `RISK-harness-workspace-state-2
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "returns an ISO timestamp for a
-  file that exists"
+- unit — `harness/workspace-state/tests/unit/tree-state-file-mtime.test.ts` — "returns an ISO
+  timestamp for a file that exists"
 
 ### RISK-harness-workspace-state-08 — The coarse fingerprint truncates the untracked content line
 
@@ -248,8 +248,8 @@ The non-ISO format and the absent-file route are `RISK-harness-workspace-state-2
 
 - unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "does not move for a file matched
   by .gitignore, before or after a content edit"
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "excludes an ignored file and the
-  tmp/ scratch"
+- unit — `harness/workspace-state/tests/unit/tree-state-report.test.ts` — "excludes an ignored file
+  and the tmp/ scratch"
 
 ### RISK-harness-workspace-state-12 — The coarse fingerprint stops witnessing a tracked content edit
 
@@ -295,7 +295,7 @@ The comparison's over-reporting direction, once folded into this row, is
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "stores sha256 of the
+- unit — `harness/workspace-state/tests/unit/tree-state-paths.test.ts` — "stores sha256 of the
   working-tree bytes as 12 lowercase hex characters"
 
 ### RISK-harness-workspace-state-14 — A malformed map value hides a genuinely drifted path
@@ -315,8 +315,8 @@ The comparison's over-reporting direction, once folded into this row, is
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "skips a malformed value without
-  hiding another path’s drift"
+- unit — `harness/workspace-state/tests/unit/tree-state-path-drift.test.ts` — "skips a malformed
+  value without hiding another path’s drift"
 
 ### RISK-harness-workspace-state-15 — The exact git read's output cap is below a realistic dirty tree
 
@@ -357,10 +357,10 @@ The comparison half, `untrackedDrift`, is `RISK-harness-workspace-state-29`.
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "reports one tree, its tracked
-  map and its untracked map"
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "records a 12-character digest
-  for an untracked file and follows its bytes"
+- unit — `harness/workspace-state/tests/unit/tree-state-default-root.test.ts` — "reports one tree,
+  its tracked map and its untracked map"
+- unit — `harness/workspace-state/tests/unit/tree-state-report.test.ts` — "records a 12-character
+  digest for an untracked file and follows its bytes"
 
 ### RISK-harness-workspace-state-17 — The untracked read leaves the throwing reader
 
@@ -402,8 +402,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "names a dirty tracked nested
-  non-ASCII path by the POSIX path git prints"
+- unit — `harness/workspace-state/tests/unit/tree-state-changed-files.test.ts` — "names a dirty
+  tracked nested non-ASCII path by the POSIX path git prints"
 
 ### RISK-harness-workspace-state-19 — The untracked map keys a quoted path by git's display text
 
@@ -422,8 +422,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "keys a quoted untracked path by
-  the POSIX path git prints"
+- unit — `harness/workspace-state/tests/unit/tree-state-report.test.ts` — "keys a quoted untracked
+  path by the POSIX path git prints"
 
 ### RISK-harness-workspace-state-20 — The changed set drops the untracked read
 
@@ -442,8 +442,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "names a dirty tracked file and
-  an untracked file, and skips an ignored one"
+- unit — `harness/workspace-state/tests/unit/tree-state-default-root.test.ts` — "names a dirty
+  tracked file and an untracked file, and skips an ignored one"
 
 ### RISK-harness-workspace-state-21 — The changed set names an ignored file
 
@@ -462,8 +462,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "names a dirty tracked file and
-  an untracked file, and skips an ignored one"
+- unit — `harness/workspace-state/tests/unit/tree-state-default-root.test.ts` — "names a dirty
+  tracked file and an untracked file, and skips an ignored one"
 
 ### RISK-harness-workspace-state-22 — A file that exists reads a non-ISO mtime
 
@@ -482,8 +482,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "returns an ISO timestamp for a
-  file that exists"
+- unit — `harness/workspace-state/tests/unit/tree-state-file-mtime.test.ts` — "returns an ISO
+  timestamp for a file that exists"
 
 ### RISK-harness-workspace-state-23 — An absent file reads a timestamp
 
@@ -502,7 +502,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "returns null for an absent file"
+- unit — `harness/workspace-state/tests/unit/tree-state-file-mtime.test.ts` — "returns null for an
+  absent file"
 
 ### RISK-harness-workspace-state-24 — The coarse fingerprint stops witnessing an untracked file
 
@@ -580,8 +581,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "matches itself while the tree is
-  untouched" (`treePaths`)
+- unit — `harness/workspace-state/tests/unit/tree-state-paths.test.ts` — "matches itself while the
+  tree is untouched" (`treePaths`)
 
 ### RISK-harness-workspace-state-28 — The drift comparison reports a path whose map matches the checkout
 
@@ -600,8 +601,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "returns no drift for a matching
-  map"
+- unit — `harness/workspace-state/tests/unit/tree-state-path-drift.test.ts` — "returns no drift for
+  a matching map"
 
 ### RISK-harness-workspace-state-29 — The untracked comparison returns no path for two maps that differ
 
@@ -620,8 +621,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "names a changed, a deleted and
-  an added untracked path"
+- unit — `harness/workspace-state/tests/unit/tree-state-untracked-drift.test.ts` — "names a changed,
+  a deleted and an added untracked path"
 
 ### RISK-harness-workspace-state-30 — The per-path digest stops following the file's bytes
 
@@ -640,8 +641,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "moves for a content edit in an
-  already-dirty tracked file, and back on revert" (`treePaths`)
+- unit — `harness/workspace-state/tests/unit/tree-state-paths.test.ts` — "moves for a content edit
+  in an already-dirty tracked file, and back on revert" (`treePaths`)
 
 ### RISK-harness-workspace-state-31 — Untracked files enter the per-path map
 
@@ -660,8 +661,8 @@ and repository with `status` and both diffs, so no fixture can fail it while the
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "does not move when an untracked
-  file is created, edited or deleted"
+- unit — `harness/workspace-state/tests/unit/tree-state-paths.test.ts` — "does not move when an
+  untracked file is created, edited or deleted"
 
 ### RISK-harness-workspace-state-32 — A tree-reading primitive reads the calling directory instead of the root it was given
 
@@ -683,18 +684,18 @@ The six primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport`
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
-  (`treeFingerprint`)
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
-  (`treePaths`)
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
-  (`treeReport`)
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
-  (`changedFiles`)
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
-  (`fileMtime`)
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "reads the root it is given"
-  (`treePathDrift`)
+- unit — `harness/workspace-state/tests/unit/tree-state-default-root.test.ts` — "reads the root it
+  is given" (`treeFingerprint`)
+- unit — `harness/workspace-state/tests/unit/tree-state-default-root.test.ts` — "reads the root it
+  is given" (`treePaths`)
+- unit — `harness/workspace-state/tests/unit/tree-state-report.test.ts` — "reads the root it is
+  given" (`treeReport`)
+- unit — `harness/workspace-state/tests/unit/tree-state-changed-files.test.ts` — "reads the root it
+  is given" (`changedFiles`)
+- unit — `harness/workspace-state/tests/unit/tree-state-default-root.test.ts` — "reads the root it
+  is given" (`fileMtime`)
+- unit — `harness/workspace-state/tests/unit/tree-state-default-root.test.ts` — "reads the root it
+  is given" (`treePathDrift`)
 
 ### RISK-harness-workspace-state-33 — A record without the map reads as drifted
 
@@ -713,8 +714,8 @@ The six primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport`
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "ignores a missing or invalid
-  map"
+- unit — `harness/workspace-state/tests/unit/tree-state-path-drift.test.ts` — "ignores a missing or
+  invalid map"
 
 ### RISK-harness-workspace-state-34 — The coarse fingerprint stops witnessing the staged/unstaged split
 
@@ -753,15 +754,17 @@ The six primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport`
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "matches only paths under
-  agent_memory"
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "ignores a tracked memory edit"
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "ignores a staged memory edit"
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "ignores an untracked memory
-  file"
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "keeps agent_memory out of the
-  per-path map"
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "returns no drift for a fresh
-  record after a memory write"
-- unit — `harness/workspace-state/tests/unit/tree-state.test.ts` — "still moves for a non-memory
-  tracked edit and an untracked file"
+- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "matches only paths
+  under agent_memory"
+- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "ignores a tracked
+  memory edit"
+- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "ignores a staged
+  memory edit"
+- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "ignores an
+  untracked memory file"
+- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "keeps agent_memory
+  out of the per-path map"
+- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "returns no drift
+  for a fresh record after a memory write"
+- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "still moves for a
+  non-memory tracked edit and an untracked file"

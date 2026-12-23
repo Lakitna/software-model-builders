@@ -124,7 +124,7 @@ export function defineComponentTestConfig(
         testDir: './tests/e2e',
         // Same probe convention as the app tier: a `*.probe.ts` is never collected.
         testMatch: ['**/*.spec.ts'],
-        fullyParallel: false,
+        fullyParallel: true,
         retries: 0,
         forbidOnly: process.env.CI !== undefined,
         reporter: [['list']],

@@ -34,7 +34,7 @@ export interface WebBuildOptions {
 
 /**
  * The tokens every app fills itself. Typed, so a typo (`TITEL`) or a missing entry fails
- * `tsc` instead of shipping a page whose `<title>` is empty.
+ * `tsrs` instead of shipping a page whose `<title>` is empty.
  */
 export const SHELL_VALUE_KEYS = [
     'TITLE',

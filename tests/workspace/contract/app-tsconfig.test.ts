@@ -12,7 +12,7 @@
  *
  * `harness tsconfigs` covers the `harness/` tier: every harness member `tsconfig.json` extends
  * `node-tooling.json` and re-declares nothing except `board`'s, `gate`'s and `workspace-state`'s
- * `allowImportingTsExtensions` (their `.ts` specifiers need it for `tsc` and `tsdown`); every
+ * `allowImportingTsExtensions` (their `.ts` specifiers need it for `tsrs` and `tsdown`); every
  * harness member with `tests/tsconfig.json` extends the member root and declares only
  * `types: ["node"]`.
  *
@@ -117,7 +117,7 @@ const EXPECTED_HARNESS_NAMES = [
 
 /**
  * The harness members that re-declare a compiler option, and why. `board`, `gate` and
- * `workspace-state` have `.ts` specifiers in Node-ESM-loadable entries, so `tsc` and `tsdown` need
+ * `workspace-state` have `.ts` specifiers in Node-ESM-loadable entries, so `tsrs` and `tsdown` need
  * `allowImportingTsExtensions`; the rest re-declare nothing.
  */
 const HARNESS_COMPILER_OPTIONS: Record<string, Record<string, unknown> | undefined> = {

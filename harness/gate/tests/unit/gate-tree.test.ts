@@ -8,39 +8,53 @@ Every read is against a throwaway git repository, so the comparison uses the rea
 maps. One CLI case spawns the built entry; the read-only case proves the command writes nothing and
 takes no lock. RISK-harness-gate-21.
 */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import type { TestContext } from 'vitest';
+
+import { describe, expect, it } from 'vitest';
 
 import { readGitExact, treeReport } from '@repo/harness-workspace-state';
 import { renderTreeReport } from '../../src/gate-tree';
 
 const SCRIPT = fileURLToPath(new URL('../../../dist/gate-tree.js', import.meta.url));
 
-const fixture = { directories: [] as string[] };
-
 const git = (root: string, arguments_: string[]): string =>
     execFileSync('git', arguments_, { cwd: root, encoding: 'utf8' });
+
+const gitAsync = async (root: string, arguments_: string[]): Promise<void> => {
+    await new Promise<void>((resolve, reject) => {
+        execFile('git', arguments_, { cwd: root, encoding: 'utf8' }, (error) => {
+            if (error) {
+                reject(new Error(error.message));
+            } else {
+                resolve();
+            }
+        });
+    });
+};
 
 /**
 A fresh repository with three tracked files (two text files and a `.gitignore` that keeps `tmp/`
 out of the untracked list), one modified tracked file and one new untracked file.
 */
-async function createRepository(): Promise<string> {
+async function createRepository(context: TestContext): Promise<string> {
     const root = await mkdtemp(path.join(tmpdir(), 'gate-tree-'));
-    fixture.directories.push(root);
-    git(root, ['init', '--quiet']);
-    git(root, ['config', 'core.autocrlf', 'false']);
+    context.onTestFinished(async () => {
+        await rm(root, { recursive: true, force: true });
+    });
+    await gitAsync(root, ['init', '--quiet']);
+    await gitAsync(root, ['config', 'core.autocrlf', 'false']);
     await writeFile(path.join(root, '.gitignore'), 'tmp/\n.devtool/\n');
     await writeFile(path.join(root, 'tracked-one.txt'), 'one\n');
     await writeFile(path.join(root, 'tracked-two.txt'), 'two\n');
-    git(root, ['add', '.']);
-    git(root, [
+    await gitAsync(root, ['add', '.']);
+    await gitAsync(root, [
         '-c',
         'user.name=fixture',
         '-c',
@@ -99,15 +113,9 @@ async function setMtime(file: string, iso: string): Promise<void> {
     await utimes(file, time, time);
 }
 
-afterEach(async () => {
-    for (const directory of fixture.directories.splice(0)) {
-        await rm(directory, { recursive: true, force: true });
-    }
-});
-
-describe('renderTreeReport (RISK-harness-gate-21)', () => {
-    it('prints the tree, both counts and the unstaged diff byte length', async () => {
-        const root = await createRepository();
+describe.concurrent('renderTreeReport (RISK-harness-gate-21)', () => {
+    it('prints the tree, both counts and the unstaged diff byte length', async (context) => {
+        const root = await createRepository(context);
         const report = treeReport(root);
         const diffBytes = Buffer.byteLength(readGitExact(['diff'], root), 'utf8');
 
@@ -119,8 +127,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(output).toContain(`unstaged diff: ${String(diffBytes)} bytes`);
     });
 
-    it('default output names each drift and counts it without the full maps', async () => {
-        const root = await createRepository();
+    it('default output names each drift and counts it without the full maps', async (context) => {
+        const root = await createRepository(context);
         const id = 'zeta-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -147,8 +155,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(output).not.toContain('"treePaths": {');
     });
 
-    it('spawns the built entry and exits 0', async () => {
-        const root = await createRepository();
+    it('spawns the built entry and exits 0', async (context) => {
+        const root = await createRepository(context);
 
         const result = spawnSync(process.execPath, [SCRIPT], { cwd: root, encoding: 'utf8' });
 
@@ -158,8 +166,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(result.stderr).toBe('');
     });
 
-    it('a drifted record exits with the drift code', async () => {
-        const root = await createRepository();
+    it('a drifted record exits with the drift code', async (context) => {
+        const root = await createRepository(context);
         const id = 'drift-exit-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -189,8 +197,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(result.stdout).toContain('tracked drift: tracked-two.txt');
     });
 
-    it('a first review exits with the no-snapshot code', async () => {
-        const root = await createRepository();
+    it('a first review exits with the no-snapshot code', async (context) => {
+        const root = await createRepository(context);
         const id = 'first-review-exit-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -220,8 +228,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(result.stdout).toContain('no snapshot yet — first review');
     });
 
-    it('an unreadable snapshot exits with its own code', async () => {
-        const root = await createRepository();
+    it('an unreadable snapshot exits with its own code', async (context) => {
+        const root = await createRepository(context);
         const id = 'unreadable-snapshot-exit-ticket';
         const recordDirectory = path.join(root, 'tmp', 'gate', id);
         const reviewDirectory = path.join(root, 'tmp', 'review', id);
@@ -254,8 +262,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(result.stdout).toContain('  unreadable');
     });
 
-    it('an unreadable record exits with its own code', async () => {
-        const root = await createRepository();
+    it('an unreadable record exits with its own code', async (context) => {
+        const root = await createRepository(context);
         const id = 'unreadable-record-exit-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -272,8 +280,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(result.stdout).toContain('no snapshot yet — first review');
     });
 
-    it('a drift finding outranks an unreadable artifact', async () => {
-        const root = await createRepository();
+    it('a drift finding outranks an unreadable artifact', async (context) => {
+        const root = await createRepository(context);
         const id = 'drift-over-unreadable-ticket';
         const recordDirectory = path.join(root, 'tmp', 'gate', id);
         const reviewDirectory = path.join(root, 'tmp', 'review', id);
@@ -306,8 +314,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(result.stdout).toContain('tracked drift: tracked-two.txt');
     });
 
-    it('--json --ticket keeps the no-snapshot code for a first review', async () => {
-        const root = await createRepository();
+    it('--json --ticket keeps the no-snapshot code for a first review', async (context) => {
+        const root = await createRepository(context);
         const id = 'json-first-review-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -337,8 +345,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         JSON.parse(result.stdout);
     });
 
-    it('--json --ticket keeps the drift code for a drifted record', async () => {
-        const root = await createRepository();
+    it('--json --ticket keeps the drift code for a drifted record', async (context) => {
+        const root = await createRepository(context);
         const id = 'json-drift-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -368,8 +376,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         JSON.parse(result.stdout);
     });
 
-    it('a matching record and snapshot exit clean with drift: none', async () => {
-        const root = await createRepository();
+    it('a matching record and snapshot exit clean with drift: none', async (context) => {
+        const root = await createRepository(context);
         const id = 'clean-exit-ticket';
         const report = treeReport(root);
         const recordDirectory = path.join(root, 'tmp', 'gate', id);
@@ -412,8 +420,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(result.stdout).not.toContain('attribution:');
     });
 
-    it('the usage line names every exit code after an unknown flag', async () => {
-        const root = await createRepository();
+    it('the usage line names every exit code after an unknown flag', async (context) => {
+        const root = await createRepository(context);
 
         const result = spawnSync(process.execPath, [SCRIPT, '--unknown'], {
             cwd: root,
@@ -429,8 +437,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(result.stderr).toContain('--json does not change the code');
     });
 
-    it('--verbose prints the full maps beside the summary', async () => {
-        const root = await createRepository();
+    it('--verbose prints the full maps beside the summary', async (context) => {
+        const root = await createRepository(context);
 
         const result = spawnSync(process.execPath, [SCRIPT, '--verbose'], {
             cwd: root,
@@ -444,8 +452,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(result.stdout).toContain('"treePaths": {');
     });
 
-    it('--json prints only the snapshot object and parses', async () => {
-        const root = await createRepository();
+    it('--json prints only the snapshot object and parses', async (context) => {
+        const root = await createRepository(context);
 
         const result = spawnSync(process.execPath, [SCRIPT, '--json'], {
             cwd: root,
@@ -470,8 +478,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(both.stderr).toContain('mutually exclusive');
     });
 
-    it('names the tracked and untracked paths that differ from a gate record', async () => {
-        const root = await createRepository();
+    it('names the tracked and untracked paths that differ from a gate record', async (context) => {
+        const root = await createRepository(context);
         const id = 'alpha-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -500,8 +508,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(output).toContain('untracked drift: untracked-gone.txt');
     });
 
-    it('prints an absent record as absent', async () => {
-        const root = await createRepository();
+    it('prints an absent record as absent', async (context) => {
+        const root = await createRepository(context);
 
         const output = renderTreeReport({ root, ticket: 'beta-ticket' });
 
@@ -510,8 +518,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(output).toContain('  absent');
     });
 
-    it('a first review names the absent snapshot instead of a bare absent', async () => {
-        const root = await createRepository();
+    it('a first review names the absent snapshot instead of a bare absent', async (context) => {
+        const root = await createRepository(context);
         const id = 'first-review-ticket';
 
         const output = renderTreeReport({ root, ticket: id });
@@ -525,8 +533,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(lines.filter((line) => line === '  absent')).toHaveLength(2);
     });
 
-    it('prints a malformed record as unreadable', async () => {
-        const root = await createRepository();
+    it('prints a malformed record as unreadable', async (context) => {
+        const root = await createRepository(context);
         const id = 'gamma-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -538,8 +546,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(output).toContain('  unreadable');
     });
 
-    it('prints the snapshot delta when verified.json is present', async () => {
-        const root = await createRepository();
+    it('prints the snapshot delta when verified.json is present', async (context) => {
+        const root = await createRepository(context);
         const id = 'delta-ticket';
         const directory = path.join(root, 'tmp', 'review', id);
         await mkdir(directory, { recursive: true });
@@ -563,8 +571,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(output).toContain('tracked drift: tracked-one.txt');
     });
 
-    it('a ticket Work path is attributed ticket-path', async () => {
-        const root = await createRepository();
+    it('a ticket Work path is attributed ticket-path', async (context) => {
+        const root = await createRepository(context);
         const id = 'attributed-ticket';
         const recordDirectory = path.join(root, 'tmp', 'gate', id);
         const boardDirectory = path.join(root, '.devtool', 'features');
@@ -598,8 +606,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(attribution).toContain('reference: startedAt 2026-01-01T00:00:00.000Z');
     });
 
-    it('a path written after the record is sibling-post-record', async () => {
-        const root = await createRepository();
+    it('a path written after the record is sibling-post-record', async (context) => {
+        const root = await createRepository(context);
         const id = 'post-record-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -627,8 +635,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(attribution).toContain('reference: startedAt 2026-01-01T00:00:00.000Z');
     });
 
-    it('a path older than the record is sibling-pre-record', async () => {
-        const root = await createRepository();
+    it('a path older than the record is sibling-pre-record', async (context) => {
+        const root = await createRepository(context);
         const id = 'pre-record-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -656,8 +664,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(attribution).toContain('reference: startedAt 2026-01-01T00:00:00.000Z');
     });
 
-    it('a deleted path prints mtime absent', async () => {
-        const root = await createRepository();
+    it('a deleted path prints mtime absent', async (context) => {
+        const root = await createRepository(context);
         const id = 'deleted-path-ticket';
         const directory = path.join(root, 'tmp', 'gate', id);
         await mkdir(directory, { recursive: true });
@@ -684,8 +692,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(attribution).not.toContain('sibling-');
     });
 
-    it('a present snapshot attributes against its verdictTime', async () => {
-        const root = await createRepository();
+    it('a present snapshot attributes against its verdictTime', async (context) => {
+        const root = await createRepository(context);
         const id = 'snapshot-attribution-ticket';
         const directory = path.join(root, 'tmp', 'review', id);
         await mkdir(directory, { recursive: true });
@@ -709,8 +717,8 @@ describe('renderTreeReport (RISK-harness-gate-21)', () => {
         expect(attribution).toContain('reference: verdictTime 2026-02-01T00:00:00.000Z');
     });
 
-    it('writes nothing and takes no lock', async () => {
-        const root = await createRepository();
+    it('writes nothing and takes no lock', async (context) => {
+        const root = await createRepository(context);
         const id = 'epsilon-ticket';
         const recordDirectory = path.join(root, 'tmp', 'gate', id);
         const reviewDirectory = path.join(root, 'tmp', 'review', id);
@@ -787,9 +795,9 @@ const writeRecordFile = async (
     return directory;
 };
 
-describe('content block (RISK-harness-gate-21)', () => {
-    it('renders task exits, the firstFillTab reason and the summed test totals', async () => {
-        const root = await createRepository();
+describe.concurrent('content block (RISK-harness-gate-21)', () => {
+    it('renders task exits, the firstFillTab reason and the summed test totals', async (context) => {
+        const root = await createRepository(context);
         const id = 'content-ticket';
         const directory = await writeRecordFile(root, id, 'verify', 1);
         await writeRecordFile(root, id, 'test', 0);
@@ -836,8 +844,8 @@ describe('content block (RISK-harness-gate-21)', () => {
         expect(output).toContain('failure: tests/example.test.ts > suite > fails here');
     });
 
-    it('prefers a real path:line over a dotted host:port in a red task log', async () => {
-        const root = await createRepository();
+    it('prefers a real path:line over a dotted host:port in a red task log', async (context) => {
+        const root = await createRepository(context);
         const id = 'content-host-port-ticket';
         const directory = await writeRecordFile(root, id, 'verify', 1);
         await mkdir(path.join(directory, 'verify-parallel'), { recursive: true });
@@ -860,8 +868,8 @@ describe('content block (RISK-harness-gate-21)', () => {
         expect(output).not.toContain('reason: Server listening on https://example.com:3000');
     });
 
-    it('reads a bare file.ts:12 as a path:line reason', async () => {
-        const root = await createRepository();
+    it('reads a bare file.ts:12 as a path:line reason', async (context) => {
+        const root = await createRepository(context);
         const id = 'content-bare-path-ticket';
         const directory = await writeRecordFile(root, id, 'verify', 1);
         await mkdir(path.join(directory, 'verify-parallel'), { recursive: true });
@@ -884,8 +892,8 @@ describe('content block (RISK-harness-gate-21)', () => {
         expect(output).not.toContain('reason: Unused exports (1)');
     });
 
-    it('renders a red verify record and names an absent test record, keeping exit 3', async () => {
-        const root = await createRepository();
+    it('renders a red verify record and names an absent test record, keeping exit 3', async (context) => {
+        const root = await createRepository(context);
         const id = 'content-no-test-ticket';
         const directory = await writeRecordFile(root, id, 'verify', 1);
         await mkdir(path.join(directory, 'verify-parallel'), { recursive: true });
@@ -909,8 +917,8 @@ describe('content block (RISK-harness-gate-21)', () => {
         expect(result.stdout).toContain('test: absent');
     });
 
-    it('names an absent verify.log and an absent task log instead of crashing', async () => {
-        const root = await createRepository();
+    it('names an absent verify.log and an absent task log instead of crashing', async (context) => {
+        const root = await createRepository(context);
         const missingLog = 'content-missing-log-ticket';
         await writeRecordFile(root, missingLog, 'verify', 0);
         await writeRecordFile(root, missingLog, 'test', 0);

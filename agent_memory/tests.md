@@ -19,6 +19,11 @@ Index: `index.md`; rules: `model-builders.md`.
   `@repo/svg`, then `@repo/e2e-support` serially. Ui and svg serve themselves; `@repo/e2e-support`
   (in `tools/e2e-support`) is page-only. `verify` stays browser-free. All run
   `playwright test --shuffle`, so every package spec is order-independent.
+- **The component factory runs a package suite across Playwright workers.**
+  `defineComponentTestConfig` sets `fullyParallel: true`, so tests within one package spec file
+  spread across workers. Each worker loads its own module instance and opens its own `beforeAll`
+  page, so a module-level page holder is per worker and `#reset` runs before each test that worker
+  runs; state a reset does not clear (the picker's recents) survives within one worker.
 - **One requirements file per member: `tests/REQUIREMENTS.md`.** A root copy drifts, and
   `verify:risks` fails on a stray `<member>/REQUIREMENTS.md` or `<member>/RISKS.md`.
 - **Boundary rule (owner).** Pure logic is a unit test. An e2e test that can be written as one is
@@ -257,15 +262,41 @@ Index: `index.md`; rules: `model-builders.md`.
 - **Test cost discipline (owner).** A test is a cost; "it passes here" is not a reason to keep it.
   Preference order is unit, then package component e2e, then app e2e. Run tests only when code
   changed, only the affected project while working, and one full regression per feature or plan.
+- **`describe.concurrent` cases share one Vitest worker thread.** A synchronous call in a case or
+  its subject (`execFileSync` in `readGitExact`, `harness/workspace-state/src/tree-state.ts:63`, or
+  `spawnSync` in the CLI cases) blocks every sibling, so in-file concurrency cannot overlap it;
+  timing gains need async work or per-file workers.
+- **A concurrent case registers cleanup through its test context, not module-level
+  `onTestFinished`.** `it('...', async (context) => context.onTestFinished(...))` binds cleanup to
+  that case; vitest's module-level `onTestFinished` (the same for `onTestFailed`) reads the runner's
+  single current-test pointer, so inside `describe.concurrent` it attaches the hook to a sibling or
+  throws `Hook onTestFinished() can only be called inside a test`. The module-level hook is safe
+  only in serial cases.
+- **The `tree-state` specs split one file per describe group and copy a per-case repository.** The
+  `harness/workspace-state/tests/unit/tree-state*.test.ts` files share `tree-fixture.ts`: each file
+  runs in its own Vitest worker, which is what overlaps the synchronous readers, and each case gets
+  its own `fs.cp` of a per-worker committed template rather than a fresh `git init`. Every
+  independent case passes its `repository.root` explicitly to every reader and never changes cwd;
+  only `tree-state-default-root.test.ts`, a serial file with no concurrent cases, calls `enter()`
+  (`process.chdir`) on its own repository to prove the omitted-root contract, and the case's
+  `context.onTestFinished` restores the cwd before removing it. `createRepository(context)`
+  registers that hook before copying the template, so a failed copy removes the parent too.
 - **A scoped test record can be closure evidence (owner rule).** A scoped `test` record counts when
   its selection logic is sound: it names the scope it proved, its selection predicate is tested and
   readable, and a full `test` record at the same `head` is the baseline. The baseline must differ
   from the scoped tree only on `scope.changed`; a path it cannot prove fails closed. `check-result`
-  blocks a scoped record whose scope does not cover the delta, whose baseline tree differs outside
-  `scope.changed`, or that descends from no full baseline at the same `head`. A no-suite selection
-  (`members: []`, `suites: []`) spawned nothing and needs no full baseline, but `check-result` still
-  recomputes the selection and blocks when the current delta now selects a member or root suite
-  (`scope-under-selects`) or cannot be mapped (`scope-unmappable`).
+  recomputes the selection from the ticket's declared `## Work` delta (`scopeChanged` computed in
+  `check-result/collect.ts` from the ticket body, with whole-tree `changed` as fallback when the
+  ticket file is absent or unreadable, `## Work` resolves no path, or no resolved Work path
+  intersects `changed`), while claims, docs-only, drift and added-path checks stay whole-tree and
+  the baseline tree comparison stays whole-tree. It blocks a scoped record whose scope does not
+  cover the delta, whose baseline tree differs outside `scope.changed`, or that descends from no
+  full baseline at the same `head`. A no-suite selection (`members: []`, `suites: []`) whose
+  whole-tree changed set lies entirely in `scope.changed` spawned nothing and needs no full
+  baseline; one with an unlisted changed path still needs a same-head green full `test` baseline
+  covering the tree outside `scope.changed` and otherwise blocks `scope-no-baseline`. `check-result`
+  still recomputes the selection and blocks when the current delta now selects a member or root
+  suite (`scope-under-selects`) or cannot be mapped (`scope-unmappable`).
 - **Load the value procedures before judging a test or a risk.** `useful_tests.md` (default delete;
   per case; a keep needs a named medium-plus failure and the cheapest guard that observes the
   outcome) and `useful_risks.md` (default retire; retirement needs an evidence clause; never retire

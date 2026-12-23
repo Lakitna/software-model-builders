@@ -10,7 +10,7 @@
     "typecheck:src": "tsrs --noEmit",
     "typecheck:config": "tsrs -p tsconfig.node.json",
     "typecheck:tests": "tsrs -p tests/tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run --exclude tests/unit/board-script.test.ts && vitest run tests/unit/board-script.test.ts"
   },
   "devDependencies": {
     "@repo/harness-node-tool-build": "workspace:*",

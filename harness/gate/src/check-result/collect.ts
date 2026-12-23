@@ -29,9 +29,8 @@ import { workspaceMembers } from '../workspace-members';
 import type { WorkspaceMember } from '../workspace-members';
 import type { CitationResolution, CheckContext, TaskLog } from './analyse';
 import type { GateRecordEntry } from './parse';
+import { findTicketFile, ticketScopedChanged } from '../ticket-scope';
 import { extractCitations, linesOf, parseResult, trackedPathsOf } from './parse';
-
-export const BOARD = ['.devtool/features', '.devtool/features/done', '.devtool/features/archived'];
 
 /**
 The tasks whose logs the Result quotes for the checks a gate cannot make. A task that printed is a
@@ -40,18 +39,6 @@ finding only when its `verify summary` row in `verify.log` exited non-zero; a pa
 derived from the task name through `taskLogName`, the same mapping `verify.ts` writes with.
 */
 export const LOG_TASKS: readonly string[] = ['verify:encoding', 'verify:baselines'];
-
-export const findTicketFile = (root: string, ticketId: string): string | undefined => {
-    for (const directory of BOARD) {
-        const relative = `${directory}/${ticketId}.md`;
-        try {
-            readFileSync(path.resolve(root, relative), 'utf8');
-            return relative;
-        } catch {
-            // Try the next board location.
-        }
-    }
-};
 
 const readOptional = (root: string, relative: string): string | undefined => {
     try {
@@ -153,6 +140,11 @@ export const collectResult = async ({
         ),
     ];
     const changed = changedFiles(root);
+    const scopeChanged = ticketScopedChanged(
+        changed,
+        new Set([...changed, ...Object.keys(report.treePaths)]),
+        ticketBody
+    );
     const fileMtimes: Record<string, string | undefined> = {};
     const mtimeCandidates = new Set([...changed, ...tracked]);
     for (const file of mtimeCandidates) {
@@ -206,6 +198,7 @@ export const collectResult = async ({
         members,
         drift,
         changed,
+        scopeChanged,
         actualTree: report.tree,
         fileMtimes,
         declarations: {

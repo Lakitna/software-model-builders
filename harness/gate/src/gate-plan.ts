@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process';
 
 import { selectTestScope, testCommand, type GateScope } from './change-scope';
 import type { GateTreeReport } from './gate-record';
+import { ticketScopedChanged } from './ticket-scope';
 import { workspaceMembers, workspaceRootPackage, type WorkspaceMember } from './workspace-members';
 import { changedFiles } from '@repo/harness-workspace-state';
 
@@ -30,18 +31,22 @@ A spawner seam: the real `spawn` by default, a recorder in a unit case.
 export type GateSpawner = (command: string, ticket: string) => GateChild;
 
 /**
-Test seams for a run: the changed set and member list, the root package name the member run excludes,
-the spawner, and the committed head, tree report and gate root `startGate` needs for its baseline
-pre-check. `planTestRun` ignores the last three.
+Test seams for a run: the changed set, ticket body and tracked paths the ticket-scoped selection
+reads, the member list, the root package name the member run excludes, the spawner, and the
+committed head, tree report, gate root and ticket root `startGate` needs. `planTestRun` ignores the
+spawner, head, report, gate root and ticket root seams.
 */
 export interface StartGateSeams {
     readonly changes?: readonly string[];
+    readonly ticketBody?: string;
+    readonly trackedPaths?: readonly string[];
     readonly members?: readonly WorkspaceMember[];
     readonly rootPackage?: string;
     readonly spawner?: GateSpawner;
     readonly head?: string;
     readonly report?: GateTreeReport;
     readonly gateRoot?: string;
+    readonly ticketRoot?: string;
 }
 
 export interface TestPlan {
@@ -57,8 +62,13 @@ export const planTestRun = (gate: string, seams: StartGateSeams = {}): TestPlan 
     if (gate !== 'test') {
         return { command: `pnpm ${gate}` };
     }
+    const changed = seams.changes ?? changedFiles();
     const selection = selectTestScope(
-        seams.changes ?? changedFiles(),
+        ticketScopedChanged(
+            changed,
+            new Set([...changed, ...(seams.trackedPaths ?? [])]),
+            seams.ticketBody
+        ),
         seams.members ?? workspaceMembers()
     );
     if (selection.kind === 'unmappable') {

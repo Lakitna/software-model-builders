@@ -178,12 +178,11 @@ at audit) and waits on `owner-review` until the owner closes the ticket (or the 
 record). Role steps live in `.opencode/agents/code-reviewer.md`,
 `.opencode/agents/test-coverage-reviewer.md` and `.opencode/agents/orchestrator.md`.
 
-**`oxfmt` breaks a board-managed `## Coverage handoff` record.** The board parser reads each record
-field as one `- <key>: <value>` line; `oxfmt`'s `proseWrap: 'always'` wraps long values into
-indented continuation lines, so `pnpm board coverage-handoff list` exits 1 with
-`Malformed coverage handoff CH<n>`. Never run `oxfmt` on a ticket body that carries a handoff record
-and leave the record's lines untouched; `.devtool/` is gitignored so repo-wide `pnpm format` skips
-tickets, but an explicit `oxfmt <ticket>` path formats them.
+**`.devtool/**` is excluded from `oxfmt`.** `.oxfmtrc.json` `ignorePatterns` carries
+`"/.devtool/**"`, so an explicit `oxfmt <ticket>` path cannot format a ticket body or wrap a
+`## Coverage handoff` record: the record fields stay one `- <key>: <value>` line, and
+`coverage-handoff list` / `resolve` parse them. Keep the record grammar single-owner and single-line
+in `harness/board/src/commands/coverage-handoff-record.ts`; do not add line joining to the parser.
 
 ## A board snapshot is not a ticket premise
 

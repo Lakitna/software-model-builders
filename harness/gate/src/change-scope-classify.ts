@@ -16,16 +16,35 @@ const REFUSED_ROOT_FILES = new Set([
 ]);
 
 /**
-Paths whose own suite is the root chain or every GUI suite's server: the shared configs a suite
-boots through, the shared CLI bundling factory, the static server and the gate/selection machinery.
-A delta here fails closed rather than trusting the selection.
+Path prefixes whose own suite is the root chain or every GUI suite's server: the shared configs a
+suite boots through, the shared CLI bundling factory and the static server. A delta here fails
+closed rather than trusting the selection.
 */
-const REFUSED_PREFIXES = [
-    'harness/test-config/',
-    'harness/node-tool-build/',
-    'harness/serve/',
-    'harness/gate/',
-];
+const REFUSED_PREFIXES = ['harness/test-config/', 'harness/node-tool-build/', 'harness/serve/'];
+
+/**
+The gate's selection and closure core: the changed-scope predicate, the declared-delta resolver,
+the planner/runner, the member and baseline readers and the `check-result` closure module. They
+judge whether a scoped record covers the delta, so a delta here fails closed; every other
+non-doc `harness/gate/**` path falls through to the leaf `harness/gate` member branch (a `.md` doc or
+ledger under it is no-test first).
+*/
+const REFUSED_FILES = new Set([
+    'harness/gate/src/change-scope.ts',
+    'harness/gate/src/change-scope-classify.ts',
+    'harness/gate/src/ticket-scope.ts',
+    'harness/gate/src/gate-plan.ts',
+    'harness/gate/src/gate.ts',
+    'harness/gate/src/workspace-members.ts',
+    'harness/gate/src/test-baseline.ts',
+    'harness/gate/src/check-result.ts',
+    'harness/gate/src/check-result/analyse.ts',
+    'harness/gate/src/check-result/collect.ts',
+    'harness/gate/src/check-result/findings-record.ts',
+    'harness/gate/src/check-result/findings-result.ts',
+    'harness/gate/src/check-result/parse.ts',
+    'harness/gate/src/check-result/scope.ts',
+]);
 
 const ROOT_CONFIG_FILES = new Set([
     '.gitignore',
@@ -83,6 +102,7 @@ export const classify = (road: string, members: readonly WorkspaceMember[]): Cla
     }
     if (
         REFUSED_ROOT_FILES.has(road) ||
+        REFUSED_FILES.has(road) ||
         REFUSED_PREFIXES.some((prefix) => road.startsWith(prefix))
     ) {
         return { kind: 'refused' };

@@ -41,7 +41,8 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   `node harness/dist/cli.js <command>` instead, and never run two package or harness builders at
   once.
 - **The board unit harnesses spawn the compiled CLI.** `harness/board/vitest.config.ts` builds the
-  board entry once in `globalSetup`; specs run with `fileParallelism: false` so no rebuild overlaps
+  board entry once in `globalSetup`, per Vitest invocation; the eight non-rebuild specs run in
+  parallel and `board-script.test.ts` runs in its own serial invocation so no rebuild overlaps
   another spec's spawn on `harness/dist/cli.js`. `pnpm -r test` stays runnable without a prior
   `pnpm build:harness`.
 - **`@repo/web-build`'s `defineWebBuild({ outName, chromeStyles, shell })`** owns the app build:
@@ -141,15 +142,26 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   developer.
 - **A scoped `test` gate runs one reviewable selection.** `pnpm gate test --ticket <id>` is the only
   form and decides its own scope; a scope flag is an unknown-argument error (exit 2, no record).
-  `selectTestScope` in `harness/gate/src/change-scope.ts` maps `changedFiles()` to test work against
-  the committed member list (`git ls-tree HEAD`), so a newly added or deleted member is unmappable
-  and fails closed. A selection with no runnable `test` script and no root suite fails closed; a
-  ledger, docs or config-only delta runs no suite and records why. Root and shared config paths, an
-  empty delta and an unmapped workspace path fail closed to the full `pnpm test`. Before spawning a
-  changed selection whose selection names a member or root suite, `findFullTestBaseline` looks for a
-  green full `test` record at the same `head` that covers the tree; without one the run executes
-  `pnpm test` and records `{ kind: "full", reason }`. A no-suite selection (`members: []`,
-  `suites: []`) runs nothing, needs no full baseline, and records why. A `test` record always
+  `selectTestScope` in `harness/gate/src/change-scope.ts` maps the ticket's declared delta to test
+  work against the committed member list (`git ls-tree HEAD`): `ticketScopedChanged` in
+  `harness/gate/src/ticket-scope.ts` resolves the ticket's `## Work` paths against the changed plus
+  tracked paths, falling back to the whole-tree `changedFiles()` when the ticket file is absent or
+  unreadable, `## Work` resolves no path, or no resolved Work path intersects the changed set (so
+  `--ticket owner` takes the whole-tree fallback). Sibling paths outside the declared delta are
+  omitted from the selection input but stay in the record's whole-tree `tree`, `treePaths` and
+  `untracked` evidence and the baseline coverage check. A newly added or deleted member is
+  unmappable and fails closed. A selection with no runnable `test` script and no root suite fails
+  closed; a ledger, docs or config-only delta runs no suite and records why. Root and shared config
+  paths, an empty delta and an unmapped workspace path fail closed to the full `pnpm test`.
+  Non-selection non-doc `harness/gate` paths scope to the leaf `harness/gate` member; a `.md` doc or
+  ledger under it is no-test and selects nothing; the selection/closure core files under
+  `harness/gate/src/` (`REFUSED_FILES` in `change-scope-classify.ts`) fail closed. Before accepting
+  a changed selection, `findFullTestBaseline` looks for a green full `test` record at the same
+  `head` that covers the tree outside `scope.changed`; without one the run executes `pnpm test` and
+  records `{ kind: "full", reason }`. That check applies when the selection names a member or root
+  suite and to a no-suite selection (`members: []`, `suites: []`) whose whole-tree changed set has a
+  path outside `scope.changed`; a no-suite selection whose changed set lies entirely in
+  `scope.changed` runs nothing, needs no full baseline, and records why. A `test` record always
   carries `scope`; only a `verify` record or a pre-field record omits it, which reads as full.
   `pnpm verify` is unscoped.
 - **A tool entry is its own self-contained bundle, so a main guard can compare module identity only
@@ -226,17 +238,20 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   set. `PATH_TOKEN`'s extension alternation is longest-first, so a nested `apps/x/package.json`
   reads as one whole path. Both `PATH_TOKEN` and `BARE_FILE` include `tmpl`, so a
   `playwright.config.ts.tmpl` path reads whole and `BARE_FILE` matches a single-dot bare name like
-  `model.tmpl`. It blocks a missing or foreign record, a claimed-but-unchanged or unclaimed file, an
-  unresolved citation, an undeclared id, an unanswered checklist item, a docs-only mismatch and a
-  task log whose `verify summary` row exited non-zero (a passing task may print). A scoped `test`
-  record is closure evidence only under `tests.md`'s scoped-record rule; `scopeFindings` recomputes
-  the selection and `findFullTestBaseline` finds the baseline. A no-suite selection (`members: []`,
-  `suites: []`) needs no full baseline but still recomputes, blocking `scope-under-selects` or
-  `scope-unmappable` when the current delta changed; a selection naming a member or root suite keeps
-  the baseline rule. A record with no `scope` reads as full, but a malformed `scope` blocks. The
-  Developer runs it after writing the Result (`developer.md` step 8), the Code Reviewer first
-  (`code-reviewer.md` step 0), and a Blocking finding is a stop; exit 1 on Blocking. It runs no
-  gate, test or build and writes nothing.
+  `model.tmpl`. A citation resolves against the working tree and a ticket moves to `done/` on close,
+  so a Result cites its own lines without the ticket path (write "ticket line 198" or `:198`, not
+  `.devtool/features/<id>.md:198`): a features-path self-citation resolves while the ticket is in
+  review and blocks `unresolved-citation` once it closes. It blocks a missing or foreign record, a
+  claimed-but-unchanged or unclaimed file, an unresolved citation, an undeclared id, an unanswered
+  checklist item, a docs-only mismatch and a task log whose `verify summary` row exited non-zero (a
+  passing task may print). A scoped `test` record is closure evidence only under `tests.md`'s
+  scoped-record rule; `scopeFindings` recomputes the selection and `findFullTestBaseline` finds the
+  baseline. A no-suite selection (`members: []`, `suites: []`) needs no full baseline but still
+  recomputes, blocking `scope-under-selects` or `scope-unmappable` when the current delta changed; a
+  selection naming a member or root suite keeps the baseline rule. A record with no `scope` reads as
+  full, but a malformed `scope` blocks. The Developer runs it after writing the Result
+  (`developer.md` step 8), the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking
+  finding is a stop; exit 1 on Blocking. It runs no gate, test or build and writes nothing.
 - **One gate at a time per checkout.** Every gate, `verify` and `test`, shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true`. The Playwright `webServer` in

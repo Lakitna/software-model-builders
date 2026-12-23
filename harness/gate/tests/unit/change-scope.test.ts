@@ -3,7 +3,8 @@ The changed-scope predicate (`harness/gate/src/change-scope.ts`): the one mappin
 to the test work a scoped `test` gate runs. Over-selection is cheap, under-selection is a false green,
 so the cases pin the fan-out (a shared package's dependents, the root suites), the deliberate no-run
 (ledger/docs/config only), and the fail-closed refusals (a root manifest or test config, the shared
-harness configs and build factory, the gate itself, and a path naming no member).
+harness configs and build factory, the gate's selection/closure core files, and a path naming no
+member).
 
 RISK-harness-gate-22.
 */
@@ -311,8 +312,25 @@ describe('selectTestScope (RISK-harness-gate-22)', () => {
         expect(refusal.reason).toContain('the full test gate runs instead');
     });
 
-    // RISK-harness-gate-22: the shared harness configs, the build factory, the gate and an unknown
-    // path are all fail-closed, even when another path in the delta is scoped.
+    const CORE_GATE_FILES = [
+        'harness/gate/src/change-scope-classify.ts',
+        'harness/gate/src/change-scope.ts',
+        'harness/gate/src/check-result.ts',
+        'harness/gate/src/check-result/analyse.ts',
+        'harness/gate/src/check-result/collect.ts',
+        'harness/gate/src/check-result/findings-record.ts',
+        'harness/gate/src/check-result/findings-result.ts',
+        'harness/gate/src/check-result/parse.ts',
+        'harness/gate/src/check-result/scope.ts',
+        'harness/gate/src/gate-plan.ts',
+        'harness/gate/src/gate.ts',
+        'harness/gate/src/test-baseline.ts',
+        'harness/gate/src/ticket-scope.ts',
+        'harness/gate/src/workspace-members.ts',
+    ];
+
+    // RISK-harness-gate-22: the shared harness configs, the build factory, the gate's selection/closure
+    // core and an unknown path are all fail-closed, even when another path in the delta is scoped.
     it('refuses the shared harness configs, the build factory, the gate and an unknown path', () => {
         const refusal = refusalOf([
             'apps/alpha/src/index.ts',
@@ -320,16 +338,43 @@ describe('selectTestScope (RISK-harness-gate-22)', () => {
             'unknown/file.ts',
             'harness/serve/src/serve.ts',
             'harness/test-config/src/index.ts',
-            'harness/gate/src/change-scope.ts',
+            ...CORE_GATE_FILES,
         ]);
 
         expect(refusal.paths).toStrictEqual([
-            'harness/gate/src/change-scope.ts',
+            ...CORE_GATE_FILES,
             'harness/node-tool-build/src/index.ts',
             'harness/serve/src/serve.ts',
             'harness/test-config/src/index.ts',
             'unknown/file.ts',
         ]);
+    });
+
+    // RISK-harness-gate-22: harness/gate is a leaf member; a non-selection gate change scopes to it
+    // alone with no dependents and no root suite.
+    it('selects the harness/gate member for a non-selection gate change', () => {
+        const scope = selectedScope(['harness/gate/src/verify.ts']);
+
+        expect(scope.members).toStrictEqual([{ directory: 'harness/gate', hasDependents: true }]);
+        expect(scope.suites).toStrictEqual([]);
+    });
+
+    // RISK-harness-gate-22: a gate spec edit is test-only, so only the harness/gate member's suite
+    // runs, with no dependents.
+    it('selects the harness/gate member alone for a test-only gate change', () => {
+        const scope = selectedScope(['harness/gate/tests/unit/gate-tree.test.ts']);
+
+        expect(scope.members).toStrictEqual([{ directory: 'harness/gate', hasDependents: false }]);
+        expect(scope.suites).toStrictEqual([]);
+    });
+
+    // RISK-harness-gate-22: the gate's own vitest config is code, not a selection core file; it scopes
+    // to the harness/gate member and adds no root suite.
+    it('selects the harness/gate member for a gate vitest config change', () => {
+        const scope = selectedScope(['harness/gate/vitest.config.ts']);
+
+        expect(scope.members).toStrictEqual([{ directory: 'harness/gate', hasDependents: true }]);
+        expect(scope.suites).toStrictEqual([]);
     });
 
     // RISK-harness-gate-22: a path under a workspace tier that names no member is a new or deleted
@@ -373,6 +418,18 @@ describe('testCommand (RISK-harness-gate-22)', () => {
 
         expect(testCommand(scope, 'example-root')).toBe(
             'pnpm run test:prepare && pnpm -r --workspace-concurrency=4 --filter "{packages/gamma}" --filter "!example-root" --filter "!./apps/*" test'
+        );
+    });
+
+    // RISK-harness-gate-37: an app test-only change selects its app alone, but the app phase still
+    // runs because the guard keeps the `apps/` disjunct beside `hasDependents`.
+    it('runs the app phase for an app test-only change', () => {
+        const scope = selectedScope(['apps/alpha/tests/unit/x.test.ts']);
+
+        expect(scope.members).toStrictEqual([{ directory: 'apps/alpha', hasDependents: false }]);
+        expect(scope.suites).toStrictEqual([]);
+        expect(testCommand(scope, 'example-root')).toBe(
+            'pnpm run test:prepare && pnpm -r --workspace-concurrency=1 --filter "{apps/alpha}" --filter "!example-root" --filter "!./packages/*" --filter "!./harness/*" --filter "!./tools/*" test'
         );
     });
 });

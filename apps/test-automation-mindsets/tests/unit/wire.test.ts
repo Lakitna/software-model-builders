@@ -113,6 +113,21 @@ describe('encodeModel / decodeModel', () => {
         expect(await decodeModel(await encodeHashPayload(model))).toBeUndefined();
     });
 
+    it('RISK-app-tam-01 decodes a payload carrying a malformed color or opacity to undefined', async () => {
+        const badColor = patched(createDefaultModel(), {
+            fills: { everything: { color: 'red' } },
+        });
+        expect(await decodeModel(await encodeHashPayload(badColor))).toBeUndefined();
+        const badOpacity = patched(createDefaultModel(), {
+            fills: { everything: { color: '#2f6f4f', opacity: '0.4' } },
+        });
+        expect(await decodeModel(await encodeHashPayload(badOpacity))).toBeUndefined();
+        const nonFiniteOpacity = patched(createDefaultModel(), {
+            fills: { everything: { color: '#2f6f4f', opacity: Number.NaN } },
+        });
+        expect(await decodeModel(await encodeHashPayload(nonFiniteOpacity))).toBeUndefined();
+    });
+
     it('produces URL-safe characters only', async () => {
         expect(await encodeModel(withEverything())).toMatch(/^[A-Za-z\d_-]+$/u);
     });

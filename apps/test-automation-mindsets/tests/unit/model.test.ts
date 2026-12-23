@@ -197,6 +197,29 @@ describe('RISK-app-tam-01 parseModel rejects malformed shared fill fields whole'
     });
 });
 
+describe('RISK-app-tam-01 parseModel rejects a malformed app-side fill colour or opacity whole', () => {
+    it('rejects a non-hex color on a region fill', () => {
+        expect(parseModel(regionWithFill({ color: 'red' }))).toBeUndefined();
+        expect(parseModel(regionWithFill({ color: '#abc' }))).toBeUndefined();
+    });
+
+    it('rejects a non-hex color on a marker fill', () => {
+        expect(parseModel(markerWithFill({ color: 'red' }))).toBeUndefined();
+        expect(parseModel(markerWithFill({ color: '#abc' }))).toBeUndefined();
+    });
+
+    it('rejects a present malformed opacity on a region or marker fill', () => {
+        expect(parseModel(regionWithFill({ color: '#2f6f4f', opacity: '0.4' }))).toBeUndefined();
+        expect(
+            parseModel(regionWithFill({ color: '#2f6f4f', opacity: Number.NaN }))
+        ).toBeUndefined();
+        expect(
+            parseModel(regionWithFill({ color: '#2f6f4f', opacity: Number.POSITIVE_INFINITY }))
+        ).toBeUndefined();
+        expect(parseModel(markerWithFill({ color: '#1f4e79', opacity: '0.4' }))).toBeUndefined();
+    });
+});
+
 describe('RISK-app-tam-05 parseModel stores the normalised fill form', () => {
     it('normalises uppercase colours, an out-of-band density and the default gradient direction', () => {
         const model = patched(createDefaultModel(), {
@@ -222,6 +245,19 @@ describe('RISK-app-tam-05 parseModel stores the normalised fill form', () => {
                 patternScale: 3,
                 gradientColors: ['#aabbcc', '#ddeeff'],
             },
+        });
+    });
+
+    it('keeps a valid present opacity and lower-cases an uppercase colour', () => {
+        const regionParsed = parseModel(regionWithFill({ color: '#2F6F4F', opacity: 0.4 }));
+        expect(regionParsed === undefined ? undefined : regionParsed.fills).toEqual({
+            everything: { color: '#2f6f4f', opacity: 0.4 },
+        });
+        const markerParsed = parseModel(markerWithFill({ color: '#1F4E79', opacity: 0.4 }));
+        const marker = markerParsed === undefined ? undefined : markerParsed.markers.at(0);
+        expect(marker === undefined ? undefined : marker.fill).toEqual({
+            color: '#1f4e79',
+            opacity: 0.4,
         });
     });
 });

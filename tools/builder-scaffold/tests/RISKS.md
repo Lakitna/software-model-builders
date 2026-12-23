@@ -8,7 +8,7 @@ gate that reds it; the four bundled rows from the 2026-12-09 seed were split per
 `agent_memory/tests.md`, and `RISK-tool-scaffold-04` flipped from `gap` to `tested` when the
 2026-12-10 landing-card fix and its case landed.
 
-Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
@@ -29,6 +29,7 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-tool-scaffold-15` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-16` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-17` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-18` | medium | test-integrity | tested |
 
 ### RISK-tool-scaffold-01 — The template's tsconfig chain drifts from the shared preset
 
@@ -372,3 +373,23 @@ Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tools/builder-scaffold/tests/unit/builder-scaffold.test.ts` — "RISK-tool-scaffold-17 a dry
   run previews without writing > previews every file and writes nothing"
+
+### RISK-tool-scaffold-18 — The template manifest drops `tsrs` or declares `typescript` again
+
+| Field        | Value                                                                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                     |
+| Failure      | The template's `package.json.tmpl` omits the `tsrs` devDependency or declares `typescript` again, so a freshly scaffolded builder's `typecheck` scripts invoke a compiler that is not installed (or carry an unused old one) and its first `typecheck` or `build` fails or drifts. |
+| Impact       | 3 (Moderate): the next builder fails its first typecheck or build; a template edit and a re-scaffold recover.                                                                                                                                                                      |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the template test reads the manifest on every run.                                                                                                                                                                              |
+| Tier         | medium                                                                                                                                                                                                                                                                             |
+| Requirements | —                                                                                                                                                                                                                                                                                  |
+| Red if       | `tools/builder-scaffold/template-builder/package.json.tmpl` does not declare `tsrs` in `devDependencies`, or declares `typescript`.                                                                                                                                                |
+| Mutation     | Remove `"tsrs": "catalog:"` from `devDependencies` in `tools/builder-scaffold/template-builder/package.json.tmpl` (reds `expect(devDependencies.tsrs).toBe('catalog:')`); adding `"typescript": "catalog:"` reds its `toBeUndefined()`.                                            |
+| Verified     | read, 2026-12-22                                                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                             |
+
+**Tests**
+
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > typechecks with tsrs and declares tsrs instead of typescript"

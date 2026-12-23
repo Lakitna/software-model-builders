@@ -5,6 +5,7 @@ partly applied — it is rejected whole.
 */
 import {
     isFiniteNumber,
+    isHexColor,
     isNonEmptyString,
     isRecord,
     readShapeFillFields,
@@ -96,11 +97,16 @@ const parseMarker = (value: unknown): Marker | undefined => {
 };
 
 /**
-A stored fill, whitelisted field by field through the shared codec. `color` and `opacity` are
-app-side (the codec excludes them); a malformed shared field rejects the whole fill.
+A stored fill, whitelisted field by field: `color` must be a hex colour and a present `opacity` a
+finite number (both app-side; the shared codec excludes them), and the shared codec validates the
+rest. A malformed field rejects the whole fill.
 */
 export function parseShapeFill(value: unknown): ShapeFill | undefined {
-    if (!isRecord(value) || typeof value.color !== 'string') {
+    if (!isRecord(value) || !isHexColor(value.color)) {
+        return undefined;
+    }
+    const { opacity } = value;
+    if (opacity !== undefined && !isFiniteNumber(opacity)) {
         return undefined;
     }
     const fields = readShapeFillFields(value);
@@ -108,8 +114,8 @@ export function parseShapeFill(value: unknown): ShapeFill | undefined {
         return undefined;
     }
     const base = { color: value.color.toLowerCase() };
-    if (isFiniteNumber(value.opacity)) {
-        return Object.assign(shapeFillOverrides(fields), base, { opacity: value.opacity });
+    if (opacity !== undefined) {
+        return Object.assign(shapeFillOverrides(fields), base, { opacity });
     }
     return Object.assign(shapeFillOverrides(fields), base);
 }

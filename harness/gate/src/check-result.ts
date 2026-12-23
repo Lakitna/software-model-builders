@@ -23,7 +23,8 @@ import { pathToFileURL } from 'node:url';
 
 import type { CheckContext, Report } from './check-result/analyse';
 import { analyseResult } from './check-result/analyse';
-import { BOARD, collectResult } from './check-result/collect';
+import { collectResult } from './check-result/collect';
+import { BOARD } from './ticket-scope';
 import { TICKET } from './gate-constants';
 
 export { analyseResult } from './check-result/analyse';

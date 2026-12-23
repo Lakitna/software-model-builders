@@ -741,6 +741,70 @@ describe('scoped test record closure (RISK-harness-gate-22)', () => {
         expect(blocking(report)).toEqual([]);
     });
 
+    // RISK-harness-gate-22: a sibling refused path in the working tree is outside the ticket Work
+    // delta, so the scoped closure recomputes from the ticket-scoped set and passes.
+    it('passes a scoped record when a sibling refused path is outside the ticket delta', () => {
+        const report = analyseResult(
+            scopedContext({
+                changed: ['apps/x/src/a.ts', 'harness/gate/src/gate.ts'],
+                scopeChanged: ['apps/x/src/a.ts'],
+            })
+        );
+
+        expect(blocking(report)).toEqual([]);
+    });
+
+    // RISK-harness-gate-22: with no ticket-scoped set the recomputation falls back to the whole
+    // changed set, so the sibling refused path still blocks.
+    it('blocks a scoped record when a sibling refused path has no ticket-scoped delta', () => {
+        const report = analyseResult(
+            scopedContext({
+                changed: ['apps/x/src/a.ts', 'harness/gate/src/gate.ts'],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-unmappable' })
+        );
+    });
+
+    // RISK-harness-gate-22: a ticket path in the scoped delta that the recorded scope omits still
+    // blocks, so scoping the input never excuses under-selection.
+    it('blocks when a ticket-scoped change is outside the recorded scope', () => {
+        const report = analyseResult(
+            scopedContext({
+                ticketBody: ticketBody({
+                    changed: ['apps/x/src/a.ts', 'apps/x/src/b.ts'],
+                    work: ['1. Add `apps/x/src/a.ts` and `apps/x/src/b.ts`.'],
+                }),
+                changed: ['apps/x/src/a.ts', 'apps/x/src/b.ts', 'harness/gate/src/gate.ts'],
+                scopeChanged: ['apps/x/src/a.ts', 'apps/x/src/b.ts'],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-under-selects' })
+        );
+    });
+
+    // RISK-harness-gate-22: the baseline coverage rule stays whole-tree, so a same-head baseline
+    // differing on a sibling path outside scope.changed still blocks.
+    it('blocks when a same-head baseline differs on a sibling path outside the ticket delta', () => {
+        const report = analyseResult(
+            scopedContext({
+                changed: ['apps/x/src/a.ts', 'harness/gate/src/gate.ts'],
+                scopeChanged: ['apps/x/src/a.ts'],
+                baseline: baselineWithRecord({
+                    treePaths: { 'harness/gate/src/gate.ts': 'sibling' },
+                }),
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-no-baseline' })
+        );
+    });
+
     it('blocks a changed path outside the recorded scope', () => {
         const report = analyseResult(
             scopedContext({
@@ -955,6 +1019,13 @@ const noSuiteTestRecord = () => ({
     },
 });
 
+const noSuiteRecordWith = (overrides: Record<string, unknown>) => {
+    const record = noSuiteTestRecord();
+    return Object.assign(structuredClone(record), {
+        record: Object.assign(structuredClone(record.record), overrides),
+    });
+};
+
 const noSuiteBase = () => ({
     ticketBody: ticketBody({
         changed: ['agent_memory/tests.md'],
@@ -972,6 +1043,73 @@ const noSuiteContext = (overrides: Record<string, unknown> = {}) =>
 describe('no-suite changed record closure (RISK-harness-gate-36)', () => {
     it('passes a no-suite changed scope without a full baseline', () => {
         const report = analyseResult(noSuiteContext());
+
+        expect(blocking(report)).toEqual([]);
+    });
+
+    // RISK-harness-gate-36: a docs-only ticket delta beside a sibling member path in the whole
+    // tree does not escape closure: an unlisted changed path needs a covering full baseline.
+    it('blocks a no-suite ticket delta when an unlisted changed path has no full baseline', () => {
+        const report = analyseResult(
+            noSuiteContext({
+                changed: ['agent_memory/tests.md', 'apps/x/src/a.ts'],
+                scopeChanged: ['agent_memory/tests.md'],
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-no-baseline' })
+        );
+    });
+
+    it('blocks a no-suite ticket delta when a same-head baseline differs on the unlisted path', () => {
+        const report = analyseResult(
+            noSuiteContext({
+                changed: ['agent_memory/tests.md', 'apps/x/src/a.ts'],
+                scopeChanged: ['agent_memory/tests.md'],
+                records: [
+                    noSuiteRecordWith({
+                        treePaths: {
+                            'agent_memory/tests.md': 'aaa',
+                            'apps/x/src/a.ts': 'new',
+                        },
+                    }),
+                ],
+                baseline: baselineWithRecord({
+                    treePaths: {
+                        'agent_memory/tests.md': 'aaa',
+                        'apps/x/src/a.ts': 'old',
+                    },
+                }),
+            })
+        );
+
+        expect(blocking(report)).toContainEqual(
+            expect.objectContaining({ code: 'scope-no-baseline' })
+        );
+    });
+
+    it('passes a no-suite ticket delta when a same-head baseline covers the whole tree', () => {
+        const report = analyseResult(
+            noSuiteContext({
+                changed: ['agent_memory/tests.md', 'apps/x/src/a.ts'],
+                scopeChanged: ['agent_memory/tests.md'],
+                records: [
+                    noSuiteRecordWith({
+                        treePaths: {
+                            'agent_memory/tests.md': 'aaa',
+                            'apps/x/src/a.ts': 'new',
+                        },
+                    }),
+                ],
+                baseline: baselineWithRecord({
+                    treePaths: {
+                        'agent_memory/tests.md': 'aaa',
+                        'apps/x/src/a.ts': 'new',
+                    },
+                }),
+            })
+        );
 
         expect(blocking(report)).toEqual([]);
     });
@@ -1625,5 +1763,38 @@ describe('check-result CLI (RISK-harness-gate-05)', () => {
         expect(result.status).toBe(1);
         expect(result.stdout).toContain('scope-under-selects');
         expect(result.stdout).toContain('runs the full suite itself');
+    });
+
+    it('scopes a sibling refused path out of the closure recomputation when Work omits it', async () => {
+        const id = 'scoped-sibling-outside-work';
+        const appSource = 'apps/x/src/a.ts';
+        gitCommitFixture('clean for the sibling scoped record');
+        await writeFile(path.join(fixture.root, appSource), 'sibling-inside-a\n');
+        await writeFile(
+            path.join(fixture.root, 'harness', 'gate', 'src', 'sibling.ts'),
+            'sibling\n'
+        );
+        await writeTicket(
+            id,
+            cliTicketBody({ changed: [appSource], work: [`1. Add \`${appSource}\`.`] })
+        );
+        const head = git(['rev-parse', 'HEAD']).trim();
+        await writeFullBaseline(head);
+        await writeScopedTestRecord(
+            id,
+            {
+                kind: 'changed',
+                changed: [appSource],
+                members: [{ directory: 'apps/x', hasDependents: true }],
+                suites: ['test:site'],
+                reason: 'changed scope: 1 member, 1 root suite',
+            },
+            head
+        );
+
+        const result = run(id);
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).not.toContain('scope-unmappable');
     });
 });

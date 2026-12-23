@@ -8,7 +8,7 @@ import path from 'node:path';
 import { GATES } from './gate-constants';
 import { gateDirectory, gateRecordPath } from './gate-record';
 import { readRecord, readSnapshot, snapshotPath } from './gate-tree-read';
-import { findTicketFile } from './check-result/collect';
+import { findTicketFile } from './ticket-scope';
 import { parseResult, ticketPathsOf, type GateRecordEntry } from './check-result/parse';
 import {
     changedFiles,
