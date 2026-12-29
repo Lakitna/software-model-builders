@@ -1,6 +1,6 @@
 # Fonts (`src/fonts.ts`, `fonts.generated.ts`, `fonts/`)
 
-Index: `index.md`; rules: `model-builders.md`.
+Index: `index.md`; rules: `process.md`, `model-builders.md`.
 
 - Use static hashed woff2 files, never inlined in the bundle. Inject font faces lazily per style.
   `ensureFontFaces(keys)` adds only the @font-face rules a style needs, and `loadStyleFonts` calls

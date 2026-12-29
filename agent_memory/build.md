@@ -1,6 +1,6 @@
 # Build & tooling
 
-Index: `index.md`; rules: `model-builders.md`. Site-wide.
+Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
 
 - **`pnpm build`** runs `build:harness`, then `build:tools`, then `pnpm -r build` (each app's
   `typecheck:config`, `typecheck:src` and `tsdown`, plus every tier member's `build` script — the
@@ -54,16 +54,19 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   `outName`, and `template` defaults to the shared shell. `renderShell` throws on an unfilled token.
 - **`styles.css` and `fonts/` are owned only by the `build:done` hook, never by tsdown `copy`.**
   `copy` carries only `src/index.html` when there is no shared shell.
-- Root `*.config.ts` and a package's `scripts/` TypeScript are their own Node project
-  (`tsconfig.node.json`, output under `node_modules/.cache/tsconfig-node`); app compiler options
-  belong to `@repo/harness-typescript-config` (`monorepo.md`).
+- Root `*.config.ts` are included by the root `tsconfig.json` project (checked by the root
+  `typecheck`). Each member's `tsconfig.node.json` is its own Node project for its `*.config.ts`
+  (and a package's `scripts/` TypeScript where it has one), with composite output under
+  `node_modules/.cache/tsconfig-node`; app compiler options belong to
+  `@repo/harness-typescript-config` (`monorepo.md`).
 - **`tsrs` is the workspace typecheck CLI and `tsdown` remains the bundler.** Every `typecheck`,
   `typecheck:src`, `typecheck:config` and `typecheck:tests` script in the root and every workspace
-  member, and the scaffold template, invokes `tsrs`; every invoking member declares it in
-  `devDependencies` (pinned exact in the catalog); `typescript` stays at the root for the editor
-  tsdk. The workspace `typescript` package remains installed at the root for
-  `.vscode/settings.json`'s `js/ts.tsdk.path` and its compiler pin is held equal to
-  `tsrs.typescriptVersion` by `harness/conformance/tests/typecheck-cli.test.ts`
+  member, and the scaffold template, invokes `tsrs` in default mode (`--fast` is not enabled; owner
+  decision 2026-12-22 — the measured verify summary showed no saving, so re-enabling it needs a new
+  decision); every invoking member declares it in `devDependencies` (pinned exact in the catalog);
+  `typescript` stays at the root for the editor tsdk. The workspace `typescript` package remains
+  installed at the root for `.vscode/settings.json`'s `js/ts.tsdk.path` and its compiler pin is held
+  equal to `tsrs.typescriptVersion` by `harness/conformance/tests/typecheck-cli.test.ts`
   (`RISK-harness-conformance-12`). Select the workspace TypeScript version in VS Code so the editor
   and the CLI share one compiler. VS Code still bundles TypeScript 6, so the native TypeScript 7
   language server comes from the `TypeScriptTeam.native-preview` extension (recommended in
@@ -99,15 +102,14 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   code; the remaining inline disables are reasoned exceptions (JSON/DOM null contracts, serialised
   `page.evaluate` helpers, native-method test assertions, the `?validate-styles` console diagnostic,
   and the oxfmt/hex-case conflict), and the standing comment and rule policy is
-  `agent_memory/model-builders.md`. The category rules ban object spread/rest, but `Object.assign`
-  with an empty object literal conflicts with `prefer-object-spread` and mutating a fresh variable
-  conflicts with `unicorn/no-immediate-mutation`, so merges use
-  `Object.assign(<fresh call>, literal)`, `Object.assign(structuredClone(base), patch)` for plain
-  data, or explicit fields; the generic merges in `packages/styles/src/core/style-factory.ts`
-  constrain their slot types to `object`. DOM-bearing or method-bearing records are rebuilt
-  explicitly rather than cloned (`withChips` in `packages/ui/src/color-picker/fill-kind.ts`);
-  `require-await`, `typescript/promise-function-async` and `typescript/return-await` together need
-  an `await` assigned to a local before returning.
+  `agent_memory/process.md`. The category rules ban object spread/rest, but `Object.assign` with an
+  empty object literal conflicts with `prefer-object-spread` and mutating a fresh variable conflicts
+  with `unicorn/no-immediate-mutation`, so merges use `Object.assign(<fresh call>, literal)`,
+  `Object.assign(structuredClone(base), patch)` for plain data, or explicit fields; the generic
+  merges in `packages/styles/src/core/style-factory.ts` constrain their slot types to `object`.
+  DOM-bearing or method-bearing records are rebuilt explicitly rather than cloned (`withChips` in
+  `packages/ui/src/color-picker/fill-kind.ts`); `require-await`, `typescript/promise-function-async`
+  and `typescript/return-await` together need an `await` assigned to a local before returning.
 - **Script naming (owner rule):** the bare name runs the whole category, and `:sub` selects a slice.
   No script is named after only one of its parts.
 - **Formatting is a gate:** `oxfmt` (`.oxfmtrc.json`) with `format:check` inside `verify`. oxfmt
@@ -328,8 +330,8 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   assembled site on 8080. Both resolve their root argument relative to the CWD, and
   `pnpm --filter <app> build` does not refresh the assembled `dist/<app>/`.
 - **Windows tooling traps:** `Get-Content | Measure-Object -Line` undercounts; trust
-  `(await readFile(f,'utf8')).split('\n').length`. PowerShell encodes bytes badly
-  (`model-builders.md` §"Report only what the tooling can prove"), so read git output through
+  `(await readFile(f,'utf8')).split('\n').length`. PowerShell encodes bytes badly (`process.md`
+  §"Report only what the tooling can prove"), so read git output through
   `execFileSync(…, { encoding: 'utf8' })`. `String.replace` with a string replaces only the first
   match, so use `replaceAll`. A scratch `.mjs` left in the checkout is inside `lint` whether or not
   git ignores it, while `format:check` skips it via `.gitignore`'s `/tmp/` entry. For scratch

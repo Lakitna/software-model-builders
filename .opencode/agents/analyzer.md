@@ -39,11 +39,11 @@ merges, `todo` order and promotion.
   this run's output, so spec them in the same run.
 - **When you need the owner, park it in `questions`.** A question code cannot answer is no reason to
   guess or re-analyze each run: move it to `status: questions` with `## Options for owner` in the
-  shape of `agent_memory/model-builders.md`, "A question is a board state, not a chat message". Park
-  only for a genuine owner-only category — a product/visual intent the ticket does not state, a
-  public identifier, a package boundary, a product/policy trade-off, or a missing artefact. Never
-  park a board move, a role-boundary mechanic or a trivial ticket-text correction in `questions`.
-  Never ask in chat or wait; the owner answers inline and moves it back into your queue.
+  shape of `agent_memory/process.md`, "A question is a board state, not a chat message". Park only
+  for a genuine owner-only category — a product/visual intent the ticket does not state, a public
+  identifier, a package boundary, a product/policy trade-off, or a missing artefact. Never park a
+  board move, a role-boundary mechanic or a trivial ticket-text correction in `questions`. Never ask
+  in chat or wait; the owner answers inline and moves it back into your queue.
 - DO NOT decide anything high-impact. Park it instead: append `## Options for owner` and its costs
   (Analysis › Write the spec), move it to `questions`, and carry on with the next ticket — never
   raise it in chat, never leave it in `to-analyze`. High-impact means a change to a public
@@ -138,9 +138,9 @@ blocks, so the Planner can place it), `## Hard constraints` (ticket-specific onl
 delivered, in the app's language — open a builder, toggle the theme, export PNG and SVG — not the
 code's; empty only if nothing observable reaches the change; the reviewer will not close an
 unanswered checklist. **A checklist item is either a test or a judgement**: name the proving test on
-the same line; otherwise tag it `subjective` per its definition in `agent_memory/model-builders.md`.
-A reason is not a tag: test work here when the ticket owns the behaviour, else a `test-gap` ticket
-at `to-analyze` naming the failure and spec path for the coverage reviewer's risk id. Hand no
+the same line; otherwise tag it `subjective` per its definition in `agent_memory/process.md`. A
+reason is not a tag: test work here when the ticket owns the behaviour, else a `test-gap` ticket at
+`to-analyze` naming the failure and spec path for the coverage reviewer's risk id. Hand no
 machine-checkable fact to the owner. An `agent_memory/` prose item is `verified` by the Code
 Reviewer's read, never `subjective`. Respect the developer's gates: `REQ-*` ids in the owning
 `tests/REQUIREMENTS.md`; tests cite a `RISK-*`, never a `REQ-*`; no baseline reseed unless this
@@ -149,16 +149,15 @@ filter, never the repo root**: name `pnpm --filter <pkg> exec vitest run tests/u
 in `## Work`, because a root `pnpm exec vitest run <member path>` collects no test
 (`tests/workspace/**/*.test.ts` is the root include) and `pnpm board lint-commands` flags it there.
 **Where a ticket cites a `file:line`, name the symbol or anchor beside it**
-(`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the `file:line`"). **Before
-writing or rewriting a ticket, search `to-analyze`, `to-plan`, `todo` and `done/` for the same
-symbol or `file:line`** (`code-reviewer.md` step 9); amend an existing record instead of minting a
-second. If already developer-ready, say so and change only its `size:*` label. Move the finished
-ticket to `to-plan`; Analysis never moves it to `todo`. A parked ticket gains `## Options for owner`
-in the shape of `agent_memory/model-builders.md` §"A question is a board state, not a chat message",
-with its hand-back line; park only for a genuine owner-only category, never a board move, a
-role-boundary mechanic or a trivial ticket-text correction. Write no meta-wrapper ticket whose Work
-edits another ticket's body; route it to the owning role (Planner for a board move, Analyzer for a
-spec rewrite).
+(`agent_memory/process.md` §"Cite the symbol or anchor _and_ the `file:line`"). **Before writing or
+rewriting a ticket, search `to-analyze`, `to-plan`, `todo` and `done/` for the same symbol or
+`file:line`** (`code-reviewer.md` step 9); amend an existing record instead of minting a second. If
+already developer-ready, say so and change only its `size:*` label. Move the finished ticket to
+`to-plan`; Analysis never moves it to `todo`. A parked ticket gains `## Options for owner` in the
+shape of `agent_memory/process.md` §"A question is a board state, not a chat message", with its
+hand-back line; park only for a genuine owner-only category, never a board move, a role-boundary
+mechanic or a trivial ticket-text correction. Write no meta-wrapper ticket whose Work edits another
+ticket's body; route it to the owning role (Planner for a board move, Analyzer for a spec rewrite).
 
 ### Record durable facts.
 

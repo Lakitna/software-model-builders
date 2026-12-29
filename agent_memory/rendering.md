@@ -1,6 +1,6 @@
 # Fills and rendering
 
-Index: `index.md`; rules: `model-builders.md`.
+Index: `index.md`; rules: `process.md`, `model-builders.md`.
 
 - Define the fill rule once in `@repo/styles` (`fillForShape`, `patternForShape`, `gradientForShape`
   over `ShapeFill`). Precedence is `colorCustom` over a gradient, a gradient over an explicit hatch,

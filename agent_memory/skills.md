@@ -26,8 +26,7 @@ the path is the fact.
 Board commands, `.devtool/features/`, `harness/dist`, `agent_memory/index.md` and the tier layout
 are the opinionated harness's contract; a portable skill may name them. The product's name,
 builders, style ids, output shape and brand rules belong only in product-side docs, never in a
-portable skill (`model-builders.md` § "What belongs to the harness and what belongs to the
-product").
+portable skill (`process.md` § "What belongs to the harness and what belongs to the product").
 
 ## A stale pointer is a lint, not a hand fix
 

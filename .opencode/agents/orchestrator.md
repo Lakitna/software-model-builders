@@ -44,7 +44,7 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   read is not a review. Route the work to the role that owns it.
 - **The Architect is not in the round.** Owner-invoked, it writes `ARCHITECTURE.md`, may correct
   `agent_memory/`, and files new `to-analyze` tickets. It never implements. Memory is shared.
-  Developer, Analyzer, Code Reviewer and Architect all write it (`agent_memory/model-builders.md`).
+  Developer, Analyzer, Code Reviewer and Architect all write it (`agent_memory/process.md`).
   Dispatch it only when the owner's prompt carries an architectural question, and only before
   preflight or after the round closes, never between Developer and Code Reviewer, whose subject is
   the map the Architect may rewrite. A **prune** pass is the other owner-invoked dispatch:
@@ -150,8 +150,8 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   `questions`) and then stops. More than one is a process defect, not a head start. Sequential
   dispatches are the round loop working; one dispatch returning several moves is the defect. The
   round loop is the orchestrator's, so it dispatches one ticket at a time even when the owner asks
-  for as many as possible (`agent_memory/model-builders.md`, "A question is a board state, not a
-  chat message").
+  for as many as possible (`agent_memory/process.md`, "A question is a board state, not a chat
+  message").
 - **One Code Reviewer session and one Developer session per ticket.** Re-dispatch a ticket's rework
   to the Developer session that implemented it and its re-review to the Code Reviewer session that
   issued the prior verdict on it, by keeping and reusing that ticket's `sessionID`. Start a fresh
@@ -256,8 +256,8 @@ without a filed ticket is a defect; a low gap is correctly never ticketed.
 
 The loop stops on the owner, not the agents. A round ends when nothing dispatchable is left, or
 three tickets wait in `owner-review`, each awaiting a judgement no instrument can settle
-(`agent_memory/model-builders.md`, 'A `subjective` item is a falsifiable claim, not an excuse').
-Make that review cheap. Keep one gitignored `OWNER_REVIEW.md` at the repo root, regenerated whenever
+(`agent_memory/process.md`, 'A `subjective` item is a falsifiable claim, not an excuse'). Make that
+review cheap. Keep one gitignored `OWNER_REVIEW.md` at the repo root, regenerated whenever
 `owner-review` changes, one section per waiting ticket:
 
 - **What to look at:** the one behaviour or image the ticket exists to change, in one sentence.
@@ -445,15 +445,15 @@ dispatched, and `todo` holds a dispatchable ticket and the sprint has not stoppe
   Planner or Analyzer. Only genuine owner-only collisions reach the owner report. When either
   trigger fires and it survives that check, stop dispatching it, set its `status` to `questions`
   (the column meaning "waiting on the owner"), and append `## Options for owner` in the shape of
-  `agent_memory/model-builders.md`, section "A question is a board state, not a chat message",
-  including its hand-back line. Say so in the report **once**. After that it is in the silent set,
-  and naming it again is nagging. This is the one escalation edit you make yourself; your other
-  ticket act is the re-analysis demotion move (`pnpm board move <id> to-analyze`), which changes no
-  body. It is a process act, not a review. Options that have worked: split it and defer the half
-  that cannot land; narrow the acceptance criteria to what the code can prove; hand the trade-off to
-  the owner; or drop it. A recurrence, or a third return, costs more than any of these. Do not
-  dispatch, file or report a meta-wrapper ticket whose Work edits another ticket's body; route the
-  request to the Planner (board move) or the Analyzer (spec rewrite) directly.
+  `agent_memory/process.md`, section "A question is a board state, not a chat message", including
+  its hand-back line. Say so in the report **once**. After that it is in the silent set, and naming
+  it again is nagging. This is the one escalation edit you make yourself; your other ticket act is
+  the re-analysis demotion move (`pnpm board move <id> to-analyze`), which changes no body. It is a
+  process act, not a review. Options that have worked: split it and defer the half that cannot land;
+  narrow the acceptance criteria to what the code can prove; hand the trade-off to the owner; or
+  drop it. A recurrence, or a third return, costs more than any of these. Do not dispatch, file or
+  report a meta-wrapper ticket whose Work edits another ticket's body; route the request to the
+  Planner (board move) or the Analyzer (spec rewrite) directly.
 - **The escalation move happens once, at the bounce, never again.** Make it at the moment you
   decide, from a read in the same act, never as a closing sweep over tickets you remember parking.
   Re-read before writing. If the ticket already sits in `questions`, or in `to-analyze` because the

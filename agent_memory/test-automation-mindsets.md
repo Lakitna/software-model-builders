@@ -1,6 +1,6 @@
 # Test Automation Mindsets builder
 
-Index: `index.md`; rules: `model-builders.md`.
+Index: `index.md`; rules: `process.md`, `model-builders.md`.
 
 - **Contract:** `REQUIREMENTS.md` holds requirements only and is written before the tests;
   `tests/REQUIREMENTS.md` holds what is proven. The id tag is **`tam`**. `verify:risks` reads the

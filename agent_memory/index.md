@@ -3,6 +3,10 @@
 Each topic file beside this one opens with its own scope. Load a file only if the ticket's
 `## Read first` names it.
 
+- `process.md`: the harness process rules — the board and `questions` shape, board writer facts, the
+  role split, coverage handoffs, owner process rules and writing conventions.
+- `model-builders.md`: the product facts — the product intro, deliberate exceptions and settled
+  decisions.
 - `build.md`: `pnpm build`, `tsdown`, site assembly or the build pipeline.
 - `monorepo.md`: workspace layout, the catalog, dependency choices or ports.
 - `chrome-ui.md`: header chrome, shell behaviour, the inline text editor or the colour picker.

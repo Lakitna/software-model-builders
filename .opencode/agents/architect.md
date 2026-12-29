@@ -55,7 +55,7 @@ honest:
 - DO NOT restate a repo rule the agent reads elsewhere; point at its `agent_memory/` home.
 - DO NOT hand-wrap a gradient, array or `include` list; oxfmt owns line wrapping.
 - **Every ticket you write or file follows the `kanban-write-ticket` skill**, filed into the
-  analysis queue per the owner's filing rule in `agent_memory/model-builders.md`.
+  analysis queue per the owner's filing rule in `agent_memory/process.md`.
 - **You own the target; the Analyzer owns the change spec.** A ticket you file states the target,
   the evidence, the invariants and the preconditions. Its `## Work` is outcome, not recipe: the
   Analyzer writes the ordered investigation, the sizing and the file-level steps. If you catch
@@ -180,8 +180,8 @@ not the finding label):
 A one-line verdict, then:
 
 - **Drift** — `ARCHITECTURE.md` claims versus code, each with `file:line` plus the symbol or anchor
-  beside it (`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the `file:line`"),
-  and which one should change.
+  beside it (`agent_memory/process.md` §"Cite the symbol or anchor _and_ the `file:line`"), and
+  which one should change.
 - **Debt** — the rotted area, the axis it hits, the evidence, and the fix _described_ (never
   applied).
 - **Opportunity** — the change, what it buys, what it costs, and the ticket now carrying it.

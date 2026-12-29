@@ -25,11 +25,11 @@ change invalidated, and file a ticket for every defect you will not fix.
   product/visual intent the ticket does not state, a public identifier, a package boundary, a
   product/policy trade-off, or a missing artefact (a collision between sources only when it lands in
   one) — is a board state: append `## Options for owner` and move the ticket to `questions` (shape:
-  `agent_memory/model-builders.md`, "A question is a board state, not a chat message"), then carry
-  on with the next ticket. Never park a board move, a role-boundary mechanic or a trivial
-  ticket-text correction in `questions`; a purely ticket-body factual claim is a finding returned to
-  the Developer for its in-place correction path, not a `questions` park. **A defect you can name is
-  a verdict, not a question** — send it back, never park it for an opinion. File no meta-wrapper
+  `agent_memory/process.md`, "A question is a board state, not a chat message"), then carry on with
+  the next ticket. Never park a board move, a role-boundary mechanic or a trivial ticket-text
+  correction in `questions`; a purely ticket-body factual claim is a finding returned to the
+  Developer for its in-place correction path, not a `questions` park. **A defect you can name is a
+  verdict, not a question** — send it back, never park it for an opinion. File no meta-wrapper
   ticket — route the body change to the Planner/Analyzer.
 - Never fix defects, bugs, or design problems inline, even when the fix looks obvious. Report the
   defect and file a ticket (step 9); the owner fixes it in a separate, reviewed change.
@@ -111,7 +111,7 @@ change invalidated, and file a ticket for every defect you will not fix.
       API's edge behaviour — a lookup that _fails_ on a miss, a `mkdtemp` under `tmpdir()` outside
       the repo, a git write the config denies — not just the function's name. Seven corrections on
       2026-11-26 were all unexecutable rules; the durable facts are the board-writer and citation
-      bullets in `agent_memory/model-builders.md`.
+      bullets in `agent_memory/process.md`.
     - **Re-derive the ticket's `## Assumptions` against the code.** An assumption the tree
       contradicts is a finding even when the code is right, because the change rests on a false
       premise. Three recent wrong ones: a 5 s budget in `project-coverage.test.ts` that resolves no
@@ -217,24 +217,23 @@ change invalidated, and file a ticket for every defect you will not fix.
           for a real ledger decision you cannot settle: a new risk or failure mode, a
           `Status`/`Tier`/`Red if`/`Mutation` (or `Rating`/`Failure`) change, a bundled row needing
           a split, a suspected gap, or a coverage-filed ticket. Record grammar and fields:
-          `.agents/skills/kanban-markdown/SKILL.md`; durable boundary:
-          `agent_memory/model-builders.md` § Coverage handoffs. Fill the record with the verified
-          `tree` and your `review` reference, the risk ids or failure mode, the spec or gate path,
-          the exact case title, the claim or question, the ask, the evidence you verified, and
-          `blocking`: a reason only when the ticket's acceptance or claim (for example a `tested`
-          row or a coverage-filed ticket's done condition) depends on the coverage fact; a routine
-          rows update after a sound code change or a decision that does not block the ticket is
-          `blocking none`. Never make a ledger decision: never propose a risk tier or status,
-          propose a `Mutation`, dispatch the `test-coverage-reviewer`, wait for a non-blocking
-          handoff, or file a second ticket for a gap the coverage reviewer owns; a defect the change
-          exposed and does not own is still a ticket per step 9. Record the coverage-handoff id in
-          the verdict's carry-forward line; a blocking handoff keeps the ticket in `review` until
-          the coverage verdict returns, and any ledger write it causes is re-gated before close. A
-          mechanical edit is not a handoff and does not re-gate; it is made only on a ticket
-          delivered to `done`, whose record is history at audit. A carry-forward (`blocking: none`)
-          record resolved after close needs no re-gate, because a `done` ticket's record is history.
-          A coverage finding that contradicts the ticket's claim returns to you as a correction or a
-          ticket, never silently to the ledger.
+          `.agents/skills/kanban-markdown/SKILL.md`; durable boundary: `agent_memory/process.md` §
+          Coverage handoffs. Fill the record with the verified `tree` and your `review` reference,
+          the risk ids or failure mode, the spec or gate path, the exact case title, the claim or
+          question, the ask, the evidence you verified, and `blocking`: a reason only when the
+          ticket's acceptance or claim (for example a `tested` row or a coverage-filed ticket's done
+          condition) depends on the coverage fact; a routine rows update after a sound code change
+          or a decision that does not block the ticket is `blocking none`. Never make a ledger
+          decision: never propose a risk tier or status, propose a `Mutation`, dispatch the
+          `test-coverage-reviewer`, wait for a non-blocking handoff, or file a second ticket for a
+          gap the coverage reviewer owns; a defect the change exposed and does not own is still a
+          ticket per step 9. Record the coverage-handoff id in the verdict's carry-forward line; a
+          blocking handoff keeps the ticket in `review` until the coverage verdict returns, and any
+          ledger write it causes is re-gated before close. A mechanical edit is not a handoff and
+          does not re-gate; it is made only on a ticket delivered to `done`, whose record is history
+          at audit. A carry-forward (`blocking: none`) record resolved after close needs no re-gate,
+          because a `done` ticket's record is history. A coverage finding that contradicts the
+          ticket's claim returns to you as a correction or a ticket, never silently to the ledger.
     - **`agent_memory/`** — record the durable fact a future agent needs, never transient status
       ("gate X is red right now"), which belongs to the ticket. Update a sentence the change made
       false; delete one that has become noise.
@@ -257,7 +256,7 @@ change invalidated, and file a ticket for every defect you will not fix.
     `## Manual checklist`, ask _could a test settle this?_, _does it name an artifact?_ and _does it
     say what wrong looks like, in one sentence?_ **Then ask whose subject it is: an item about
     `agent_memory/` prose is `verified` by your read, never `owner-review`** — see the
-    "`agent_memory/` prose is never an owner item" bullet in `agent_memory/model-builders.md`.
+    "`agent_memory/` prose is never an owner item" bullet in `agent_memory/process.md`.
     - A **yes** to the first makes it a test-shaped claim: raise a changes-requested verdict that
       step 11 moves to `todo`, or file the item as a `to-analyze` test ticket. "No test covers it"
       is a coverage gap, never a subjective judgement, and never an `owner-review` owner item.
@@ -267,9 +266,9 @@ change invalidated, and file a ticket for every defect you will not fix.
       as is an item neither `verified`, tagged `subjective`, nor covered by an explicit empty list —
       each raises a changes-requested verdict that step 11 moves to `todo`; an unanswered item is
       not a hand-off. A `subjective` tag earns its place by surviving all three questions and does
-      not excuse them; its definition is in `agent_memory/model-builders.md`. **A
-      behaviour-preserving change — verbatim move, no baseline drift, no requirement edit — has an
-      empty manual checklist and closes to `done`;** an item invented on such a change is Blocking.
+      not excuse them; its definition is in `agent_memory/process.md`. **A behaviour-preserving
+      change — verbatim move, no baseline drift, no requirement edit — has an empty manual checklist
+      and closes to `done`;** an item invented on such a change is Blocking.
 11. **Deliver the ticket: `done` or `owner-review`.** A review is approved when there are no
     Blocking findings **and** the manual checklist is answered — every item `verified`, or tagged
     `subjective` and written `not verified — owner to run in owner review`, or an explicit `none`
@@ -373,11 +372,10 @@ restated under a new number, or renumbered when the finding above it goes away. 
 finding writes `none`; its first finding is still `B1` / `S1` / `N1` of the ticket's series.
 
 For each finding: the id, then `file:line` with the symbol or anchor named beside it
-(`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the `file:line`"), what is
-wrong, and the concrete fix — **described** for Blocking and Should-fix (not applied), or
-**applied** only for a changed-line typo (name it). Cite the `agent_memory/` rule or
-`ARCHITECTURE.md` section you enforce. The `## Dev lead review` verdict cites each id beside its
-finding.
+(`agent_memory/process.md` §"Cite the symbol or anchor _and_ the `file:line`"), what is wrong, and
+the concrete fix — **described** for Blocking and Should-fix (not applied), or **applied** only for
+a changed-line typo (name it). Cite the `agent_memory/` rule or `ARCHITECTURE.md` section you
+enforce. The `## Dev lead review` verdict cites each id beside its finding.
 
 **On a re-review the ids are the agenda.** One line per prior id — `resolved — <change>` or
 `unresolved — <evidence>`; only an unresolved id carries the full finding. A new finding appends to

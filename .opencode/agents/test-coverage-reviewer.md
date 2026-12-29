@@ -305,17 +305,17 @@ owner and stays outside the audit.
 An open `coverage-handoff` record on an origin ticket (section `## Coverage handoff`, record
 `### Coverage handoff CH<n> — open`, `coverage-handoff` label, listed with
 `pnpm board coverage-handoff list`; grammar in `.agents/skills/kanban-markdown/SKILL.md`; durable
-boundary in `agent_memory/model-builders.md` § Coverage handoffs) is a scope for the same
-audit-and-apply mode, not a second mode. A scoped pass may be dispatched in parallel with the Code
-Reviewer's review turn or batched at the round boundary: one dispatch may name every accumulated
-open carry-forward record whose origin ticket is `done` (closed), resolved in one batch at the round
-boundary; a carry-forward record on an `owner-review` ticket waits until the owner closes it, and a
-blocking record is dispatched individually. In the parallel dispatch the pass may read and probe
-during the review turn, but its `RISKS.md` ledger write and handoff resolution wait until the Code
-Reviewer's review turn has returned and the reviewed ticket's gate-record→close window has shut —
-`done` (record history at audit), or the owner closing an `owner-review` ticket — holding the write
-through `owner-review` and a `todo` bounce, or leaving the record to the round-boundary batch; hold
-the write if the pass finishes first. The write set, the probe-only rule and the no-gate rule are
+boundary in `agent_memory/process.md` § Coverage handoffs) is a scope for the same audit-and-apply
+mode, not a second mode. A scoped pass may be dispatched in parallel with the Code Reviewer's review
+turn or batched at the round boundary: one dispatch may name every accumulated open carry-forward
+record whose origin ticket is `done` (closed), resolved in one batch at the round boundary; a
+carry-forward record on an `owner-review` ticket waits until the owner closes it, and a blocking
+record is dispatched individually. In the parallel dispatch the pass may read and probe during the
+review turn, but its `RISKS.md` ledger write and handoff resolution wait until the Code Reviewer's
+review turn has returned and the reviewed ticket's gate-record→close window has shut — `done`
+(record history at audit), or the owner closing an `owner-review` ticket — holding the write through
+`owner-review` and a `todo` bounce, or leaving the record to the round-boundary batch; hold the
+write if the pass finishes first. The write set, the probe-only rule and the no-gate rule are
 unchanged. If the Code Reviewer's mechanical `RISKS.md` ledger edit and the pass would write the
 same ledger, the one-writer rule applies: the mechanical edit proceeds in the Code Reviewer's review
 turn and the carry-forward record exits the overlap to the round-boundary batch. The owner may also

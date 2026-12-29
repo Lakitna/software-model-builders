@@ -1,6 +1,6 @@
 # Tests
 
-Index: `index.md`; rules: `model-builders.md`.
+Index: `index.md`; rules: `process.md`, `model-builders.md`.
 
 ## Tiers and layout
 
@@ -83,7 +83,7 @@ Index: `index.md`; rules: `model-builders.md`.
 - **A split retires the bundled id when no test cites it.** Move the spec citations first, then
   delete the bundled row; the surviving clauses continue the ascending id sequence.
 - Coverage handoff records, the mechanical-edit list, the decision list and the dispatch rules are
-  `agent_memory/model-builders.md` § Coverage handoffs.
+  `agent_memory/process.md` § Coverage handoffs.
 
 ## Test design
 
@@ -258,7 +258,9 @@ Index: `index.md`; rules: `model-builders.md`.
 - **E2E budget (owner): at most 2 minutes per app for the whole GUI tier.** Delete redundant specs,
   cut startup (one boot per page state), push assertions down to unit, and merge similar specs.
   Raising the worker count is not a lever. Firefox runs only `crossEngineSpecs` (default: the visual
-  suite), and only for a reason about the engine. Do not merge `fills`' remaining tests.
+  suite), and only for a reason about the engine: the visual suite, the pyramid's
+  `downloads.spec.ts` and the graph's `export.spec.ts` are the app specs that opt in, because the
+  download/export plumbing is the engine subject. Do not merge `fills`' remaining tests.
 - **Test cost discipline (owner).** A test is a cost; "it passes here" is not a reason to keep it.
   Preference order is unit, then package component e2e, then app e2e. Run tests only when code
   changed, only the affected project while working, and one full regression per feature or plan.

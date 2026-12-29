@@ -1,6 +1,6 @@
 # Monorepo facts
 
-Index: `index.md`; rules: `model-builders.md`. Site-wide.
+Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
 
 - **Layout:** a pnpm workspace (`apps/*`, `harness/*`, `packages/*`, `tools/*`) with no Turborepo.
   Root scripts delegate to `pnpm -r`; root `test` runs the non-app workspace members at
@@ -9,9 +9,9 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   each other. Ports: pyramid 8081, graph 8082, mindsets 8100, `@repo/ui` 8083, `@repo/svg` 8084,
   `@repo/e2e-support` 8085, site suite 8090.
 - **Catalog:** third-party versions live once in `pnpm-workspace.yaml` as `catalog:`. `tsrs` is the
-  workspace typecheck CLI, exact-pinned; `typescript` stays at the root for the VS Code tsdk and
-  every member that invokes a typecheck script declares `tsrs` in `devDependencies` instead of
-  `typescript`.
+  workspace typecheck CLI, exact-pinned and run in default mode (no `--fast`); `typescript` stays at
+  the root for the VS Code tsdk and every member that invokes a typecheck script declares `tsrs` in
+  `devDependencies` instead of `typescript`.
 - **No `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`:** exempting packages from pnpm's
   release-age check is a security control bypass (owner rule). A pinned version waits to mature
   rather than being excluded or downgraded.
@@ -57,9 +57,9 @@ Index: `index.md`; rules: `model-builders.md`. Site-wide.
   `apps/*/tsconfig.json` extends `@repo/harness-typescript-config/browser-app.json` plus
   `include: ["src"]` and the node reference; each `tests/tsconfig.json` extends the same preset with
   `types: ["node"]`. `tests/workspace/contract/app-tsconfig.test.ts` fails if an app re-inlines
-  `compilerOptions`. The package carries no `lint` script because every other harness member
-  dev-depends on it, so a reverse devDependency would close a workspace task cycle and
-  `pnpm -r typecheck` refuses to run; its vitest config is self-contained. Do not add a wrapper
+  `compilerOptions`. The package carries no `@repo/*` devDependency because every other harness
+  member dev-depends on it, so any such dependency would close a workspace dependency cycle; its
+  vitest config is self-contained. Do not add a wrapper or dependency on the other harness members
   without breaking that cycle first.
 - **A preset is proven by its resolved chain, not its file-local keys.**
   `harness/typescript-config/tests/unit/app-tsconfig.test.ts`'s `resolveConfig` resolves every

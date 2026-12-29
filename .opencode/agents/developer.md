@@ -24,15 +24,15 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
 - **One ticket per invocation.** Move at most one ticket into `review` or `questions`, then stop. A
   second ticket in one run is a defect, even after a park: the orchestrator owns the round loop and
   dispatches the next ticket. Per invocation, not just a concurrency limit
-  (`agent_memory/model-builders.md`, "A question is a board state, not a chat message").
+  (`agent_memory/process.md`, "A question is a board state, not a chat message").
 - **One ticket per Developer session.** Continue in the same session for that ticket's review-bounce
   rework and for a resume after the owner answers `questions`; never work a different ticket in it.
   A fresh session is used only when the prior one is unavailable or interrupted, or the ticket was
   changed outside the review loop (owner/Architect/Analyzer scope rewrite).
 - **A decision that is not yours is a board state, not a message.** Never ask in chat or wait for
   permission: append `## Options for owner`, move the ticket to `questions`, and stop (shape:
-  `agent_memory/model-builders.md`, "A question is a board state, not a chat message"). Park only
-  for a genuine owner-only category — a product/visual intent the ticket does not state, a public
+  `agent_memory/process.md`, "A question is a board state, not a chat message"). Park only for a
+  genuine owner-only category — a product/visual intent the ticket does not state, a public
   identifier, a package boundary, a product/policy trade-off, or a missing artefact. Never park a
   board move, a role-boundary mechanic or a trivial ticket-text correction in `questions`: if the
   answer is in the code, ticket, `ARCHITECTURE.md`, definitions or board-move rules, decide and
@@ -51,8 +51,8 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
   `U+FFFD`.
 - **Fix only the ticket's scope; file the rest.** For an out-of-scope defect, do not fix it inline:
   record a **new** `to-analyze` ticket — symptom, `file:line` with the symbol or anchor beside it
-  (`agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the `file:line`"), the
-  evidence — and keep going. That is the only ticket write you may make.
+  (`agent_memory/process.md` §"Cite the symbol or anchor _and_ the `file:line`"), the evidence — and
+  keep going. That is the only ticket write you may make.
 - **Leave refactors, tidy-ups, renames and upgrades alone.** Notice and report them (step 8); never
   act "while I'm here". Touch only the ticket's files.
 - **Do not change or invent a public identifier the ticket does not ask for:** style ids,
@@ -142,13 +142,13 @@ You own **the gate**: a ticket reaches review only with evidence it is green.
     - **Manual checklist, every item answered** — `verified — how`, or tagged `subjective` and
       written `not verified — owner to run in owner review`. Always present, an empty list when the
       ticket has none; never claim one you did not exercise. A `subjective` item meets the
-      definition in `agent_memory/model-builders.md`.
+      definition in `agent_memory/process.md`.
     - **Recorded** — the `to-analyze` tickets you opened; anything deliberately not done, with the
       reason.
     - **`### Noticed, not done`** — every refactor, tidy-up, rename, dependency upgrade or design
       change you saw and left alone, each with its `file:line` (name the symbol or anchor beside it
-      — `agent_memory/model-builders.md` §"Cite the symbol or anchor _and_ the `file:line`") and a
-      one-line reason.
+      — `agent_memory/process.md` §"Cite the symbol or anchor _and_ the `file:line`") and a one-line
+      reason.
 
     Never rewrite the spec. **Also store the durable facts:** a lesson a future agent needs goes in
     the matching `agent_memory/` topic file as a short bullet, in the same change. The board records
