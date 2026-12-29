@@ -49,7 +49,7 @@ Medium+ totals: 32 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-harness-workspace-state-32` | medium | test-integrity | tested   |
 | `RISK-harness-workspace-state-33` | medium | test-integrity | tested   |
 | `RISK-harness-workspace-state-34` | medium | test-integrity | tested   |
-| `RISK-harness-workspace-state-35` | medium | test-integrity | tested   |
+| `RISK-harness-workspace-state-35` | high   | test-integrity | tested   |
 
 ### RISK-harness-workspace-state-01 — The per-path drift comparison reports no path for a changed or vanished file
 
@@ -745,7 +745,7 @@ The six primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport`
 | Failure      | An `agent_memory` write moves the record's `tree`/`treePaths`/`untracked`, staling every live record and blocking another role's close.                               |
 | Impact       | 4 (Major): every live gate record goes stale on a memory write and another role's ticket cannot close until its gate is re-run; only restoring the pathspec recovers. |
 | Likelihood   | 2 (Unlikely): the producer pathspec excludes memory today; the trigger is an edit that drops it from one read.                                                        |
-| Tier         | medium                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                  |
 | Requirements | `REQ-harness-workspace-state-01`                                                                                                                                      |
 | Red if       | A write, edit or staged change under `agent_memory/` moves `treeFingerprint()`, `treePaths()` or `treeReport()`.                                                      |
 | Mutation     | Remove the pathspec from `treePaths`' `ls-files` read in `harness/workspace-state/src/tree-state.ts`; the tracked memory cases red.                                   |

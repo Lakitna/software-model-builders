@@ -8,7 +8,7 @@ gate that reds it; the four bundled rows from the 2026-12-09 seed were split per
 `agent_memory/tests.md`, and `RISK-tool-scaffold-04` flipped from `gap` to `tested` when the
 2026-12-10 landing-card fix and its case landed.
 
-Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
@@ -23,13 +23,14 @@ Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-tool-scaffold-09` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-10` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-11` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-12` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-13` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-14` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-15` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-16` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-17` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-18` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-19` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-20` | medium | test-integrity | tested |
 
 ### RISK-tool-scaffold-01 — The template's tsconfig chain drifts from the shared preset
 
@@ -53,23 +54,25 @@ Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-tool-scaffold-02 — A template gains a token `builder-scaffold` does not substitute
 
-| Field        | Value                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                     |
-| Failure      | A template gains an unknown `__TOKEN__`, so the scaffold either ships a literal placeholder into a fresh builder or refuses every run until the template is fixed. |
-| Impact       | 3 (Moderate): the next builder starts with a visible placeholder, or the new-builder flow is blocked; a template edit recovers.                                    |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in, and the case scans every raw template on each run.                                                              |
-| Tier         | medium                                                                                                                                                             |
-| Requirements | `REQ-tool-scaffold-02`                                                                                                                                             |
-| Red if       | A raw template uses a token outside the `SUBSTITUTIONS` map, so the allowlist case lists it.                                                                       |
-| Mutation     | Add `__FOO__` to a file under `tools/builder-scaffold/template-builder/` (reds the case's `expect(unknown).toEqual([])`).                                          |
-| Verified     | read, 2026-12-11                                                                                                                                                   |
-| Status       | tested                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                            |
+| Failure      | A template gains an unknown `__TOKEN__`, so the scaffold either ships a literal placeholder into a fresh builder or refuses every run until the template is fixed.                        |
+| Impact       | 3 (Moderate): the next builder starts with a visible placeholder, or the new-builder flow is blocked; a template edit recovers.                                                           |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in, and the case scans every raw template on each run.                                                                                     |
+| Tier         | medium                                                                                                                                                                                    |
+| Requirements | `REQ-tool-scaffold-02`                                                                                                                                                                    |
+| Red if       | A raw template uses a token outside the `SUBSTITUTIONS` map, or a rendered template still matches `__[A-Z][A-Z\d_]*__`.                                                                   |
+| Mutation     | Add `__FOO__` to a file under `tools/builder-scaffold/template-builder/` (reds the allowlist case's `expect(unknown).toEqual([])` and the render case's `expect(leftovers).toEqual([])`). |
+| Verified     | read, 2026-12-29                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                    |
 
 **Tests**
 
 - unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-84 the scaffold templates
   render cleanly > uses only the placeholders builder-scaffold substitutes"
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-84 the scaffold templates
+  render cleanly > renders every template with no placeholder left"
 
 ### RISK-tool-scaffold-03 — The scaffolder accepts a name it must refuse
 
@@ -111,20 +114,20 @@ Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tools/builder-scaffold/tests/unit/builder-scaffold.test.ts` — "RISK-tool-scaffold-03 the
   scaffolder refuses a bad input > throws instead of splicing when the marker is missing"
 
-### RISK-tool-scaffold-05 — The template's shell spec drops the shared suite
+### RISK-tool-scaffold-05 — The template ships no shell spec file
 
-| Field        | Value                                                                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                      |
-| Failure      | `tests/e2e/shell.spec.ts.tmpl` is missing or stops calling `describeShellFrame(`, so a freshly scaffolded builder ships without the shared frame check and fails the app gate late. |
-| Impact       | 3 (Moderate): the next builder starts off-pattern and the scaffold's promises are false; a template edit and a re-scaffold recover.                                                 |
-| Likelihood   | 2 (Unlikely): the template test reads the spec directly and two prior drifts are recorded.                                                                                          |
-| Tier         | medium                                                                                                                                                                              |
-| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                              |
-| Red if       | The shell spec template is missing or does not contain `describeShellFrame(`.                                                                                                       |
-| Mutation     | Remove `describeShellFrame(` from `tools/builder-scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                           |
-| Verified     | read, 2026-12-11                                                                                                                                                                    |
-| Status       | tested                                                                                                                                                                              |
+| Field        | Value                                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                  |
+| Failure      | `tests/e2e/shell.spec.ts.tmpl` is missing, so a freshly scaffolded builder ships without the shared frame check and fails the app gate late.                                                    |
+| Impact       | 3 (Moderate): the next builder starts off-pattern and the scaffold's promises are false; a template edit and a re-scaffold recover.                                                             |
+| Likelihood   | 2 (Unlikely): the template test reads the spec directly and two prior drifts are recorded.                                                                                                      |
+| Tier         | medium                                                                                                                                                                                          |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                          |
+| Red if       | The shell spec template file `tests/e2e/shell.spec.ts.tmpl` is missing.                                                                                                                         |
+| Mutation     | Delete `tools/builder-scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`; the cited case's `existsSync` `toBe(true)` reds. (Removing the `describeShellFrame(` call instead is `RISK-82`.) |
+| Verified     | read, 2026-12-29                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                          |
 
 **Tests**
 
@@ -254,26 +257,6 @@ Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   `renderTemplateDirectory` - "rejects a template token the substitution map no longer provides,
   before any write"
 
-### RISK-tool-scaffold-12 — The rendered risks ledger loses its requirement mapping
-
-| Field        | Value                                                                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                    |
-| Failure      | The rendered `tests/RISKS.md` no longer declares six risks mapping to the generated requirements, so a freshly scaffolded builder ships a ledger that cannot pass `verify:risks`. |
-| Impact       | 3 (Moderate): the next builder starts with a ledger that no longer maps its requirements; a template edit and a re-scaffold recover.                                              |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders the template on each run.                                                                                     |
-| Tier         | medium                                                                                                                                                                            |
-| Requirements | `REQ-tool-scaffold-02`                                                                                                                                                            |
-| Red if       | The rendered ledger does not declare `RISK-app-<name>-01..06` with the matching requirements.                                                                                     |
-| Mutation     | Drop `RISK-app-__APP_NAME__-04` from `tools/builder-scaffold/template-builder/tests/RISKS.md.tmpl` (reds the case's `expect(headings).toEqual([...six ids])`).                    |
-| Verified     | read, 2026-12-11                                                                                                                                                                  |
-| Status       | tested                                                                                                                                                                            |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-84 the scaffold templates
-  render cleanly > renders the risks ledger with six risks mapped to the generated requirements"
-
 ### RISK-tool-scaffold-13 — A rendered test template cites a REQ marker
 
 | Field        | Value                                                                                                                              |
@@ -393,3 +376,43 @@ Medium+ totals: 18 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
   the current app pattern > typechecks with tsrs and declares tsrs instead of typescript"
+
+### RISK-tool-scaffold-19 — The scaffold template drops the canvas-pointer kit wiring
+
+| Field        | Value                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                  |
+| Failure      | The scaffold template stops importing `createCanvasPointer` from `@repo/ui` or calling it, so a freshly scaffolded builder ships a hand-built press-dispatch skeleton or no wired editor and the template's promises are false. |
+| Impact       | 3 (Moderate): the next builder starts without the shared press-dispatch entry point; a manual repair or a re-scaffold is needed.                                                                                                |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the package test reads the template on every run.                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                          |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                          |
+| Red if       | Comment-stripped `src/editor/pointer.ts.tmpl` does not import `createCanvasPointer` from `@repo/ui`, does not call it with an empty candidate list, or hand-builds a `pointerdown` listener.                                    |
+| Mutation     | Remove the `createCanvasPointer` import from `tools/builder-scaffold/template-builder/src/editor/pointer.ts.tmpl`.                                                                                                              |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > wires the canvas-pointer kit from @repo/ui into the generated editor"
+
+### RISK-tool-scaffold-20 — The scaffold's playwright config template loses the PlaywrightTestConfig annotation
+
+| Field        | Value                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                          |
+| Failure      | The scaffold's `playwright.config.ts.tmpl` drops the explicit `PlaywrightTestConfig` annotation on its config export, so a freshly scaffolded builder's declaration-emitting `typecheck:config` fails with TS2883 instead of compiling. |
+| Impact       | 3 (Moderate): the next builder fails `typecheck:config` and `build` on its first run; a manual annotation repair or a re-scaffold recovers.                                                                                             |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the package test reads the template on every run.                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                  |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                  |
+| Red if       | The scaffold's `playwright.config.ts.tmpl` no longer declares the annotated `const config: PlaywrightTestConfig` binding, so a freshly scaffolded builder's declaration emit fails TS2883.                                              |
+| Mutation     | Delete the `: PlaywrightTestConfig` annotation from the `const config` binding in `tools/builder-scaffold/template-builder/playwright.config.ts.tmpl`.                                                                                  |
+| Verified     | probe (pnpm exec vitest run --root tmp/probe-tscfg-annot, red), 2026-12-20                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > annotates the playwright config so declaration emit stays local"

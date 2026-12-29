@@ -125,7 +125,7 @@ fork of the shell.
    `editor.create` with optional `keys`, `exportSheet`, `invalidHashMessage`, and optional
    `validateStyles`.
 3. `createBuilderEntry(manifest)` is the boot: hash, exporter, panels, shell, shortcuts,
-   `?validate-styles`, `start()`. An app's `index.ts` is four lines.
+   `?validate-styles`, `start()`. An app's `index.ts` is the two imports and that one call.
 
 `exportSheet` supplies `subject`, `render`, optional `measure` and `legendAvailable`, and `options`.
 `createSheetExporter` turns a request into a file. `createAppExportPanels` builds both dialogs.
@@ -184,6 +184,10 @@ custom properties, never in the payload.
   `tools/dist/assemble-site.js`. `defineWebBuild` in `tools/web-build` owns the ESM build, minify,
   and `build:done` (compose `styles.css`, copy fonts, render shell, minify). `createShellOptions`
   owns template and bundle name.
+- `tsrs` is the typecheck CLI in the root and every tier, invoked with each project's tsconfig in
+  default mode (no `--fast`). `typescript` stays installed at the root for the editor tsdk, and
+  `harness/conformance/tests/typecheck-cli.test.ts` holds its pin equal to `tsrs.typescriptVersion`
+  (`REQ-harness-conformance-04`).
 - Root scripts name the tier they build: `build:harness` builds the harness entries into
   `harness/dist/` (`serve.js`, `scaffold.js` and the gate entries; the board CLI builds there
   through its scoped `build:cli`), and `build:tools` builds the product CLI entries
@@ -203,8 +207,9 @@ custom properties, never in the payload.
   native-loadable. `app-meta.id`, `fileBase`, and the directory are equal.
 - `build:fonts` builds `packages/fonts/scripts/build-font.ts` with `defineNodeToolBuild()` to
   `packages/fonts/scripts/dist/`, then runs the built script. `@repo/fonts` is not a tool.
-- `harness-test-config` cannot live in `harness-node-tool-build`. `harness-typescript-config` has no
-  lint wrapper. Both prevent cycles.
+- `harness-test-config` cannot live in `harness-node-tool-build` (a tsdown config graph cannot pull
+  `vitest/config`). `harness-typescript-config` carries no `@repo/*` dependency; every other harness
+  member dev-depends on it. Both prevent cycles.
 - `tools/site-build/src/assemble-site.ts` discovers `apps/*`, copies each `dist/web`, and ships
   `site/index.html`, `site/404.html`, and one `fonts/`. Bundles request `../fonts/`.
   `tools/site-build/src/verify-build.ts` enforces the file set and the single font folder;
@@ -271,8 +276,8 @@ portability drift, not a local detail.
   harness convention, not product knowledge: the conformance suite and test ledgers cite the members
   they police, and `harness/typescript-config` names member packages in its presets. Its conventions
   — tier layout, board, gate, memory index and verify plan — are opinionated and fixed, with no
-  config seam (`agent_memory/model-builders.md` § "What belongs to the harness and what belongs to
-  the product").
+  config seam (`agent_memory/process.md` § "What belongs to the harness and what belongs to the
+  product").
 - `harness/typescript-config` — stays portable while its presets are compiler options only: no repo
   paths, no `include`, no product types. Adding a path, an app include, or a workspace layout
   assumption breaks it.

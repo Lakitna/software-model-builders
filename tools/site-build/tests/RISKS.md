@@ -3,12 +3,12 @@
 The product site assembly and output-contract CLI entries: `assemble-site` writes the deployable
 site and `verify-build` is the `verify:dist` proof.
 
-Medium+ totals: 2 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 1 tested · 0 partial · 0 gap · 0 stale · 1 suspect · 0 untestable.
 
 | Risk                      | Tier   | Kind           | Status   |
 | ------------------------- | ------ | -------------- | -------- |
 | `RISK-tool-site-build-01` | medium | render         | tested   |
-| `RISK-tool-site-build-02` | medium | test-integrity | tested   |
+| `RISK-tool-site-build-02` | medium | test-integrity | suspect  |
 | `RISK-tool-site-build-03` | low    | test-integrity | low_risk |
 
 ### RISK-tool-site-build-01 — A landing card points at a builder path the site does not serve
@@ -43,7 +43,7 @@ Medium+ totals: 2 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Red if       | A site violating any contract clause exits 0 from `pnpm verify:dist`.                                                                                                                                                                                                                                                          |
 | Mutation     | Plant an extra file in `dist/<app>/` (or drop the `unexpectedFiles` check in `verifyBuilder` in `tools/site-build/src/verify-build.ts`), so `pnpm verify:dist` must exit 1.                                                                                                                                                    |
 | Verified     | read, 2026-12-21                                                                                                                                                                                                                                                                                                               |
-| Status       | tested                                                                                                                                                                                                                                                                                                                         |
+| Status       | suspect                                                                                                                                                                                                                                                                                                                        |
 
 **Tests**
 

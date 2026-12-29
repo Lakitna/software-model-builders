@@ -729,10 +729,6 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 **Tests**
 
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
-  `RISK-app-tam-30 a press on another editable field commits the open marker editor and opens the second field`
-  → remove
-
 ### RISK-app-tam-31 — A repaint inside a repaint leaves the editor on a detached sheet
 
 | Field        | Value                                                                                                                                                                                                                                |

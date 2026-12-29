@@ -21,7 +21,7 @@ Medium+ totals: 1 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Requirements | `REQ-tool-css-audit-01`                                                                                                                                                                                                              |
 | Red if       | An unused selector missing from the declaration list, or a declaration whose selector is used again, exits 0 from `pnpm deadcss`.                                                                                                    |
 | Mutation     | Add an unused selector rule to a shipped sheet without a declaration (or drop the `undeclared`/`stale` check in `main` of `tools/css-audit/src/audit-css.ts`), so `pnpm deadcss` must exit 1.                                        |
-| Verified     | read, 2026-12-21                                                                                                                                                                                                                     |
+| Verified     | probe (`node tmp/probe-css-audit/tools/dist/audit-css.js` on a copied fixture; undeclared selector and stale declaration each exit 1, red), 2026-12-29                                                                               |
 | Status       | tested                                                                                                                                                                                                                               |
 
 **Tests**

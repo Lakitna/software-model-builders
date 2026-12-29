@@ -11,7 +11,7 @@ restate those rows.
 The workspace and site gates have no declared `REQ` id in `REQUIREMENTS.md`; those entries carry
 `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement, or a requirement with no test, debt.
 
-Medium+ totals: 67 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 56 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk       | Tier   | Kind           | Status   |
 | ---------- | ------ | -------------- | -------- |
@@ -73,22 +73,11 @@ Medium+ totals: 67 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-90`  | medium | test-integrity | tested   |
 | `RISK-91`  | medium | test-integrity | tested   |
 | `RISK-92`  | medium | test-integrity | tested   |
-| `RISK-93`  | medium | test-integrity | tested   |
 | `RISK-94`  | medium | model          | tested   |
-| `RISK-95`  | medium | test-integrity | tested   |
-| `RISK-96`  | medium | test-integrity | tested   |
-| `RISK-97`  | medium | test-integrity | tested   |
 | `RISK-98`  | medium | test-integrity | tested   |
 | `RISK-99`  | medium | test-integrity | tested   |
 | `RISK-100` | medium | test-integrity | tested   |
-| `RISK-102` | medium | test-integrity | tested   |
 | `RISK-103` | medium | model          | tested   |
-| `RISK-104` | medium | test-integrity | tested   |
-| `RISK-105` | medium | test-integrity | tested   |
-| `RISK-106` | medium | test-integrity | tested   |
-| `RISK-107` | medium | test-integrity | tested   |
-| `RISK-108` | medium | test-integrity | tested   |
-| `RISK-109` | medium | test-integrity | tested   |
 | `RISK-110` | low    | test-integrity | low_risk |
 
 ### RISK-01 — A style × theme × engine loses its baseline
@@ -1443,26 +1432,6 @@ Medium+ totals: 67 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tests/workspace/contract/app-e2e-shell.test.ts` — "RISK-81 every builder registers the
   shared shell suite > test-pyramid has a shell spec calling describeShellFrame"
 
-### RISK-93 — The scaffold ships no shell spec template
-
-| Field        | Value                                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                              |
-| Failure      | The scaffold ships no shell spec template, so a freshly scaffolded builder lacks the shared frame check and fails the app gate only after someone edits it. |
-| Impact       | 3 (Moderate): the next builder starts broken and the scaffold's promises are false; a manual repair is needed.                                              |
-| Likelihood   | 2 (Unlikely): a template edit or deletion is the only path in; the template test reads the templates.                                                       |
-| Tier         | medium                                                                                                                                                      |
-| Requirements | —                                                                                                                                                           |
-| Red if       | The scaffold's shell spec template is missing.                                                                                                              |
-| Mutation     | Delete `tools/builder-scaffold/template-builder/tests/e2e/shell.spec.ts.tmpl`.                                                                              |
-| Verified     | read, 2026-12-19                                                                                                                                            |
-| Status       | tested                                                                                                                                                      |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
-  the current app pattern > registers the shared shell suite"
-
 ### RISK-94 — An app declares no identity
 
 | Field        | Value                                                                                                                                                                                  |
@@ -1482,66 +1451,6 @@ Medium+ totals: 67 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tests/workspace/contract/app-meta.test.ts` — "RISK-83 one app-meta per builder >
   test-pyramid declares its identity in src/app-meta.ts"
-
-### RISK-95 — A scaffold template renders with a leftover token
-
-| Field        | Value                                                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                               |
-| Failure      | A scaffold template keeps a placeholder after substitution, so a freshly scaffolded builder ships a literal `__TOKEN__` in a file and the suite stays green. |
-| Impact       | 3 (Moderate): the next builder starts with a visible placeholder; a manual repair or a re-scaffold is needed.                                                |
-| Likelihood   | 2 (Unlikely): only a template or substitution-table edit reaches it; the test renders every template on each run.                                            |
-| Tier         | medium                                                                                                                                                       |
-| Requirements | —                                                                                                                                                            |
-| Red if       | A rendered template still matches `__[A-Z][A-Z\d_]*__`.                                                                                                      |
-| Mutation     | Put a placeholder inside a `SUBSTITUTIONS` value in `tools/builder-scaffold/tests/unit/app-template.test.ts`.                                                |
-| Verified     | read, 2026-12-19                                                                                                                                             |
-| Status       | tested                                                                                                                                                       |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-84 the scaffold templates
-  render cleanly > renders every template with no placeholder left"
-
-### RISK-96 — A scaffold template uses a token builder-scaffold does not substitute
-
-| Field        | Value                                                                                                                       |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                              |
-| Failure      | A raw template gains a token `builder-scaffold` does not substitute, so a freshly scaffolded builder ships a literal token. |
-| Impact       | 3 (Moderate): the next builder starts with a visible placeholder; a manual repair or a re-scaffold is needed.               |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders every template on each run.                             |
-| Tier         | medium                                                                                                                      |
-| Requirements | —                                                                                                                           |
-| Red if       | A raw template uses a token `builder-scaffold` does not substitute.                                                         |
-| Mutation     | Add an unknown `__FOO__` token to a template file under `tools/builder-scaffold/template-builder/`.                         |
-| Verified     | read, 2026-12-19                                                                                                            |
-| Status       | tested                                                                                                                      |
-
-**Tests**
-
-- unit - `tools/builder-scaffold/tests/unit/app-template.test.ts` - "RISK-84 the scaffold templates
-  render cleanly > uses only the placeholders builder-scaffold substitutes"
-
-### RISK-97 — A scaffold test template cites a REQ marker
-
-| Field        | Value                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                   |
-| Failure      | A rendered `.ts` test template cites a `REQ` marker, so a freshly scaffolded builder's suite fails the requirements gate until someone edits it. |
-| Impact       | 3 (Moderate): the next builder starts with a suite the gate reds; a manual repair is needed.                                                     |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test renders every test template on each run.                                             |
-| Tier         | medium                                                                                                                                           |
-| Requirements | —                                                                                                                                                |
-| Red if       | A rendered `.ts` test template cites a `REQ` marker.                                                                                             |
-| Mutation     | Add a `REQ` marker to `tests/unit/style.test.ts.tmpl` under `tools/builder-scaffold/template-builder/`.                                          |
-| Verified     | read, 2026-12-19                                                                                                                                 |
-| Status       | tested                                                                                                                                           |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-84 the scaffold templates
-  render cleanly > renders the test templates without a requirement marker"
 
 ### RISK-98 — The tier discovers fewer packages than the committed list
 
@@ -1603,26 +1512,6 @@ Medium+ totals: 67 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tests/workspace/contract/app-tsconfig.test.ts` — "tool tsconfigs > finds every tool:
   RISK-78"
 
-### RISK-102 — An app that loses src/ passes the tier unnamed
-
-| Field        | Value                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                              |
-| Failure      | An app that has lost `src/` passes the contract tier silently, so the tier claims every app is checked while a broken member walks through. |
-| Impact       | 3 (Moderate): the tier's coverage promise is false for that app; recovery is a classifier fix and a re-run.                                 |
-| Likelihood   | 2 (Unlikely): a botched move or rename is the path to a member with `package.json` but no `src/`.                                           |
-| Tier         | medium                                                                                                                                      |
-| Requirements | —                                                                                                                                           |
-| Red if       | `appNames()` returns a member with no `src/` instead of naming it.                                                                          |
-| Mutation     | Remove the broken-member throw from `appNames` in `harness/conformance/helpers.ts`.                                                         |
-| Verified     | read, 2026-12-11                                                                                                                            |
-| Status       | tested                                                                                                                                      |
-
-**Tests**
-
-- unit — `tests/workspace/contract/apps.test.ts` — "the app-name helper classifies a workspace
-  member, not any directory > names a member that has lost src instead of leaving it to a reader"
-
 ### RISK-103 — An app stops deriving its wiring from APP_META
 
 | Field        | Value                                                                                                                                                               |
@@ -1643,127 +1532,6 @@ Medium+ totals: 67 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `tests/workspace/contract/app-meta.test.ts` — "RISK-83 one app-meta per builder >
   test-pyramid builds, boots and exports from APP_META"
 
-### RISK-104 — The scaffold's tsconfig templates drift from the chain
-
-| Field        | Value                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                       |
-| Failure      | The scaffold's tsconfig templates drift from the chain, so a freshly scaffolded builder fails the app gate before anyone touches it. |
-| Impact       | 3 (Moderate): the next builder starts broken; a manual repair or a re-scaffold is needed.                                            |
-| Likelihood   | 2 (Unlikely): the template fell behind this gate before; the test reads the templates directly.                                      |
-| Tier         | medium                                                                                                                               |
-| Requirements | —                                                                                                                                    |
-| Red if       | The scaffold's `tsconfig.json.tmpl` does not extend the browser preset with no re-declared `compilerOptions`.                        |
-| Mutation     | Add `"compilerOptions": { "strict": false }` to `tools/builder-scaffold/template-builder/tsconfig.json.tmpl`.                        |
-| Verified     | read, 2026-12-19                                                                                                                     |
-| Status       | tested                                                                                                                               |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
-  the current app pattern > emits the shared tsconfig chain"
-
-### RISK-105 — The scaffold's identity and boot templates drift
-
-| Field        | Value                                                                                                                              |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                     |
-| Failure      | The scaffold's identity and boot templates drift, so a freshly scaffolded builder boots wrong or ships the removed export wrapper. |
-| Impact       | 3 (Moderate): the next builder starts with broken wiring; a manual repair or a re-scaffold is needed.                              |
-| Likelihood   | 2 (Unlikely): the template is read by the test on every run; a template edit is the only path in.                                  |
-| Tier         | medium                                                                                                                             |
-| Requirements | —                                                                                                                                  |
-| Red if       | The scaffold's `src/app-meta.ts.tmpl` is missing.                                                                                  |
-| Mutation     | Delete `tools/builder-scaffold/template-builder/src/app-meta.ts.tmpl`.                                                             |
-| Verified     | read, 2026-12-19                                                                                                                   |
-| Status       | tested                                                                                                                             |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
-  the current app pattern > declares identity in app-meta and boots through the shared entry"
-
-### RISK-106 — The scaffold's style templates bypass the factory
-
-| Field        | Value                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                  |
-| Failure      | The scaffold's style templates drift, so a freshly scaffolded builder's style registry diverges from the shared assembly order. |
-| Impact       | 3 (Moderate): the next builder seeds its style outside the factory; a manual repair or a re-scaffold is needed.                 |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test reads the templates.                                                |
-| Tier         | medium                                                                                                                          |
-| Requirements | —                                                                                                                               |
-| Red if       | The scaffold's `style.ts.tmpl` calls `assembleStyle` instead of the style factory.                                              |
-| Mutation     | Add `assembleStyle(` to `tools/builder-scaffold/template-builder/src/style.ts.tmpl`.                                            |
-| Verified     | read, 2026-12-19                                                                                                                |
-| Status       | tested                                                                                                                          |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
-  the current app pattern > states the visual language in a vocabulary and seeds through the
-  factory"
-
-### RISK-107 — An obsolete module reappears in the scaffold template
-
-| Field        | Value                                                                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                         |
-| Failure      | A module the manifest replaced (`export`, `url-state` or `validate`) reappears in the template, so a freshly scaffolded builder ships a stale module its boot ignores. |
-| Impact       | 3 (Moderate): the next builder starts with dead wiring; a manual repair or a re-scaffold is needed.                                                                    |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in; the test reads the templates.                                                                                       |
-| Tier         | medium                                                                                                                                                                 |
-| Requirements | —                                                                                                                                                                      |
-| Red if       | The template ships an `src/export.ts.tmpl`.                                                                                                                            |
-| Mutation     | Add `src/export.ts.tmpl` to `tools/builder-scaffold/template-builder/`.                                                                                                |
-| Verified     | read, 2026-12-19                                                                                                                                                       |
-| Status       | tested                                                                                                                                                                 |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
-  the current app pattern > ships no module the manifest replaced"
-
-### RISK-108 — The scaffold template drops the canvas-pointer kit wiring
-
-| Field        | Value                                                                                                                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                  |
-| Failure      | The scaffold template stops importing `createCanvasPointer` from `@repo/ui` or calling it, so a freshly scaffolded builder ships a hand-built press-dispatch skeleton or no wired editor and the template's promises are false. |
-| Impact       | 3 (Moderate): the next builder starts without the shared press-dispatch entry point; a manual repair or a re-scaffold is needed.                                                                                                |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in; the package test reads the template on every run.                                                                                                                            |
-| Tier         | medium                                                                                                                                                                                                                          |
-| Requirements | —                                                                                                                                                                                                                               |
-| Red if       | Comment-stripped `src/editor/pointer.ts.tmpl` does not import `createCanvasPointer` from `@repo/ui`, does not call it with an empty candidate list, or hand-builds a `pointerdown` listener.                                    |
-| Mutation     | Remove the `createCanvasPointer` import from `tools/builder-scaffold/template-builder/src/editor/pointer.ts.tmpl`.                                                                                                              |
-| Verified     | read, 2026-12-19                                                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                                                          |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
-  the current app pattern > wires the canvas-pointer kit from @repo/ui into the generated editor"
-
-### RISK-109 — The scaffold's playwright config template loses the PlaywrightTestConfig annotation
-
-| Field        | Value                                                                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                          |
-| Failure      | The scaffold's `playwright.config.ts.tmpl` drops the explicit `PlaywrightTestConfig` annotation on its config export, so a freshly scaffolded builder's declaration-emitting `typecheck:config` fails with TS2883 instead of compiling. |
-| Impact       | 3 (Moderate): the next builder fails `typecheck:config` and `build` on its first run; a manual annotation repair or a re-scaffold recovers.                                                                                             |
-| Likelihood   | 2 (Unlikely): a template edit is the only path in; the package test reads the template on every run.                                                                                                                                    |
-| Tier         | medium                                                                                                                                                                                                                                  |
-| Requirements | —                                                                                                                                                                                                                                       |
-| Red if       | The scaffold's `playwright.config.ts.tmpl` no longer declares the annotated `const config: PlaywrightTestConfig` binding, so a freshly scaffolded builder's declaration emit fails TS2883.                                              |
-| Mutation     | Delete the `: PlaywrightTestConfig` annotation from the `const config` binding in `tools/builder-scaffold/template-builder/playwright.config.ts.tmpl`.                                                                                  |
-| Verified     | probe (pnpm exec vitest run --root tmp/probe-tscfg-annot, red), 2026-12-20                                                                                                                                                              |
-| Status       | tested                                                                                                                                                                                                                                  |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
-  the current app pattern > annotates the playwright config so declaration emit stays local"
-
 ### RISK-110 — The root oxfmt config formats a `.devtool` board ticket body
 
 | Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -1774,9 +1542,9 @@ Medium+ totals: 67 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): an explicit `oxfmt <ticket>` path is the only trigger; repo-wide formatting skips `.devtool/` because it is gitignored.                                                                                                                                                                                                                                                                                                                                 |
 | Tier         | low                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Red if       | The root `.oxfmtrc.json` `ignorePatterns` does not ignore an explicit `.devtool/features/` ticket path, so `checkOxfmt` on the fixture exits `CHECK_ISSUES` (1) instead of `CHECK_IGNORED` (2) and the suite is green.                                                                                                                                                                                                                                                |
-| Mutation     | Remove `"/.devtool/**"` from `.oxfmtrc.json` `ignorePatterns`; the explicit-path case reds (`CHECK_ISSUES` instead of `CHECK_IGNORED`).                                                                                                                                                                                                                                                                                                                               |
-| Verified     | read, 2026-12-23                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Red if       | The root `.oxfmtrc.json` `ignorePatterns` does not ignore an explicit `.devtool/features/` ticket path, so an explicit `oxfmt` run on a ticket formats its body and a `## Coverage handoff` record wraps into continuation lines that `parseCoverageHandoffs` rejects.                                                                                                                                                                                                |
+| Mutation     | Remove `"/.devtool/**"` from `.oxfmtrc.json` `ignorePatterns`; an explicit `oxfmt` on a `.devtool/features/` ticket rewrites each handoff field onto indented continuation lines.                                                                                                                                                                                                                                                                                     |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 **Tests**
