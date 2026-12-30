@@ -27,8 +27,9 @@ Good: - Repo rules apply (`agent_memory/index.md`).
 
 ## Risk and test verdicts
 
-When the ticket comes from a `tests/RISKS.md` audit (`agent_memory/useful_risks.md` and
-`agent_memory/useful_tests.md`), map the verdict to the ticket instead of inventing a new shape:
+When the ticket comes from a `tests/RISKS.md` audit (`.agents/skills/judging-risks/SKILL.md` and
+`.agents/skills/judging-tests/SKILL.md`), map the verdict to the ticket instead of inventing a new
+shape:
 
 | Verdict                       | Ticket                                               |
 | ----------------------------- | ---------------------------------------------------- |

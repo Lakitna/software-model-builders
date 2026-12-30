@@ -1,6 +1,11 @@
-# The default is don't add
+---
+name: judging-dependencies
+description:
+    'Use when adopting, keeping, comparing, removing or minimising a dependency. The default is do
+    not add unless defended.'
+---
 
-Audience: agents. Use when adopting, keeping, comparing, removing or minimising a dependency.
+# The default is don't add
 
 A dependency is a liability bought with a benefit. The owner pays it on every install, every
 upgrade, every advisory email, every licence obligation and every reader's attention. Adding feels
@@ -41,8 +46,9 @@ Weigh these signals on the edge, not on the package's reputation.
 **Risk signals:** transitive count and depth (exclusive vs shared); post-install/install scripts;
 licence and its obligations; open advisories and whether the affected path ships; maintenance health
 (last release, deprecated or archived, single maintainer); release-age maturity (the catalog waits
-for a version to mature; see `monorepo.md`); provenance/signature; package size and native code;
-shipped in `dist/` versus build-time/dev-only; breadth of use.
+for a version to mature; see the product's catalog and release-age rules named in
+`agent_memory/index.md`); provenance/signature; package size and native code; shipped in `dist/`
+versus build-time/dev-only; breadth of use.
 
 **Value signals:** share of the ticket goal; code and maintenance removed; number of call sites;
 difficulty of doing without; viable alternatives.
@@ -79,7 +85,7 @@ Ask these in order. The first step that settles the edge wins.
    dependency heavy relative to its value (only with a named lighter alternative); record each
    acceptance.
 7. **No silent clean.** A clean sweep writes nothing. Every finding ends as a ticket, a recorded
-   acceptance in `agent_memory/dependencies.md`, or a named gap.
+   acceptance in the product's durable dependency record, or a named gap.
 
 ## Verdict
 
@@ -89,7 +95,7 @@ Ask these in order. The first step that settles the edge wins.
 | **Reject-recoverable** | The need is met without a new package (standard library/platform, existing repo/workspace code, existing catalog entry, version/range fix, dev-vs-runtime placement, satisfiable notice, dropping a duplicate, or a few lines in-repo); stays `to-analyze`. |
 | **Owner**              | A different or new package choice, a risk acceptance, or a policy trade-off; append `## Options for owner` and park in `questions`.                                                                                                                         |
 | **Remove**             | The dependency no longer earns its place.                                                                                                                                                                                                                   |
-| **Accept**             | A risk or duplicate accepted; recorded in `agent_memory/dependencies.md` with reason and date.                                                                                                                                                              |
+| **Accept**             | A risk or duplicate accepted; recorded in the product's durable dependency record with reason and date.                                                                                                                                                     |
 | **Gap**                | Registry or advisory data unavailable: no sign-off; retry; never a clean pass.                                                                                                                                                                              |
 
 ## Do not
@@ -106,6 +112,5 @@ Ask these in order. The first step that settles the edge wins.
 Report removals and approved additions, not a growing tree. A larger dependency set must name what
 each addition bought and the alternative it beat.
 
-Related topics: `agent_memory/licensing.md` (licence obligations and waivers),
-`agent_memory/dependencies.md` (the durable record), `agent_memory/monorepo.md` (the catalog and
-release-age rules).
+Related topics: the product memory topics named in `agent_memory/index.md` — licence obligations and
+waivers; the durable dependency record; the catalog and release-age rules.

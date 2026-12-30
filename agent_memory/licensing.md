@@ -28,5 +28,5 @@ the app's own licence and the policy for dependency licence obligations and waiv
 - Licence-driven accepted decisions and waivers are recorded here with a reason and a date.
 - The app's own licence facts above stay locked; only dependency licence obligations and waivers
   open in this section. Judging whether a dependency earns its place is
-  `agent_memory/useful_dependencies.md`; the record of accepted decisions is
+  `.agents/skills/judging-dependencies/SKILL.md`; the record of accepted decisions is
   `agent_memory/dependencies.md`.

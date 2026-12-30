@@ -11,6 +11,6 @@ upgrades, adoption, retirement, catalog upkeep, dedupe and overrides, transitive
 toolchain versions, licence adherence and obligations.
 
 The command names the scope, not the standing rules; the role loads
-`agent_memory/useful_dependencies.md`, `agent_memory/dependencies.md`, `agent_memory/licensing.md`
-and `agent_memory/monorepo.md` itself. Report its outcome as the sweep result, including every gap
-and its unchecked scope; do not dispatch further work from it.
+`.agents/skills/judging-dependencies/SKILL.md` and the product memory topics named in
+`agent_memory/index.md` itself. Report its outcome as the sweep result, including every gap and its
+unchecked scope; do not dispatch further work from it.

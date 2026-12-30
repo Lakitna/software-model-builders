@@ -1,7 +1,11 @@
-# The default is retire
+---
+name: judging-risks
+description:
+    'Use when writing, reviewing, keeping, merging, or retiring a risk entry in a `RISKS.md` ledger.
+    The default is retire unless the failure is real.'
+---
 
-Audience: agents. Use when writing, reviewing, keeping, merging, or retiring a risk entry in a
-`RISKS.md` ledger.
+# The default is retire
 
 A risk entry is a claim on the owner's attention and the guard budget. Every entry is re-read,
 re-rated and re-checked against changing code. The owner pays that attention. Your default is

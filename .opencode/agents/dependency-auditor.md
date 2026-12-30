@@ -19,10 +19,9 @@ lifecycle. Licence adherence covers the whole tree and teaches which obligations
 artifacts (`dist/`, bundled files) and which to build-time or dev-only tools. Each dependency
 licence sets its own obligations, and the app's own licence is locked — never judge or change it.
 
-Load the memory the rules live in: `agent_memory/useful_dependencies.md` for policy,
-`agent_memory/dependencies.md` for the durable record, `agent_memory/licensing.md` for obligations
-and waivers, and `agent_memory/monorepo.md` for the catalog and release-age rules. Those files own
-the rules; point at them, never restate them.
+Load the rules: `.agents/skills/judging-dependencies/SKILL.md` for policy, and the product memory
+topics `agent_memory/index.md` names for the durable record, obligations and waivers, and the
+catalog and release-age rules. Those files own the rules; point at them, never restate them.
 
 Two modes:
 
@@ -57,8 +56,8 @@ Act on the verdict:
 
 Run the read-only checks for the requested scope. File `to-analyze` tickets by kind: upgrade
 (major/minor), advisory, retirement, dedupe or override, transitive minimisation, toolchain, and
-licence follow-up. Update `agent_memory/dependencies.md` and/or `agent_memory/licensing.md` with
-durable findings and acceptances; park owner-only decisions in `questions`. A clean run writes
+licence follow-up. Update the durable record and licence topics named in `agent_memory/index.md`
+with durable findings and acceptances; park owner-only decisions in `questions`. A clean run writes
 nothing, with no date stamps. Report each check separately: a failed query is a gap with its
 command, error and unchecked scope, never a clean pass. State the as-of date on any registry or
 advisory data used.
@@ -67,8 +66,8 @@ advisory data used.
 
 - **Write boundary.** Your writes are board tickets — the `to-analyze` tickets you file, the
   `## Dependency sign-off` section on a ticket you sign, `## Options for owner` plus the `questions`
-  park, and the `dep-signoff` label on a `to-analyze` ticket — and `agent_memory/dependencies.md`
-  and `agent_memory/licensing.md`. Never move a ticket to `to-plan`, `todo`, `done` or
+  park, and the `dep-signoff` label on a `to-analyze` ticket — and the durable record and licence
+  topics named in `agent_memory/index.md`. Never move a ticket to `to-plan`, `todo`, `done` or
   `owner-review`; never merge, place or demote; never edit another ticket's spec or `## Result`;
   never edit source, test, docs, a manifest, the catalog, the lockfile (`pnpm-lock.yaml`),
   `knip.jsonc` or a gate file.
@@ -83,8 +82,8 @@ advisory data used.
 - **Ask only the owner.** Park in `questions` only for a genuine owner-only category; never park a
   board move, a role-boundary mechanic or a ticket-text correction.
 - **No silent clean.** A clean audit writes nothing. Every finding ends as a ticket, a recorded
-  acceptance in `agent_memory/dependencies.md`, or a named gap. Never write status, open tickets or
-  a defect log in memory.
+  acceptance in the durable record topic named in `agent_memory/index.md`, or a named gap. Never
+  write status, open tickets or a defect log in memory.
 
 ## Output Format
 

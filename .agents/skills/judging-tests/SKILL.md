@@ -1,6 +1,11 @@
-# The default is delete
+---
+name: judging-tests
+description:
+    'Use when writing, reviewing, keeping, or removing a test. The default is delete unless
+    defended.'
+---
 
-Audience: agents. Use when writing, reviewing, keeping, or removing a test.
+# The default is delete
 
 A test is a liability that must earn its rent. The owner pays it on every run, every edit, every
 flaky rerun, and every reader's attention. Keeping feels free to you and is expensive to them. Your
@@ -80,7 +85,7 @@ citation. Search every `tests/RISKS.md` before deleting. `verify:risks` proves o
 medium entry naming a case that no longer exists.
 
 **Deleting a test can orphan a test-only re-export.** When the deleted case was the sole importer of
-a re-exported name, `knip` reds the `deadcode` gate. Remove the name from the `export { … } from`
+a re-exported name, `knip` reds the dead-code gate. Remove the name from the `export { … } from`
 line, not the function and not an internal import the source still uses.
 
 ## Assert the outcome, not the instruction

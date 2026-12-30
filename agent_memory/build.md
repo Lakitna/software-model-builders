@@ -120,7 +120,9 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   scratch file matching either is outside `format:check` and one matching neither is inside; the
   both-entries rule is `process.md`'s. An unparseable stray reddens `format` and `format:check` with
   exit 2 on a clean repository. `.agents/` is in the same scope, so a skill script is oxfmt-managed
-  source.
+  source. The `"/.devtool/**"` entry in `.oxfmtrc.json`'s `ignorePatterns` is load-bearing: ticket
+  files are hand-shaped board data (`process.md`), so formatting one would reflow its body; never
+  "fix" or remove it.
 - **A repo-wide `pnpm format` in a shared tree reflows another session's uncommitted edits.** While
   a sibling session is live, format only the paths you own with `pnpm exec oxfmt <paths>`.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` is `knip`, with suppressions in
@@ -205,18 +207,18 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   `untrackedDrift()` diffs the stored `untracked` map against a current one. **The producer
   deliberately excludes `agent_memory/**`** via one git pathspec (`MEMORY_EXCLUSION`): memory is
   shared mutable state, so a memory write must not stale another role's gate record or make a scoped
-  test baseline look uncovered. New records have no `agent_memory` keys; do not "fix" this as an
-  oversight. `tree-state.ts` is the one owner of `treePaths()`, `changedFiles()`, `treePathDrift()`,
-  `treeReport()`, `untrackedDrift()`, `fileMtime()`, `treeFingerprint()` and `readGitExact()`, and
-  every consumer imports `@repo/harness-workspace-state`. `pnpm board audit` compares a cited
-  record's `treePaths` and `untracked` maps against the checkout and reports the first drifted path;
-  it never compares the coarse `tree`, which would red on `icons/`. The comparison is admission-time
-  for `owner-review` only: a `done/` ticket's record is history whether present or pruned.
-  `pnpm check-result` still blocks drift while the ticket is in review. The owner's prune of
-  `tmp/gate/<id>/` for a closed `done/` ticket is cleanup, not a required step. `tmp/gate/owner/` is
-  the non-ticket directory a direct run uses; an agent always passes its own id, and any other
-  non-ticket id is a probe directory. `pnpm board audit` reports `missing` only for an
-  `owner-review` ticket's own record.
+  test baseline look uncovered. New records have no `agent_memory` keys; `MEMORY_EXCLUSION` is
+  load-bearing and must not be "fixed" or removed as an oversight. `tree-state.ts` is the one owner
+  of `treePaths()`, `changedFiles()`, `treePathDrift()`, `treeReport()`, `untrackedDrift()`,
+  `fileMtime()`, `treeFingerprint()` and `readGitExact()`, and every consumer imports
+  `@repo/harness-workspace-state`. `pnpm board audit` compares a cited record's `treePaths` and
+  `untracked` maps against the checkout and reports the first drifted path; it never compares the
+  coarse `tree`, which would red on `icons/`. The comparison is admission-time for `owner-review`
+  only: a `done/` ticket's record is history whether present or pruned. `pnpm check-result` still
+  blocks drift while the ticket is in review. The owner's prune of `tmp/gate/<id>/` for a closed
+  `done/` ticket is cleanup, not a required step. `tmp/gate/owner/` is the non-ticket directory a
+  direct run uses; an agent always passes its own id, and any other non-ticket id is a probe
+  directory. `pnpm board audit` reports `missing` only for an `owner-review` ticket's own record.
 - **The exit record carries no test counts.** The record type and its helpers live in
   `harness/gate/src/gate-record.ts` (`gateDirectory`, `gateRecordPath`, `gateRecordFile` and the
   strict `readGateRecord`/`isGateRecord`). `check-result` keeps a permissive object check because a
@@ -247,9 +249,10 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   reads as one whole path. Both `PATH_TOKEN` and `BARE_FILE` include `tmpl`, so a
   `playwright.config.ts.tmpl` path reads whole and `BARE_FILE` matches a single-dot bare name like
   `model.tmpl`. A citation resolves against the working tree and a ticket moves to `done/` on close,
-  so a Result cites its own lines without the ticket path (write "ticket line 198" or `:198`, not
-  `.devtool/features/<id>.md:198`): a features-path self-citation resolves while the ticket is in
-  review and blocks `unresolved-citation` once it closes. It blocks a missing or foreign record, a
+  so a Result's proof/citation cells — including the `### Review-fix table` — never cite the
+  ticket's own path (write "ticket line N" or `:N`, not `.devtool/features/<id>.md:N`): a
+  features-path self-citation resolves while the ticket is in review and blocks
+  `unresolved-citation` once it closes. It blocks a missing or foreign record, a
   claimed-but-unchanged or unclaimed file, an unresolved citation, an undeclared id, an unanswered
   checklist item, a docs-only mismatch and a task log whose `verify summary` row exited non-zero (a
   passing task may print). A scoped `test` record is closure evidence only under `tests.md`'s
@@ -258,8 +261,9 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   recomputes, blocking `scope-under-selects` or `scope-unmappable` when the current delta changed; a
   selection naming a member or root suite keeps the baseline rule. A record with no `scope` reads as
   full, but a malformed `scope` blocks. The Developer runs it after writing the Result
-  (`developer.md` step 8), the Code Reviewer first (`code-reviewer.md` step 0), and a Blocking
-  finding is a stop; exit 1 on Blocking. It runs no gate, test or build and writes nothing.
+  (`developer.md` step 8), the Code Reviewer first (`code-reviewer.md` step 0) and again after the
+  closing move (`code-reviewer.md` step 11), and a Blocking finding is a stop; exit 1 on Blocking.
+  It runs no gate, test or build and writes nothing.
 - **One gate at a time per checkout.** Every gate, `verify` and `test`, shares one lock at
   `tmp/gate/gate.lock`, because both build into the tree's single `dist/` and typecheck against the
   packages' shared `tsconfig.node.tsbuildinfo` with `composite: true`. The Playwright `webServer` in

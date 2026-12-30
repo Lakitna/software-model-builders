@@ -267,7 +267,10 @@ or a requirement with no risk, is debt. Rules: `agent_memory/tests.md`. The publ
 
 The artifacts below are portable as-is: each can be reused outside this workspace without product
 knowledge. The condition beside each says what keeps that true; a change that breaks it is
-portability drift, not a local detail.
+portability drift, not a local detail. `agent_memory/` is this product's memory and not a portable
+artifact: the harness carries the memory conventions while the product owns the content, so a
+product-specific fact in a topic — the closed tier inventory in `agent_memory/process.md`, for
+example — is intentional rather than portability drift.
 
 - `harness/*` — the engine tier stays portable while its code is product-free: no harness member
   imports an app, package or tool (`oxcruise.config.ts` `no-harness-to-product`), and no engine
@@ -292,14 +295,15 @@ portability drift, not a local detail.
   parameter breaks it, and a second workspace needing a different exclusion would need a caller
   option.
 - `.agents/skills/technical-writing`, `.agents/skills/unslop`, `.agents/skills/writing-for-agents`,
-  `.agents/skills/changelog-writing`, `.agents/skills/kanban-markdown`, and
-  `.agents/skills/kanban-write-ticket` — stay portable while they address the caller, keep product
-  knowledge out, and use only the harness conventions a portable skill may name: board commands,
-  `.devtool/features/`, `harness/dist`, `agent_memory/index.md` and the tier layout
-  (`agent_memory/skills.md`). Naming this repo's product files, builders, style ids, output shape or
-  model-builders rules breaks portability; put that in product-side docs. The no-agent-role rule is
-  `agent_memory/skills.md` § "Write for any caller"; a board role name in a skill's mechanics prose
-  breaks portability.
+  `.agents/skills/changelog-writing`, `.agents/skills/kanban-markdown`,
+  `.agents/skills/kanban-write-ticket`, `.agents/skills/judging-tests`,
+  `.agents/skills/judging-risks`, and `.agents/skills/judging-dependencies` — stay portable while
+  they address the caller, keep product knowledge out, and use only the harness conventions a
+  portable skill may name: board commands, `.devtool/features/`, `harness/dist`,
+  `agent_memory/index.md` and the tier layout (`agent_memory/skills.md`). Naming this repo's product
+  files, builders, style ids, output shape or model-builders rules breaks portability; put that in
+  product-side docs. The no-agent-role rule is `agent_memory/skills.md` § "Write for any caller"; a
+  board role name in a skill's mechanics prose breaks portability.
 - `.opencode/agents/*.md` — stays portable while a definition carries role mechanics and harness
   conventions only: no product name, product facts, builders, style ids, public identifiers, bundle
   names, product paths or product-tool scripts. It may name the harness conventions a portable skill

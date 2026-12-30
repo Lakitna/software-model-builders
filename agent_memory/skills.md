@@ -44,11 +44,13 @@ product-tool script or product memory section name. It may name the harness conv
 skill may name plus `agent_memory/process.md`; product facts come through `agent_memory/index.md`.
 
 `verify:workspace` enforces the portability rule with `tests/workspace/portable-definitions.test.ts`
-(`RISK-111`): its `PRODUCT_TOKENS` list scans every file, recursively, under `.opencode/agents/`,
-`.opencode/commands/` and `.agents/skills/` — entry and supporting files alike — and fails naming
-the file and 1-based line of the first product token; an empty discovery set for any of the three
-directories fails closed. A new product identifier, package, app path, product file, display name or
-root script adds a token entry there in the same change.
+(`RISK-111`, `RISK-117`): its `PRODUCT_TOKENS` list scans every file, recursively, under
+`.opencode/agents/`, `.opencode/commands/` and `.agents/skills/` — entry and supporting files alike
+— and fails naming the file and 1-based line of the first product token; an empty discovery set for
+any of the three directories fails closed. A product memory topic filename `agent_memory/<topic>.md`
+is a product token; only the three harness conventions `agent_memory/process.md`,
+`agent_memory/index.md` and `agent_memory/skills.md` are allowed. A new product identifier, package,
+app path, product file, display name or root script adds a token entry there in the same change.
 
 ## A stale pointer is a lint, not a hand fix
 

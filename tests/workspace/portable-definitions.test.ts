@@ -22,9 +22,11 @@ import { listFiles, nonEmpty, read } from '../../harness/conformance/helpers';
  * names); every other entry matches literally (`@repo/*` package names, member paths, product
  * files, `site/`, root scripts, `#p=`/`#s=`, `?validate-styles`, `GATE_BASELINE_RESEED` and the
  * product name). The bundle shape carries its own `pattern` matching a `model-<app-id>.js` name.
- * Harness conventions — `apps/`, `packages/`, `harness/`, `tools/`, `tests/`, `agent_memory/`,
- * `.devtool/features/`, `harness/dist`, board commands, role names, `agent_memory/process.md` and
- * `agent_memory/index.md` — are deliberately absent.
+ * The product memory topic filename rule (`RISK-117`) matches `agent_memory/<topic>.md` and excludes
+ * the three harness conventions `ARCHITECTURE.md` § 7 allows: `agent_memory/process.md`,
+ * `agent_memory/index.md` and `agent_memory/skills.md`. Harness conventions — `apps/`, `packages/`,
+ * `harness/`, `tools/`, `tests/`, `agent_memory/`, `.devtool/features/`, `harness/dist`, board
+ * commands and role names — are deliberately absent.
  */
 const PRODUCT_TOKENS: readonly ProductTokenRule[] = [
     { token: 'model-builders:' },
@@ -77,6 +79,10 @@ const PRODUCT_TOKENS: readonly ProductTokenRule[] = [
     { token: 'export-options.ts' },
     { token: '?validate-styles' },
     { token: 'GATE_BASELINE_RESEED' },
+    {
+        token: 'agent_memory/<topic>.md',
+        pattern: /agent_memory\/(?!(?:process|index|skills)\.md(?![\w-]))[\w-]+\.md(?![\w-])/u,
+    },
     { token: 'site/' },
     { token: 'deadcss' },
     { token: 'deadcode' },
@@ -297,5 +303,44 @@ describe('RISK-111 portable agent and skill definitions name no product knowledg
 
     it('rejects an empty command discovery set', () => {
         expect(() => discoverCommandDefinitions([])).toThrow('no command definitions');
+    });
+});
+
+describe('RISK-117 a portable definition names no product memory topic filename', () => {
+    it('reports the file and line of a product memory topic filename in an agent fixture', () => {
+        const file = '.opencode/agents/example.md';
+        const source = [
+            '# Example agent',
+            '',
+            'Load product facts from `agent_memory/styles.md`.',
+            'Keep role mechanics portable.',
+        ].join('\n');
+
+        expect(scanPortableDefinitions([{ file, source }])).toEqual([
+            { file, line: 3, token: 'agent_memory/<topic>.md' },
+        ]);
+    });
+
+    it('reports the file and line of a second product memory topic filename', () => {
+        const file = '.agents/skills/example/SKILL.md';
+        const source = [
+            '# Example skill',
+            'The durable record is `agent_memory/dependencies.md`.',
+        ].join('\n');
+
+        expect(scanPortableDefinitions([{ file, source }])).toEqual([
+            { file, line: 2, token: 'agent_memory/<topic>.md' },
+        ]);
+    });
+
+    it('passes a fixture naming the three allowed agent_memory harness conventions', () => {
+        const file = '.opencode/agents/example.md';
+        const source = [
+            '# Example agent',
+            'Follow `agent_memory/process.md` and route product facts through `agent_memory/index.md`.',
+            'The tier layout lives in `agent_memory/skills.md`.',
+        ].join('\n');
+
+        expect(scanPortableDefinitions([{ file, source }])).toEqual([]);
     });
 });

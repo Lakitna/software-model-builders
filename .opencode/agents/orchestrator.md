@@ -124,44 +124,45 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   may run; it writes no tracked file and starts no gate.
 - **The ticket pipeline is serial; only side agents run in parallel.** Two ordered pipelines are
   never widened and are enforced by dispatch order, not by a lock. **Ticket pipeline:** `todo` →
-  Developer → `review` → Code Reviewer → (`done`/`owner-review` | bounce to `todo` →
-  Developer rework → …). One agent on a ticket at a time, and a stage starts only after the
-  previous dispatch returned and the ticket sits in the expected column. At most one ticket is in
-  this chain at a time: the round loop is sequential (`Developer(T)` → `Reviewer(T)` → bounce
-  reuses the same chain, same ticket, same sessions → then `T+1`), so a review bounce never forks
-  a second Developer. **Analyzer → Planner:** the Analyzer moves a finished ticket to `to-plan`;
-  the next round's Planner promotes it at the boundary, from the frozen snapshot, before any
-  Developer dispatch. Planner and Analyzer never run concurrently (both make ordering decisions
-  from one board snapshot), and a ticket the Analyzer creates or moves this round waits for next
-  round's Planner. The Developer, the Code Reviewer and the active ticket chain are therefore
-  strictly serial. The Developer owns the head of `todo` for the round.
+  Developer → `review` → Code Reviewer → (`done`/`owner-review` | bounce to `todo` → Developer
+  rework → …). One agent on a ticket at a time, and a stage starts only after the previous dispatch
+  returned and the ticket sits in the expected column. At most one ticket is in this chain at a
+  time: the round loop is sequential (`Developer(T)` → `Reviewer(T)` → bounce reuses the same chain,
+  same ticket, same sessions → then `T+1`), so a review bounce never forks a second Developer.
+  **Analyzer → Planner:** the Analyzer moves a finished ticket to `to-plan`; the next round's
+  Planner promotes it at the boundary, from the frozen snapshot, before any Developer dispatch.
+  Planner and Analyzer never run concurrently (both make ordering decisions from one board
+  snapshot), and a ticket the Analyzer creates or moves this round waits for next round's Planner.
+  The Developer, the Code Reviewer and the active ticket chain are therefore strictly serial. The
+  Developer owns the head of `todo` for the round.
 - **Side agents may run beside the active pipeline, bounded per resource.** Beside the one active
   ticket chain — never as a second pipeline runner — run only side agents: the **Analyzer** works
-  the frozen snapshot in parallel with the Developer/Code Reviewer and never touches a ticket
-  the Developer holds, one in `questions`, or one created or moved this round; the
+  the frozen snapshot in parallel with the Developer/Code Reviewer and never touches a ticket the
+  Developer holds, one in `questions`, or one created or moved this round; the
   **dependency-auditor's audit** route (read-only dependency queries, never a gate; writes
   `to-analyze` tickets and `agent_memory/`) may run beside the pipeline, while its **sign-off**
   route stays Analyzer-subagent and serial for that ticket; the **test-coverage-reviewer** may
-  overlap the Code Reviewer's review turn subject to the constraints below. Bounded per resource:
-  at most one **gate writer** per checkout — anything running a gate (`pnpm gate`, `pnpm verify`,
+  overlap the Code Reviewer's review turn subject to the constraints below. Bounded per resource: at
+  most one **gate writer** per checkout — anything running a gate (`pnpm gate`, `pnpm verify`,
   `pnpm test`), building, or starting a server, writing `dist/` or `.tsbuildinfo` — with no second
-  such agent beside it (a Code Reviewer's targeted check and the test-coverage reviewer's probe
-  are gate writers only when they build or serve); a **contained probe** on a copy under `./tmp`
-  that writes neither `dist/` nor `.tsbuildinfo` and starts no server is not a gate writer, and
-  the test-coverage reviewer's probe may run beside a Developer **only** when not on the
-  app/package that Developer holds, both named in the prompt so dispatch checks the boundary, and
-  never beside an in-flight gate; **one writer per file** — per ticket, per `RISKS.md` ledger,
-  per `agent_memory/` file — so agents writing different tickets or ledgers may run together (a
-  tracked write is adjudicated per file by mtime, `agent_memory/build.md`, "When a record's `tree`
-  has drifted because a sibling wrote": the run still needs a matching `tree`; a file is judged
-  by mtime against the record's `startedAt`); and a `RISKS.md` ledger write never lands between a
-  ticket's gate record and its close. See `agent_memory/build.md`, "One gate at a time per
-  checkout": the run spawning the `webServer` kills it under the run that reused it, a stray
-  probe in a `testDir` reddens the other agent's `format:check` and gate, and two `verify` runs'
-  shared writes let a record's `tree` certify the other's bytes. A dispatch rule, not a lock; it
-  binds the agents you start, and two orchestrators cannot lock each other from a definition. The
-  owner may ask for the Analyzer, or the board-only Planner, in parallel with a running Developer;
-  that is sanctioned, but the Planner still never runs beside the Analyzer.
+  such agent beside it (a Code Reviewer's targeted check and the test-coverage reviewer's probe are
+  gate writers only when they build or serve); a **contained probe** on a copy under `./tmp` that
+  writes neither `dist/` nor `.tsbuildinfo` and starts no server is not a gate writer, and the
+  test-coverage reviewer's probe may run beside a Developer **only** when not on the app/package
+  that Developer holds, both named in the prompt so dispatch checks the boundary, and never beside
+  an in-flight gate; **one writer per file** — per ticket, per `RISKS.md` ledger, per
+  `agent_memory/` file — so agents writing different tickets or ledgers may run together (a tracked
+  write is adjudicated per file by mtime, the build topic named in `agent_memory/index.md`, "When a
+  record's `tree` has drifted because a sibling wrote": the run still needs a matching `tree`; a
+  file is judged by mtime against the record's `startedAt`); and a `RISKS.md` ledger write never
+  lands between a ticket's gate record and its close. See the build topic named in
+  `agent_memory/index.md`, "One gate at a time per checkout": the run spawning the `webServer` kills
+  it under the run that reused it, a stray probe in a `testDir` reddens the other agent's
+  `format:check` and gate, and two `verify` runs' shared writes let a record's `tree` certify the
+  other's bytes. A dispatch rule, not a lock; it binds the agents you start, and two orchestrators
+  cannot lock each other from a definition. The owner may ask for the Analyzer, or the board-only
+  Planner, in parallel with a running Developer; that is sanctioned, but the Planner still never
+  runs beside the Analyzer.
 - **The Developer never batches.** One invocation moves at most one ticket (into `review` or
   `questions`) and then stops. More than one is a process defect, not a head start. Sequential
   dispatches are the round loop working; one dispatch returning several moves is the defect. The
@@ -231,10 +232,10 @@ but its ledger write and handoff resolution still wait until the review turn has
 reviewed ticket's gate-record→close window has shut — `done` (record history at audit), or the owner
 closing an `owner-review` ticket — holding the write through `owner-review` and a `todo` bounce, or
 leaving the record to the round-boundary batch. A ledger write must not land between a ticket's gate
-record and its close, because it stales the record's `tree` (`agent_memory/build.md`, "A gate record
-is per ticket"). A carry-forward resolution on a `done` origin writes the ledger after close with no
-re-gate or prune of the closed ticket, because a `done` ticket's record is history; a blocking
-record still re-gates before close.
+record and its close, because it stales the record's `tree` (the build topic named in
+`agent_memory/index.md`, "A gate record is per ticket"). A carry-forward resolution on a `done`
+origin writes the ledger after close with no re-gate or prune of the closed ticket, because a `done`
+ticket's record is history; a blocking record still re-gates before close.
 
 **Overlap with the Code Reviewer's review turn.** While the Code Reviewer reviews ticket N+1, you
 may dispatch the `test-coverage-reviewer` in parallel on ticket N's open carry-forward
@@ -279,8 +280,8 @@ You dispatch it for a scoped full or partial dependency lifecycle and licence au
 Its boundary is read-only dependency queries (`pnpm outdated`, `pnpm audit`, `pnpm licenses list`,
 `pnpm why`, `pnpm list`, registry and OSV reads); it never runs the gate, tests, a build or a
 server. Its write set is `to-analyze` tickets, the `## Dependency sign-off` section and
-`dep-signoff` label on a ticket it signs, an owner park, and `agent_memory/dependencies.md` or
-`agent_memory/licensing.md` on durable findings.
+`dep-signoff` label on a ticket it signs, an owner park, and the durable record or licence topic
+named in `agent_memory/index.md` on durable findings.
 
 Its answer is reported, not re-sequenced. **Preflight bypass check:** a `dep-review` ticket in
 `to-plan` or `todo` without `dep-signoff` is a bypass; demote it with
@@ -341,6 +342,11 @@ Run `git status --short --untracked-files=all` and classify every line:
   to drain now; a carry-forward record on an `owner-review` ticket waits until the owner closes it.
   Never dispatch the test-coverage reviewer inside a ticket's gate-record-and-close window. The Code
   Reviewer never dispatches it.
+- **Format drift.** When the tree is dirty from owner edits or at sprint start before the first
+  Developer dispatch, run `pnpm format:check` (read-only; the cheap `oxfmt --check` behind it).
+  Never run `pnpm format` in preflight: a repo-wide format reflows another session's uncommitted
+  edits. A red is a pre-existing failure, so it routes through the pre-existing-red flow in
+  `agent_memory/process.md` § "A defect is not fixed inline".
 
 Then confirm the named ticket's preconditions landed. Do not dispatch a ticket whose blocker is
 still open; hand it back with the blocker named.
@@ -440,24 +446,34 @@ dispatched, and `todo` holds a dispatchable ticket and the sprint has not stoppe
   and note is `green on re-run` or the ticket it became. The ledger is only as complete as that
   line. Silence is no evidence of a clean round, so `no flakes` against a red-then-green transcript
   is a defect. A test that fails and passes on the same tree is the only flake; a timeout against
-  real work is a per-case budget defect, and a tooling artefact is not a flake
-  (`agent_memory/tests.md`, "Test cost and process"). The **third** row for the same test title and
-  engine is no longer benign. File a `to-analyze` ticket (symptom, spec, each round's counts),
+  real work is a per-case budget defect, and a tooling artefact is not a flake (the test topic named
+  in `agent_memory/index.md`, "Test cost and process"). The **third** row for the same test title
+  and engine is no longer benign. File a `to-analyze` ticket (symptom, spec, each round's counts),
   rewrite the note as `ticketed` followed by the ticket id, and say it is now tracked. Re-running a
   flake away five times is how the Firefox stall survived eight rounds. Leave rows in place when a
   flake goes quiet. Mark the note `dormant` rather than delete history, because a test that returns
   after six rounds is the most expensive kind.
-- **Review-less closes.** Run `pnpm board audit` and compare with the pre-round snapshot. Report
-  every ticket that newly entered `done`/`owner-review` this round without a review heading (and
-  route it to the Code Reviewer next round, per preflight). Count tickets by `status` from
-  `pnpm board list --json` or by `completedAt`, never by the `done/` folder.
-- **Coverage handoff queue.** Run `pnpm board coverage-handoff list --json` again. At close-out make
-  the single batched `test-coverage-reviewer` dispatch covering every open carry-forward record
-  whose origin ticket is `done` (closed) that was not already overlapped or whose pass was left to
-  this boundary, as the test-coverage reviewer section describes, and report any record left open
-  and why — a carry-forward record on an `owner-review` ticket waits until the owner closes it. A
-  blocking record's ticket stays in `review` until the coverage verdict returns; a carry-forward
-  record processed after close stays visible as debt until resolved.
+- **Coverage handoff queue (drain first).** Run `pnpm board coverage-handoff list --json` again. At
+  close-out make the single batched `test-coverage-reviewer` dispatch covering every open
+  carry-forward record whose origin ticket is `done` (closed) that was not already overlapped or
+  whose pass was left to this boundary, as the test-coverage reviewer section describes, and report
+  any record left open and why — a carry-forward record on an `owner-review` ticket waits until the
+  owner closes it. A blocking record's ticket stays in `review` until the coverage verdict returns;
+  a carry-forward record processed after close stays visible as debt until resolved.
+- **Re-gate stale `owner-review` records.** After those done-origin coverage and ledger writes land,
+  re-gate any `owner-review` ticket whose cited gate record no longer matches the final tree
+  (`verify`, and `test` where the ticket's type calls for it), so its record is current at hand-off
+  (`agent_memory/process.md`, "Owner-review records stay current at hand-off").
+- **Review-less closes and `pnpm board audit`.** Run `pnpm board audit` and require exit 0 before
+  hand-off; a non-zero exit blocks the hand-off, and `pnpm board audit` stays the authority. Compare
+  its output with the pre-round snapshot and report every ticket that newly entered
+  `done`/`owner-review` this round without a review heading (and route it to the Code Reviewer next
+  round, per preflight). Count tickets by `status` from `pnpm board list --json` or by
+  `completedAt`, never by the `done/` folder.
+- **`OWNER_REVIEW.md` comparison.** Compare the `owner-review` column to `OWNER_REVIEW.md` and
+  regenerate the file whenever the sets differ, including a ticket the owner closed or moved outside
+  your loop (`agent_memory/process.md`, "Owner-review records stay current at hand-off"); the file's
+  shape and the limit rule are in the `OWNER_REVIEW.md` section above.
 - **Report** the ticket and each role's verdict, the tree lines that need the owner, the board
   changes, the open coverage handoffs drained or still open, the flake ledger, and what is next.
   Nothing else.

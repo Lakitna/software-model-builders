@@ -139,9 +139,9 @@ match the checkout's tracked paths when the record carries a `treePaths` map (an
 map when carried), so a record taken before a source edit refuses admission; the untracked `icons/`
 churn is not compared. An absent own record is a finding only for an `owner-review` ticket, where
 admission happens, because a `done/` ticket's record is history whether present or pruned, while
-`foreign ticket` still applies to either closing column. The path rule is `agent_memory/build.md`
-("A gate record is per ticket"). Only a concrete citation of the ticket's own record is checked, so
-elided (`…`) and probe paths are prose. An abandoned `done` ticket closed with the unfenced
-`## Wontfix` heading — the heading is the record, not the `wontfix` label — is skipped entirely in
-both scopes, with no review, citation, note or archived-placement finding; `owner-review` and a
-fenced heading are not abandoned.
+`foreign ticket` still applies to either closing column. The path rule is the gate-record section
+("A gate record is per ticket") in the product memory topic named in `agent_memory/index.md`. Only a
+concrete citation of the ticket's own record is checked, so elided (`…`) and probe paths are prose.
+An abandoned `done` ticket closed with the unfenced `## Wontfix` heading — the heading is the
+record, not the `wontfix` label — is skipped entirely in both scopes, with no review, citation, note
+or archived-placement finding; `owner-review` and a fenced heading are not abandoned.

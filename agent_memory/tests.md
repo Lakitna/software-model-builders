@@ -88,8 +88,8 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
 ## Test design
 
 - **A test's observable is the failure's artifact.** For a non-deterministic subject, a gate on the
-  outcome is the only valid guard. See `useful_tests.md` § "Assert the outcome, not the
-  instruction".
+  outcome is the only valid guard. See `.agents/skills/judging-tests/SKILL.md` § "Assert the
+  outcome, not the instruction".
 - **A static source gate asserts a module specifier, never the file text.** To prove a file reads a
   shared table, strip comments and read its `import … from '<spec>'` specifiers. A comment naming
   the table cannot satisfy it.
@@ -299,11 +299,13 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
   covering the tree outside `scope.changed` and otherwise blocks `scope-no-baseline`. `check-result`
   still recomputes the selection and blocks when the current delta now selects a member or root
   suite (`scope-under-selects`) or cannot be mapped (`scope-unmappable`).
-- **Load the value procedures before judging a test or a risk.** `useful_tests.md` (default delete;
-  per case; a keep needs a named medium-plus failure and the cheapest guard that observes the
-  outcome) and `useful_risks.md` (default retire; retirement needs an evidence clause; never retire
-  a real medium-plus risk to close a gap) are the operative pair. Run the risk pass, then the test
-  pass, then reconcile: a deleted test becomes a `gap` and a ticket, not a risk retirement.
+- **Load the value procedures before judging a test or a risk.**
+  `.agents/skills/judging-tests/SKILL.md` (default delete; per case; a keep needs a named
+  medium-plus failure and the cheapest guard that observes the outcome) and
+  `.agents/skills/judging-risks/SKILL.md` (default retire; retirement needs an evidence clause;
+  never retire a real medium-plus risk to close a gap) are the operative pair. Run the risk pass,
+  then the test pass, then reconcile: a deleted test becomes a `gap` and a ticket, not a risk
+  retirement.
 - **Only a fail-then-pass on the same tree is a flake; a budget and a tooling artefact are not.** A
   test that fails and passes on the same tree is a flake. A timeout against real work is a budget
   defect: set a per-case budget, never a retry or a tier default. A piped `Select-Object` reporting

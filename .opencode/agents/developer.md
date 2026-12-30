@@ -136,7 +136,11 @@ a ticket reaches review only with evidence it is green.
       earlier `## Result`, edit or remove that prior sentence in place — never satisfy the finding
       by appending a new Result that contradicts it or leaves the false sentence standing — and the
       new Result's row cites the corrected sentence and its ticket line. A row asserting "now says
-      X" or equivalent quotes the changed sentence or line verbatim so the claim is checkable.
+      X" or equivalent quotes the changed sentence or line verbatim so the claim is checkable. A
+      Result proof cell never cites the ticket's own path — see the `pnpm check-result` rule in the
+      build topic named in `agent_memory/index.md`. A truth-status error whose omission never
+      matters is not corrected or reported (`agent_memory/process.md` § "Report only what the
+      tooling can prove").
     - **No incidental counts** — a Result never carries an incidental number or count unless a gate
       record or command output requires it or a claim depends on it; if it is not load-bearing, omit
       it.
@@ -196,8 +200,8 @@ pnpm gate test --ticket <this-ticket-id>
   `harness/dist/` was never built, start `pnpm gate` first; a `gate:wait` started before the gate's
   build emits `harness/dist/wait-for-gate.js` exits 1 with `MODULE_NOT_FOUND` — re-issue it once the
   entry exists. `pnpm gate` clears the previous record on start (`clearGateRecord`), so a wait
-  cannot read a stale one; the record's shape is `agent_memory/build.md`, "A gate's record is waited
-  on, never slept through".
+  cannot read a stale one; the record's shape is in the build topic named in
+  `agent_memory/index.md`, "A gate's record is waited on, never slept through".
 - **Read the record before you trust a pass.** `tmp/gate/<id>/<gate>.exit.json` carries `exit`
   (code), `ticket` and `tree` (a fingerprint of the working tree the run proved). A missing record
   means the gate never ran; a record whose `tree` no longer matches the disk proves nothing and must

@@ -44,8 +44,10 @@ ticket for every defect you will not fix.
   hunt for nits or spend a pass on them. An obvious typo on a changed line you are already reading
   may be fixed silently and named `applied`, but a style problem that actually bites is a
   Should-fix, not a nit, and never substitutes for a ticket when the problem is behavioural. A
-  **false tree claim** is a Should-fix, not a nit — the distinction that matters is accuracy of the
-  evidence, not tidiness.
+  **false tree claim** is a Should-fix only when omitting it would matter; a non-material
+  tracking-status error (`untracked` vs `tracked`) is never reported. The distinction that matters
+  is accuracy of the evidence, not tidiness: the rule is `agent_memory/process.md` § "Report only
+  what the tooling can prove".
 - **The developer agent guarantees a green `pnpm verify` and green tests before a ticket reaches
   you.** Do not re-run the gate or the full suites. Review the code and verify the ticket's claims
   with read-only commands (`git status` / `git diff` / `git log`, `grep`, reading files and configs)
@@ -114,14 +116,14 @@ ticket for every defect you will not fix.
       type.** A rule is Blocking when that command does not exist, is denied by the permission
       layer, fails on the ordinary case, or does something other than the sentence says. Check the
       API's edge behaviour — a lookup that _fails_ on a miss, a `mkdtemp` under `tmpdir()` outside
-      the repo, a git write the config denies — not just the function's name. Seven corrections on
-      2026-11-26 were all unexecutable rules; the durable facts are the board-writer and citation
-      bullets in `agent_memory/process.md`.
+      the repo, a git write the config denies — not just the function's name. An unexecutable
+      instruction is Blocking; the durable facts are the board-writer and citation bullets in
+      `agent_memory/process.md`.
     - **Re-derive the ticket's `## Assumptions` against the code.** An assumption the tree
       contradicts is a finding even when the code is right, because the change rests on a false
-      premise. Three recent wrong ones: a 5 s budget in a test that resolves no linter; a helper
-      path placed in a shared package but living in an app's module; and an untouched Enter that
-      writes nothing while the field-apply handler re-applies the field and marks the draft dirty.
+      premise. Failure shapes: a 5 s budget in a test that resolves no linter; a helper path placed
+      in a shared package but living in an app's module; and an untouched Enter that writes nothing
+      while the field-apply handler re-applies the field and marks the draft dirty.
 5. **Judge behaviour, not taste:** correctness, edge cases, error paths, `data-*` hook rules, dead
    code/CSS, drift from the shared kits, and whether the acceptance criteria are met. Flag
    duplication that should reuse an existing extension, or that warrants a new one.
@@ -296,7 +298,10 @@ ticket for every defect you will not fix.
       where the owner ticks and moves it to `done`; an untagged item is Blocking in step 10, never a
       pass to `owner-review`. Never wait on them or re-touch the ticket; they may bounce it back to
       `todo` or `in-progress`, theirs, not yours;
-    - move it with `pnpm board move <id> <column>`.
+    - move it with `pnpm board move <id> <column>`;
+    - after the move, run `pnpm check-result <id>` (read-only; no gate re-run). A Blocking
+      `unresolved-citation` for the ticket's own path means the ticket is not left closed: move it
+      back to `todo` with `pnpm board move <id> todo` for the Developer's in-place citation fix.
 
     A changes-requested verdict appends `## Dev lead review — <ISO timestamp>` and moves it to
     `todo` with `pnpm board move <id> todo`; an open **blocking** coverage handoff keeps the ticket

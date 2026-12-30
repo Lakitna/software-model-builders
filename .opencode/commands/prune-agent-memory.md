@@ -50,8 +50,9 @@ When a section repeats another, merge them. One meaning, one home.
 
 ## 5. Keep the decision logic
 
-For a procedure (`useful_tests.md`, `useful_risks.md`), every step, verdict and tie-breaker stays.
-Cut the worked examples and merge the repeated sections. For a reference, keep the rule and cut the
+For a procedure (`.agents/skills/judging-tests/SKILL.md`, `.agents/skills/judging-risks/SKILL.md`,
+`.agents/skills/judging-dependencies/SKILL.md`), every step, verdict and tie-breaker stays. Cut the
+worked examples and merge the repeated sections. For a reference, keep the rule and cut the
 anecdote. Never cut a rule that changes an action to hit a line target.
 
 ## 6. Unslop the prose

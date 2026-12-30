@@ -1,10 +1,10 @@
 # Dependencies
 
-Index: index.md; rules: process.md, useful_dependencies.md.
+Index: index.md; rules: process.md.
 
 The durable dependency record: the settled dependency posture, accepted risk or weight (with reason
 and owner date), and accepted duplicates where ranges genuinely conflict. Policy is
-`agent_memory/useful_dependencies.md`; licence obligations and waivers are
+`.agents/skills/judging-dependencies/SKILL.md`; licence obligations and waivers are
 `agent_memory/licensing.md`.
 
 This file holds no dependency inventory: `package.json` manifests, the `pnpm-workspace.yaml` catalog

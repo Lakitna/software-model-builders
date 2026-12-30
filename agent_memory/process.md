@@ -82,9 +82,12 @@ memory is the record, so code comments point here, never at a ticket. A test tha
 expected-red defect states the observed value and the `RISK` id it cites.
 
 **A red full `test` gate from a pre-existing failure outside the ticket stalls every code ticket.**
-Land a small fix ticket ahead of the blocked ticket (the Developer files it, the Planner places it
-first, the fix lands), then re-dispatch the blocked ticket only to re-gate; one Developer never
-edits another ticket's file to get green.
+The same applies to a pre-existing `format:check` red — committed or owner hand-edited drift outside
+the ticket's files, caught at preflight before the first Developer dispatch. Land a small fix ticket
+ahead of the blocked ticket (the Developer files it when it hits the red; at preflight, where no
+Developer is dispatched, the orchestrator routes the red to the Analyzer, which files the ticket at
+`to-analyze`; the Planner places it first, the fix lands), then re-dispatch the blocked ticket only
+to re-gate; one Developer never edits another ticket's file to get green.
 
 **Adjacent defects are a tail, not a queue to drain.** A review can file a low adjacent-defect
 ticket on almost any change (a stale path, a stale title, a backtick tag), and fixing one can
@@ -160,8 +163,9 @@ pass.
 standalone and never mid-round. On findings it writes `to-analyze` tickets and updates
 `agent_memory/dependencies.md` or `agent_memory/licensing.md`; when clean it writes nothing.
 
-Policy, record, obligations and catalog rules live in `agent_memory/useful_dependencies.md`,
-`agent_memory/dependencies.md`, `agent_memory/licensing.md` and `agent_memory/monorepo.md`.
+Judging policy is `.agents/skills/judging-dependencies/SKILL.md`; the record, obligations and
+catalog rules live in `agent_memory/dependencies.md`, `agent_memory/licensing.md` and
+`agent_memory/monorepo.md`.
 
 ## Coverage handoffs
 
@@ -248,10 +252,18 @@ rule: "If a file count is a problem, remove the freaking count."
 proofs the tree lacks far more often than code does; a reviewer who cannot reproduce a Result
 sentence sends the card back on the sentence, not the code.
 
-**A false or inaccurate Result sentence is corrected in place.** A review finding about a false or
-inaccurate sentence in an earlier `## Result` is corrected by editing or removing that sentence in
-place; a later Result never contradicts it or leaves it standing. Its review-fix table row cites the
-corrected sentence and its ticket line, and quotes any "now says X" claim verbatim.
+**A finding or correction is reported only when omitting it would matter.** Before reporting a
+review finding, a correction, a review-fix row demand or a filed ticket, ask "Does it ever matter if
+this is omitted?" — if no, it is never reported. A finding whose omission affects behaviour,
+correctness, scope, a gate or record claim, a rule violation or a future agent's decision still
+reports. A false `untracked` vs `tracked` claim never matters and is never reported: do not send the
+card back, file a ticket or add a Result correction for it.
+
+**A false or inaccurate Result sentence is corrected in place, only when omitting the correction
+would matter.** A review finding about a false or inaccurate sentence in an earlier `## Result` is
+corrected by editing or removing that sentence in place; a later Result never contradicts it or
+leaves it standing. Its review-fix table row cites the corrected sentence and its ticket line, and
+quotes any "now says X" claim verbatim.
 
 **Encoding damage is invisible to the usual check.** A PowerShell text round-trip can turn em dashes
 into a three-character cp1252 sequence while `U+FFFD` is zero and `format:check`/`lint` see nothing
@@ -417,6 +429,23 @@ enters the column only when one of its manual checks is genuinely `subjective` u
 below, never to fill it. The operational form belongs in `.opencode/commands/sprint.md` and the
 round-end rule in `.opencode/agents/orchestrator.md`; this section is the rule those files must say.
 
+## Owner-review records stay current at hand-off
+
+**An `owner-review` ticket's cited gate record must still match the tree it hands off on.** All
+round-boundary coverage and ledger writes on closed/`done` origins land first: coverage-handoff
+resolutions and mechanical or carry-forward `RISKS.md` edits whose origin ticket is `done` happen
+before the `owner-review` hand-off. Then re-gate any `owner-review` ticket whose cited gate record
+no longer matches the final tree (`verify`, and `test` where the ticket's type calls for it). Then
+`pnpm board audit` must exit 0 before hand-off; it stays the authority, and a non-zero exit blocks
+the hand-off. This ordering does not override the ledger-window guard (`## Coverage handoffs`): no
+ledger write lands inside an active ticket's gate-record→close window; a mechanical edit or a
+carry-forward record on an `owner-review` ticket still waits until the owner closes it (or the
+reviewer opens a record, for a mechanical edit).
+
+**Close-out compares the `owner-review` column to `OWNER_REVIEW.md`.** At close-out, compare the
+`owner-review` list to the file and regenerate the file whenever the sets differ, including a ticket
+the owner closed or moved outside the orchestrator's loop.
+
 ## A `subjective` item is a falsifiable claim, not an excuse
 
 **`subjective` tags a `## Manual checklist` item that no instrument can settle, and the item must
@@ -501,8 +530,9 @@ read; fix the source, not the comment.
 in the matching `agent_memory/` topic or in `ARCHITECTURE.md`; a durable comment may point at
 `ARCHITECTURE.md`, never at a scratch plan or target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in
 `.gitignore`; a target-architecture doc is not, so delete a target doc rather than commit it.
-`useful_tests.md` and `useful_risks.md` are durable procedures in `agent_memory/`; do not recreate
-them at root (owner rule). A new hand-maintained root scratch `.md` needs an entry in both
-`.gitignore` and `.oxfmtrc.json`'s `ignorePatterns`. A plan's ID series is scratch too, except `T`,
-which belongs to `TASKS.md`. **A plan that closes is deleted in the same pass** (owner rule): move
-its durable half into the matching `agent_memory/` topic first, then remove the file.
+`.agents/skills/judging-tests/SKILL.md`, `.agents/skills/judging-risks/SKILL.md` and
+`.agents/skills/judging-dependencies/SKILL.md` are durable procedures; do not recreate them at root
+(owner rule). A new hand-maintained root scratch `.md` needs an entry in both `.gitignore` and
+`.oxfmtrc.json`'s `ignorePatterns`. A plan's ID series is scratch too, except `T`, which belongs to
+`TASKS.md`. **A plan that closes is deleted in the same pass** (owner rule): move its durable half
+into the matching `agent_memory/` topic first, then remove the file.

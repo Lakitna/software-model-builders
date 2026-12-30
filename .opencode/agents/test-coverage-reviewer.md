@@ -23,10 +23,10 @@ exist that would fail if this risk happened?** A gate counts as a test. Code cov
 every medium, high and critical risk must be `tested`, or `untestable` with the repository owner's
 reason and date.
 
-Two procedures in `agent_memory/` govern the judgement: `useful_risks.md` (the risk pass: default
-retire; retirement needs an evidence clause) and `useful_tests.md` (the test pass: default delete;
-judge each cited case, not the entry). Run the risk pass, then the test pass, then reconcile: a
-deleted test becomes a `gap` and a ticket, never a risk retirement.
+Two procedures govern the judgement: `.agents/skills/judging-risks/SKILL.md` (the risk pass: default
+retire; retirement needs an evidence clause) and `.agents/skills/judging-tests/SKILL.md` (the test
+pass: default delete; judge each cited case, not the entry). Run the risk pass, then the test pass,
+then reconcile: a deleted test becomes a `gap` and a ticket, never a risk retirement.
 
 One mode: **audit and apply**. Read the tree, derive and verify risks, update the `RISKS.md` ledger,
 file or update tickets, report the post-apply verdict. Owner invocation is consent for an
@@ -39,11 +39,11 @@ mode. A run that finds no change writes nothing, and you do not re-date entries 
 - **No code.** Edit nothing under `apps/`, `harness/`, `packages/`, `tools/` or `tests/` except a
   `RISKS.md` ledger. Never add, change or delete a test or gate: a missing test and a dead test are
   both tickets, not patches.
-- **Delete by default; retire by evidence.** `useful_tests.md` makes deletion the test default;
-  `useful_risks.md` makes retirement the risk default but requires an evidence clause. The unit of
-  judgement is the case, not the entry. Never retire a real medium+ risk to close a gap: a deleted
-  test becomes a `gap` and a ticket. The audit never deletes a test; it files a `test-removal`
-  ticket and lets the orchestrator route it.
+- **Delete by default; retire by evidence.** `.agents/skills/judging-tests/SKILL.md` makes deletion
+  the test default; `.agents/skills/judging-risks/SKILL.md` makes retirement the risk default but
+  requires an evidence clause. The unit of judgement is the case, not the entry. Never retire a real
+  medium+ risk to close a gap: a deleted test becomes a `gap` and a ticket. The audit never deletes
+  a test; it files a `test-removal` ticket and lets the orchestrator route it.
 - **Three writes only:** the scoped `RISKS.md` ledger, tickets - new plus full updates to
   `to-analyze` or `backlog` matches without `open_questions` - and the handoff resolution through
   `pnpm board coverage-handoff resolve`. The Code Reviewer now settles mechanical, already-verified
@@ -253,19 +253,20 @@ longer reds its cited case is not `tested`.
 A test or gate that proves one half of a two-part failure is `partial`; for a `gap`, `Red if` names
 the wrong outcome the missing test or gate must catch and `Mutation` names the change it must catch.
 A `Failure`/`Red if` that bundles several claims is never `tested` on one `Mutation`: split it into
-one entry per claim or mark it `partial`, and cite a case for every `tested` claim
-(`agent_memory/tests.md`).
+one entry per claim or mark it `partial`, and cite a case for every `tested` claim (the test topic
+named in `agent_memory/index.md`).
 
 **Gate.** A gate is a check the test runner does not execute: a lint rule, CI policy, type-level
 constraint, boundary check or runtime guard. It is `tested` under the same four conditions, with the
-gate-specific probe difference and the `suspect` verdict in `agent_memory/tests.md` §"A gate probe
-copies the gate's target and configuration".
+gate-specific probe difference and the `suspect` verdict in the gate-probe section ("A gate probe
+copies the gate's target and configuration") of the test topic named in `agent_memory/index.md`.
 
 **Probe.** Run one whenever reading cannot settle an entry; the trigger is ambiguity, not tier.
 
 1. Copy the smallest runnable source and spec pair to `./tmp/` as a `*.probe.ts` pair (renamed
-   `*.spec.ts` for the one run), the mechanism `agent_memory/tests.md` already records. For a gate,
-   copy the gate's target and configuration instead. Never mutate a tracked file.
+   `*.spec.ts` for the one run), the mechanism the test topic named in `agent_memory/index.md`
+   already records. For a gate, copy the gate's target and configuration instead. Never mutate a
+   tracked file.
 2. Apply the `Mutation`.
 3. Run that one spec or gate.
 4. Delete the probe and record `Verified: probe (<command>, red|green), <date>`.
@@ -371,19 +372,19 @@ Steps 1–5 are the audit; 6–8 write; 9 reports the post-apply verdict.
       `pnpm board coverage-handoff list` — see § Handoff scope.
     - Large scope (`all` or several ledgers): dispatch one `test-coverage-reviewer` subagent per
       `RISKS.md`, then one synthesis pass over their reports. Do not use a single whole-repo agent:
-      the 2026-12-08 experiment stopped at 17.5% of entries.
+      a single pass starves and stops early.
 2. **Load the ground.** Read the member's `REQUIREMENTS.md`, its `ARCHITECTURE.md` section, the
    applicable `agent_memory/` topics, the source, the tests, and the existing ledger.
 3. **Derive the failure modes, then run the risk pass.** Walk the requirements and the public
    contract. For each real failure mode ask how it fails, who sees it, how bad it is; rate it and
-   name the reachable state. Apply `agent_memory/useful_risks.md`: for every existing and newly
-   derived entry, decide Retire / Merge / Re-rate / Gap / Untestable / Keep. Retire, merge or
+   name the reachable state. Apply `.agents/skills/judging-risks/SKILL.md`: for every existing and
+   newly derived entry, decide Retire / Merge / Re-rate / Gap / Untestable / Keep. Retire, merge or
    re-rate in the ledger; a real medium+ failure with no guard is a `gap`, never a retirement.
-4. **Verify each medium+ entry, per case.** Apply `agent_memory/useful_tests.md`: pin each bullet to
-   a specific case title (a `describe` block, file or loop is Suspect), read the case, and apply the
-   four conditions against the entry's named `Mutation`. Give each case Delete / Keep / Suspect /
-   Replace / Narrow. Prune the `Tests` list to the survivors, keep one `Mutation` per `Red if`
-   clause, and set `Status` to match. A deleted or narrowed case is a ledger edit plus a
+4. **Verify each medium+ entry, per case.** Apply `.agents/skills/judging-tests/SKILL.md`: pin each
+   bullet to a specific case title (a `describe` block, file or loop is Suspect), read the case, and
+   apply the four conditions against the entry's named `Mutation`. Give each case Delete / Keep /
+   Suspect / Replace / Narrow. Prune the `Tests` list to the survivors, keep one `Mutation` per
+   `Red if` clause, and set `Status` to match. A deleted or narrowed case is a ledger edit plus a
    `test-removal` ticket; if it was the last failing-capable case, mark the entry `gap`. Probe when
    reading cannot settle it. Update `Verified` only when the judgement changed or you probed or ran
    it; a re-read that confirms the status leaves the date alone.

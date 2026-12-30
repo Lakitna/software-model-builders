@@ -8,7 +8,7 @@ rows now live here as the tool's dated entries. `RISK-harness-board-02` restated
 (`board-risk-tool-boar-f5f72c1a97`, done), so the duplicate row is deleted with this apply. The
 remaining rows are rebuilt to the 2026-12-11 bundled-row rule: a `Failure`/`Red if` that folds
 several claims across several mutations is lettered per clause and stays `partial` until it is split
-into one entry per clause (`agent_memory/tests.md`, `agent_memory/useful_tests.md` —
+into one entry per clause (`agent_memory/tests.md`, `.agents/skills/judging-tests/SKILL.md` —
 `RISK-pkg-builder-02`/`-03` are the precedent). `RISK-harness-board-03`'s two clauses are split into
 `RISK-harness-board-15` (the unknown-command refusal) and `RISK-harness-board-16` (the registry's
 reachability and `--help` listing); the registry spec's citations moved to `-15` and `-16` first, so

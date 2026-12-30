@@ -16,9 +16,6 @@ Each topic file beside this one opens with its own scope. Load a file only if th
 - `layout-and-export.md`: legend wrap, sheet layout or export dimensions.
 - `model-and-shapes.md`: the model, `#p=`/`#s=` state, presets or shapes.
 - `tests.md`: test tiers, suites or `tests/REQUIREMENTS.md`.
-- `useful_tests.md`: judging, keeping or removing a test.
-- `useful_risks.md`: judging, keeping, merging or retiring a risk entry.
-- `useful_dependencies.md`: judging, keeping, comparing or removing a dependency.
 - `dependencies.md`: the durable dependency record — settled posture, accepted risk/weight, accepted
   duplicates.
 - `shift-left-right.md`: the shift-left/right graph builder.
