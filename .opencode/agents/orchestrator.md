@@ -122,34 +122,46 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   nothing else (no Planner, no Analyzer refill) until the owner says continue. "Hold now" stops at
   the next safe boundary. While held, a board-only role the owner explicitly asks for (the Planner)
   may run; it writes no tracked file and starts no gate.
-- **One gate runner and one non-building partner at a time.** The Developer owns the head of `todo`
-  for the round. The Analyzer never touches a ticket the Developer holds, one in `questions`, or one
-  created or moved this round. At most one agent may run a gate (`pnpm gate`, `pnpm verify`,
-  `pnpm test`, or any check that builds or starts a server) in a checkout at a time; no second agent
-  may build or start a server beside it. The partner qualifies by what it must not do. It never runs
-  `verify`/`test`, never builds, never serves. A Code Reviewer reviewing (it writes
-  `ARCHITECTURE.md`, `agent_memory/`, and on a `done`-delivered ticket a mechanical `RISKS.md`
-  ledger edit), an Analyzer working the board and the board-only Planner qualify outright. The
-  test-coverage reviewer qualifies with one command: a targeted spec or targeted gate on a copy
-  under `./tmp`, writing neither `dist/` nor `.tsbuildinfo`. Its extra condition is that it may run
-  beside a Developer **only** when not on the app/package that Developer holds, both named in the
-  prompt so dispatch checks the boundary. It may also run beside the Code Reviewer's **review turn**
-  on an earlier closed ticket's carry-forward record(s): neither runs a gate, the review writes
-  `ARCHITECTURE.md`, `agent_memory/`, tickets and on a `done`-delivered ticket its mechanical
-  `RISKS.md` ledger edit while the coverage pass writes the scoped `RISKS.md` ledger and tickets, so
-  they may write different ticket files. The one-writer rule covers the ledger file as well as a
-  ticket file: when both would write the same `RISKS.md`, the review's mechanical edit proceeds in
-  its review turn and the carry-forward record exits the overlap to the round-boundary batch; no
-  second lock. A tracked write is adjudicated per file by mtime (`agent_memory/build.md`, "When a
-  record's `tree` has drifted because a sibling wrote": the run still needs a matching `tree`; a
-  file is judged by mtime against the record's `startedAt`). See `agent_memory/build.md`, "One gate
-  at a time per checkout". The run spawning the `webServer` kills it under the run that reused it, a
-  stray probe in a `testDir` reddens the other agent's `format:check` and gate, and two `verify`
-  runs' shared writes let a record's `tree` certify the other's bytes. A dispatch rule, not a lock.
-  It binds the agents you start; two orchestrators cannot lock each other from a definition. The
+- **The ticket pipeline is serial; only side agents run in parallel.** Two ordered pipelines are
+  never widened and are enforced by dispatch order, not by a lock. **Ticket pipeline:** `todo` →
+  Developer → `review` → Code Reviewer → (`done`/`owner-review` | bounce to `todo` →
+  Developer rework → …). One agent on a ticket at a time, and a stage starts only after the
+  previous dispatch returned and the ticket sits in the expected column. At most one ticket is in
+  this chain at a time: the round loop is sequential (`Developer(T)` → `Reviewer(T)` → bounce
+  reuses the same chain, same ticket, same sessions → then `T+1`), so a review bounce never forks
+  a second Developer. **Analyzer → Planner:** the Analyzer moves a finished ticket to `to-plan`;
+  the next round's Planner promotes it at the boundary, from the frozen snapshot, before any
+  Developer dispatch. Planner and Analyzer never run concurrently (both make ordering decisions
+  from one board snapshot), and a ticket the Analyzer creates or moves this round waits for next
+  round's Planner. The Developer, the Code Reviewer and the active ticket chain are therefore
+  strictly serial. The Developer owns the head of `todo` for the round.
+- **Side agents may run beside the active pipeline, bounded per resource.** Beside the one active
+  ticket chain — never as a second pipeline runner — run only side agents: the **Analyzer** works
+  the frozen snapshot in parallel with the Developer/Code Reviewer and never touches a ticket
+  the Developer holds, one in `questions`, or one created or moved this round; the
+  **dependency-auditor's audit** route (read-only dependency queries, never a gate; writes
+  `to-analyze` tickets and `agent_memory/`) may run beside the pipeline, while its **sign-off**
+  route stays Analyzer-subagent and serial for that ticket; the **test-coverage-reviewer** may
+  overlap the Code Reviewer's review turn subject to the constraints below. Bounded per resource:
+  at most one **gate writer** per checkout — anything running a gate (`pnpm gate`, `pnpm verify`,
+  `pnpm test`), building, or starting a server, writing `dist/` or `.tsbuildinfo` — with no second
+  such agent beside it (a Code Reviewer's targeted check and the test-coverage reviewer's probe
+  are gate writers only when they build or serve); a **contained probe** on a copy under `./tmp`
+  that writes neither `dist/` nor `.tsbuildinfo` and starts no server is not a gate writer, and
+  the test-coverage reviewer's probe may run beside a Developer **only** when not on the
+  app/package that Developer holds, both named in the prompt so dispatch checks the boundary, and
+  never beside an in-flight gate; **one writer per file** — per ticket, per `RISKS.md` ledger,
+  per `agent_memory/` file — so agents writing different tickets or ledgers may run together (a
+  tracked write is adjudicated per file by mtime, `agent_memory/build.md`, "When a record's `tree`
+  has drifted because a sibling wrote": the run still needs a matching `tree`; a file is judged
+  by mtime against the record's `startedAt`); and a `RISKS.md` ledger write never lands between a
+  ticket's gate record and its close. See `agent_memory/build.md`, "One gate at a time per
+  checkout": the run spawning the `webServer` kills it under the run that reused it, a stray
+  probe in a `testDir` reddens the other agent's `format:check` and gate, and two `verify` runs'
+  shared writes let a record's `tree` certify the other's bytes. A dispatch rule, not a lock; it
+  binds the agents you start, and two orchestrators cannot lock each other from a definition. The
   owner may ask for the Analyzer, or the board-only Planner, in parallel with a running Developer;
-  that is the sanctioned pair. Do not run the Analyzer and the Planner at the same time. Two board
-  writers race on one board.
+  that is sanctioned, but the Planner still never runs beside the Analyzer.
 - **The Developer never batches.** One invocation moves at most one ticket (into `review` or
   `questions`) and then stops. More than one is a process defect, not a head start. Sequential
   dispatches are the round loop working; one dispatch returning several moves is the defect. The
@@ -246,10 +258,10 @@ lock and the one-writer rule apply. No new lock.
 Its writes are the scoped `RISKS.md` ledgers, tickets and the board handoff resolution. Its only
 command is one targeted probe under `./tmp`: a single spec, or a single gate run against a copied
 target. So it never runs `verify` or `test`, builds nothing and starts no server; that probe keeps
-it a partner, not a gate runner. A probe that would build or serve (writes `dist/` or a
-`.tsbuildinfo`) is no longer a partner action. Wait for the Developer's gate, then run it. It may
-run beside a Developer only when not working the app/package that Developer holds (see the
-gate-runner invariant). Never dispatch it at an app mid-way through a test ticket.
+it a side agent, not a gate writer. A probe that would build or serve (writes `dist/` or a
+`.tsbuildinfo`) is a gate-writer action. Wait for the Developer's gate, then run it. It may run
+beside a Developer only when not working the app/package that Developer holds (see the
+ticket-pipeline invariant). Never dispatch it at an app mid-way through a test ticket.
 
 Its answer is a ledger change plus an opinion, not a ticket. Report the rows it moved, the gaps it
 left, what it would attack next, any row it believes mis-rated, and anything in the tree that
@@ -369,13 +381,13 @@ concurrently. Only an explicit owner "do nothing else" scoping may omit it.
   round.
 
 That rule keeps the streams parallel. The Analyzer writes only the gitignored board and
-`agent_memory/`, and reads; it runs no gate and starts no server, so the pair is one gate runner and
-one partner that never builds. Reacting to the Developer's and Code Reviewer's output would make the
-Analyzer wait on both, and the round becomes Developer, Code Reviewer, Analyzer in series, for no
-gain. A ticket filed at round's end sits at the back of the queue. Latency on a `to-analyze` ticket
-is nearly free; throughput on `todo` is not, so coupling happens next round, at the cost of
-re-reading the board. So the more tickets the Code Reviewer files already Developer-ready (Goal,
-Work, acceptance criteria, red/green proof), the less there is to analyse.
+`agent_memory/`, and reads; it runs no gate and starts no server, so it is a side agent that never
+builds beside the one serial ticket chain. Reacting to the Developer's and Code Reviewer's output
+would make the Analyzer wait on both, and the round becomes Developer, Code Reviewer, Analyzer in
+series, for no gain. A ticket filed at round's end sits at the back of the queue. Latency on a
+`to-analyze` ticket is nearly free; throughput on `todo` is not, so coupling happens next round, at
+the cost of re-reading the board. So the more tickets the Code Reviewer files already
+Developer-ready (Goal, Work, acceptance criteria, red/green proof), the less there is to analyse.
 
 ### 5. Then the Code Reviewer, serially
 
