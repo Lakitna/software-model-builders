@@ -152,7 +152,7 @@ const valueImportsTitleSizes = (source: string): boolean => {
             .map((entry) => entry.trim())
             .filter((entry) => entry.length > 0);
 
-        if (bindings.some((entry) => entry === 'STYLE_TITLE_SIZES')) {
+        if (bindings.includes('STYLE_TITLE_SIZES')) {
             return true;
         }
     }

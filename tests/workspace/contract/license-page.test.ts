@@ -47,9 +47,11 @@ function bundledNotices(): { family: string; notice: string }[] {
         if (pkg === undefined) {
             throw new Error(`no MANIFEST package for bundled family ${family}`);
         }
-        const [firstLine] = read(`packages/fonts/node_modules/@fontsource/${pkg}/LICENSE`).split(
-            /\r?\n/u
-        );
+        // `@fontsource/baloo-2` 6.0.1 ships its LICENSE with a UTF-8 BOM, which is an encoding
+        // artifact rather than part of the notice.
+        const [firstLine] = read(`packages/fonts/node_modules/@fontsource/${pkg}/LICENSE`)
+            .replace(/^\uFEFF/u, '')
+            .split(/\r?\n/u);
         const [notice] = (firstLine ?? '').split(/\s+\S+\.ttf:/u);
         return { family, notice: notice ?? '' };
     });

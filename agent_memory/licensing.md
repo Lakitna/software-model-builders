@@ -17,7 +17,9 @@ the app's own licence and the policy for dependency licence obligations and waiv
   every footer on its own line below the licence statement and marks: `site/index.html` links
   `./licenses.html` and the shared builder footer (`packages/ui/src/app-shell.html`) links
   `../licenses.html`. The workspace gate `tests/workspace/contract/license-page.test.ts` checks the
-  bundled families and their notices, the OFL link, the back link, and both footer marks.
+  bundled families and their notices, the OFL link, the back link, and both footer marks. It reads
+  each `@fontsource` package's `LICENSE` first line and strips a leading UTF-8 BOM
+  (`@fontsource/baloo-2` 6.0.1 ships one) before comparing the notice.
 
 ## Dependency licences
 

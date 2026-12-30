@@ -87,6 +87,10 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
 
 ## Test design
 
+- **A live-picker edit test that commits before asserting hides a live-path mutation.** The
+  popover's close commits and re-renders the SVG from the updated model, masking a broken live
+  patch; assert the live DOM while the popover is still open (`fills.spec.ts`,
+  `a hatch tint repaints the def live, and the edge follows it`).
 - **A test's observable is the failure's artifact.** For a non-deterministic subject, a gate on the
   outcome is the only valid guard. See `.agents/skills/judging-tests/SKILL.md` § "Assert the
   outcome, not the instruction".
@@ -198,7 +202,11 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
   `tools/baseline-drift` runs it as the `product-checks`-phase `verify:baselines` task. A wildcarded
   pathspec must end in `/*` or `/**`, and a broken pathspec prints nothing while exiting 0. Only a
   listed path proves a baseline moved. On a tree with another ticket's edits, the falsifier is the
-  delta against the pre-reproduction list, not an empty output.
+  delta against the pre-reproduction list, not an empty output. A moved path another live ticket
+  claims by exact repo-relative path in its `## Work` or `### Changed` is logged as ignored and
+  excluded from the drift decision (`splitSiblingDrift` in
+  `tools/baseline-drift/src/verify-baseline-drift.ts`); an unclaimed path still fails closed without
+  `GATE_BASELINE_RESEED=1`.
 - **A low-contrast recolour is invisible to the snapshot matcher.** `toMatchSnapshot` compares
   through `maxDiffPixels` and a per-pixel `threshold` (0.2), so a hue shift can change thousands of
   pixels and score zero diffs. Reseed by deleting the baseline file so the harness writes its

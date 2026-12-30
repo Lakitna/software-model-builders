@@ -36,6 +36,10 @@ case", "everyone uses it", "it's only small", or "it saves a few lines", it is n
 - **Never rely on an undeclared transitive (phantom dependency).** If code imports a package, that
   package must be a declared direct dependency: declare the narrow package or use one the repo
   already has.
+- **Adoption check.** Every package imported by workspace source or config is a declared direct
+  dependency of that member or a workspace package (no phantom transitive). A missing declaration is
+  a finding with the import path and manifest line as evidence, and adding a new package stays
+  owner-level.
 - **Record the rejected candidates**, each with a one-line reason.
 - **Stamp the as-of date** of any registry or advisory data you used.
 
@@ -83,9 +87,19 @@ Ask these in order. The first step that settles the edge wins.
    the lockfile or code. An add, remove or boundary change is owner-level.
 6. **Reduction sweep.** Look for unused dependencies; duplicate or overlapping capabilities; a
    dependency heavy relative to its value (only with a named lighter alternative); record each
-   acceptance.
+   accepted duplicate (see `Accept`). A risk or weight acceptance is owner-level and parks in
+   `questions`.
+    - **Retirement check.** A direct dependency is a finding when it is unused (dead-code gate
+      output or no import/call site), deprecated/archived upstream, or duplicates another
+      dependency's capability. Evidence is the package name, call sites or dead-code result, and
+      registry deprecation/archive data with the as-of date.
+    - **Transitive minimisation check.** A direct edge is a finding only when it is unused or heavy
+      relative to its value and a named lighter alternative (package or standard library/platform)
+      does the job with fewer transitives. Evidence is the transitive count/depth and the named
+      lighter alternative, with a one-line reason the heavier edge loses. Never minimise by pinning
+      an older or vulnerable version or by `minimumReleaseAgeExclude`.
 7. **No silent clean.** A clean sweep writes nothing. Every finding ends as a ticket, a recorded
-   acceptance in the product's durable dependency record, or a named gap.
+   accepted duplicate in the product's durable dependency record, or a named gap.
 
 ## Verdict
 
@@ -93,9 +107,9 @@ Ask these in order. The first step that settles the edge wins.
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Approve**            | The dependency earns its place; sign-off given.                                                                                                                                                                                                             |
 | **Reject-recoverable** | The need is met without a new package (standard library/platform, existing repo/workspace code, existing catalog entry, version/range fix, dev-vs-runtime placement, satisfiable notice, dropping a duplicate, or a few lines in-repo); stays `to-analyze`. |
-| **Owner**              | A different or new package choice, a risk acceptance, or a policy trade-off; append `## Options for owner` and park in `questions`.                                                                                                                         |
+| **Owner**              | A different or new package choice, a risk or weight acceptance, or a policy trade-off; append `## Options for owner` and park in `questions`.                                                                                                               |
 | **Remove**             | The dependency no longer earns its place.                                                                                                                                                                                                                   |
-| **Accept**             | A risk or duplicate accepted; recorded in the product's durable dependency record with reason and date.                                                                                                                                                     |
+| **Accept**             | Only an accepted duplicate where the version ranges genuinely conflict (no override is possible without changing a manifest); recorded in the product's durable dependency record with reason and audit date.                                               |
 | **Gap**                | Registry or advisory data unavailable: no sign-off; retry; never a clean pass.                                                                                                                                                                              |
 
 ## Do not
@@ -104,6 +118,8 @@ Ask these in order. The first step that settles the edge wins.
 - Do not rely on a phantom transitive.
 - Do not minimise risk by pinning an older or vulnerable version or by `minimumReleaseAgeExclude`.
 - Do not accept an unverified licence or an exploitable advisory on a shipped path.
+- Do not record a risk or weight acceptance yourself: it is always owner-level, parked in
+  `questions`, and recorded only with the owner's decision and acceptance date.
 - Do not write a date stamp or a memory entry on a clean run.
 - Do not put status, open tickets or a defect log in memory.
 

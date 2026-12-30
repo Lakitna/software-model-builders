@@ -58,9 +58,27 @@ test.describe('RISK-pkg-ui-08 keyboard shortcuts', () => {
         await selectCurve(page);
         await expect(page.locator('.point-handle')).toHaveCount(7);
 
-        await mouseClick(page, '.point-handle[data-handle-index="1"]');
+        await mouseClick(page, '.point-handle[data-handle-index="2"]');
+        const firstY = await handleY(page, 0);
+        const secondY = await handleY(page, 1);
+        const selectedY = await handleY(page, 2);
+        const neighbourY = await handleY(page, 3);
+        expect(selectedY).not.toBe(neighbourY);
         await page.keyboard.press('Delete');
         await expect(page.locator('.point-handle')).toHaveCount(6);
+
+        // The handles before the selected point stay put and the one after it slides into its index,
+        // so a deletion of any other point would change one of these neighbours.
+        expect(Math.abs((await handleY(page, 0)) - firstY)).toBeLessThan(0.5);
+        expect(Math.abs((await handleY(page, 1)) - secondY)).toBeLessThan(0.5);
+        const shiftedY = await handleY(page, 2);
+        expect(Math.abs(shiftedY - neighbourY)).toBeLessThan(0.5);
+        expect(Math.abs(shiftedY - selectedY)).toBeGreaterThan(0.5);
+        const remaining: number[] = [];
+        for (const index of [0, 1, 2, 3, 4, 5]) {
+            remaining.push(await handleY(page, index));
+        }
+        expect(remaining.some((y) => Math.abs(y - selectedY) < 0.5)).toBe(false);
 
         // With no point selected any more, Delete removes the whole curve.
         await page.keyboard.press('Delete');

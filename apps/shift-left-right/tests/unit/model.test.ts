@@ -104,13 +104,32 @@ describe('RISK-app-slr-46 model contract: cloneModel', () => {
 
         expect(clone).not.toBe(source);
         expect(clone).toEqual(source);
+        expect(clone.curves).not.toBe(source.curves);
         expect(clone.curves[0]).not.toBe(source.curves[0]);
+        expect(clone.curves[0].points).not.toBe(source.curves[0].points);
         expect(clone.curves[0].points[0]).not.toBe(source.curves[0].points[0]);
+        expect(clone.phases).not.toBe(source.phases);
         expect(clone.phases[0]).not.toBe(source.phases[0]);
+        expect(clone.events).not.toBe(source.events);
         expect(clone.events[0]).not.toBe(source.events[0]);
 
         clone.curves[0].points[0].y = 99;
         expect(source.curves[0].points[0].y).toBe(0);
+        clone.curves[0].points.push({ x: 75, y: 25 });
+        expect(source.curves[0].points).toHaveLength(3);
+
+        const stopSource = makeModel({
+            curves: [makeCurve({ gradientColors: ['#111111', '#222222'] })],
+        });
+        const stopClone = cloneModel(stopSource);
+        expect(stopClone.curves[0].gradientColors).not.toBe(stopSource.curves[0].gradientColors);
+        expect(stopClone.curves[0].gradientColors).toEqual(['#111111', '#222222']);
+        const stopColors = stopClone.curves[0].gradientColors;
+        if (stopColors === undefined) {
+            throw new TypeError('the cloned curve lost its gradient stops');
+        }
+        stopColors.push('#333333');
+        expect(stopSource.curves[0].gradientColors).toEqual(['#111111', '#222222']);
     });
 
     it('normalises an absent title and y-axis title to empty strings', () => {

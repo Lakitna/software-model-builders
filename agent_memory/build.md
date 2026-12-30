@@ -52,6 +52,9 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   `dist/web/index.html`, then minifies both. An app builds `shell` with
   `createShellOptions({ outName, title, description, canvasId, … })`: `BUNDLE` derives from
   `outName`, and `template` defaults to the shared shell. `renderShell` throws on an unfilled token.
+- **`@repo/web-build` minifies HTML with `@swc/html`.** `minifyStaticAssets` calls `minify()` with
+  `collapseWhitespaces: 'conservative'`, `removeComments: true` and `tagOmission: true`, then throws
+  on a non-empty `errors` array; CSS stays on `clean-css` level 1.
 - **`styles.css` and `fonts/` are owned only by the `build:done` hook, never by tsdown `copy`.**
   `copy` carries only `src/index.html` when there is no shared shell.
 - Root `*.config.ts` are included by the root `tsconfig.json` project (checked by the root
@@ -186,8 +189,15 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   package is installed. `tools/baseline-drift/src/verify-baseline-drift.ts` runs `tests.md`'s one
   pathspec and exits 1 on a moved baseline after the `verify:baselines` root script builds
   `build:tools`, unless `GATE_BASELINE_RESEED=1`, the only reseed signal, passed through `gate`'s
-  whole-environment spawn, lists the moved paths and passes. Read these task logs instead of running
-  them by hand.
+  whole-environment spawn, lists the moved paths and passes. `splitSiblingDrift` in that file logs
+  and excludes a moved line another live ticket claims by exact path in its `## Work` or
+  `### Changed`, so a sibling ticket's uncommitted reseed does not fail an unrelated ticket's gate;
+  `GATE_TICKET` names the gated ticket and unset, empty or `'owner'` keeps every line ticket-owned
+  and fail-closed. Read these task logs instead of running them by hand.
+- **The baseline-drift entry wiring is proven against the built CLI.** `readLiveTickets` is exported
+  for the unit spec, and `tools/baseline-drift/tests/unit/verify-baseline-drift.test.ts` spawns
+  `tools/dist/verify-baseline-drift.js` in a per-case temporary git fixture, so
+  `pnpm run build:tools` must precede that spec or it exercises a stale bundle.
 - **`verify.ts` spawns the built harness entries directly and invokes the product-owned checks
   through their root scripts.** `pnpm verify` and `pnpm gate` build `build:harness` and
   `build:tools` once at the top; the `verify:risks`, `verify:references` and `verify:encoding` tasks

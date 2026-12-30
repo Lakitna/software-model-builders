@@ -83,6 +83,15 @@ test.describe('RISK-app-slr-44 visual style system', () => {
         }
     });
 
+    test('marks the active style in the header menu', async ({ page }) => {
+        await gotoApp(page, { hash: '#s=toon' });
+        await openHeaderMenu(page, 'btn-style');
+
+        const active = page.locator('#style-menu button.active');
+        await expect(active).toHaveCount(1);
+        await expect(active).toContainText('Cartoon');
+    });
+
     test('repaints the graph when a style is chosen', async ({ page }) => {
         await gotoApp(page);
         await openHeaderMenu(page, 'btn-style');

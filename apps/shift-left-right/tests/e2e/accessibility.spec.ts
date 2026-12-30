@@ -65,6 +65,8 @@ test.describe('RISK-app-slr-37 accessibility: WCAG 2.2 Level AA', () => {
         // that name on the region, so this is the accessible surface a screen reader reaches. A
         // blank label leaves the attribute in place but the computed name empty, which this reads.
         await expect(page.locator('#graph-container')).toHaveAccessibleName('Graph canvas');
+        // The canvas is exposed as a named region, not an anonymous drawing container.
+        await expect(page.getByRole('region', { name: 'Graph canvas' })).toBeVisible();
     });
 
     test('AA: the focus indicator is visible', async ({ page }) => {
@@ -175,15 +177,15 @@ test.describe('RISK-app-slr-37 accessibility: WCAG 2.2 Level AA', () => {
 
         const unnamed = await page.evaluate(() =>
             [...document.querySelectorAll('button')]
+                .filter((button) => button.getClientRects().length > 0)
                 .filter((button) => {
                     const text = button.textContent.trim();
                     // A button with readable text names itself; a glyph or emoji does not.
-                    return (
-                        !/^[a-z0-9]/iu.test(text) &&
-                        (button.getAttribute('aria-label') ?? '') === '' &&
-                        (button.getAttribute('title') ?? '') === ''
-                    );
+                    return !/^[a-z0-9]/iu.test(text);
                 })
+                // A title tooltip is not the explicit accessible name the glyph-only controls carry;
+                // losing the aria-label on undo/redo or the theme toggle must fail this case.
+                .filter((button) => (button.getAttribute('aria-label') ?? '') === '')
                 .map((button) => button.textContent.trim())
         );
 

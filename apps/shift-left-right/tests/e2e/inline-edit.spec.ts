@@ -28,6 +28,43 @@ test.describe('RISK-app-slr-32 inline WYSIWYG text editing', () => {
         await expect(page.locator('#graph-container svg')).toContainText('Effort');
     });
 
+    test('opens the next field centred after committing the open editor on the press', async ({
+        page,
+    }) => {
+        await gotoApp(page);
+        await mouseClick(page, '[data-edit-field="title"]');
+        const titleEditor = page.locator('.inline-editor');
+        await expect(titleEditor).toBeVisible();
+        await titleEditor.fill('Delivery quality model');
+
+        const yAxisSelector = '[data-edit-field="yaxis"]';
+        const yAxisBox = await page.locator(yAxisSelector).boundingBox();
+        if (yAxisBox === null) {
+            throw new TypeError('the y-axis title has no box');
+        }
+
+        // The press commits the title editor, which rebuilds the SVG; the y-axis editor must measure
+        // the fresh element rather than the detached pre-repaint node (which would park at the origin).
+        await mouseClick(page, yAxisSelector);
+        const yEditor = page.locator('.inline-editor');
+        await expect(yEditor).toHaveValue('Test volume');
+        const editorBox = await yEditor.boundingBox();
+        if (editorBox === null) {
+            throw new TypeError('the editor has no box');
+        }
+        expect(
+            Math.abs(editorBox.x + editorBox.width / 2 - (yAxisBox.x + yAxisBox.width / 2))
+        ).toBeLessThan(3);
+        expect(
+            Math.abs(editorBox.y + editorBox.height / 2 - (yAxisBox.y + yAxisBox.height / 2))
+        ).toBeLessThan(3);
+
+        await expect(page.locator('#graph-container svg')).toContainText('Delivery quality model');
+        await yEditor.fill('Effort');
+        await yEditor.press('Enter');
+        await expect(page.locator('#graph-container svg')).toContainText('Effort');
+    });
+
     /**
      * Clicking a curve label also selects the curve, which repaints the SVG before the editor measures
      * its target. A detached node measures 0×0 and parks the input at the canvas origin, so the

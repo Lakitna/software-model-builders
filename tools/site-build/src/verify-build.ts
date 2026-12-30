@@ -56,14 +56,12 @@ async function discoverApps(): Promise<string[]> {
     } catch {
         // Missing dist/ is reported per app below.
     }
-    return (
-        entries
-            .filter((entry) => entry.isDirectory())
-            // The shared font folder is not a builder.
-            .filter((entry) => entry.name !== 'fonts')
-            .map((entry) => entry.name)
-            .toSorted((a, b) => a.localeCompare(b))
-    );
+    return entries
+        .filter((entry) => entry.isDirectory())
+        // The shared font folder is not a builder.
+        .filter((entry) => entry.name !== 'fonts')
+        .map((entry) => entry.name)
+        .toSorted((a, b) => a.localeCompare(b));
 }
 
 async function readIfExists(filePath: string): Promise<string | undefined> {
@@ -178,15 +176,15 @@ async function verifyBuilder(app: string): Promise<{ bundle?: string }> {
 /**
 REQ-tool-web-build-04: assert the minifier's own promise on the copied files - comment removal for CSS,
 optional end-tag removal for the page, and pipeline collapse — never a size: CleanCSS level 1 strips
-CSS comments and emits one line, and `minifyHtml` runs with `removeComments` and
-`removeOptionalTags`.
+CSS comments and emits one line, and `minifyStaticAssets` runs `@swc/html` with `removeComments` and
+`tagOmission`.
 */
 function verifyMinifiedAssets(app: string, { html, css }: { html: string; css: string }): void {
-    // `removeOptionalTags` drops the closing tags the HTML grammar allows to be omitted; the shell
+    // `tagOmission` drops the closing tags the HTML grammar allows to be omitted; the shell
     // template writes them, so their survival means the copied page was not rewritten.
     if (html.includes('</html>') || html.includes('</body>')) {
         fail(
-            `dist/${app}/index.html still carries an optional closing tag (</body> or </html>) — minifyStaticAssets did not strip optional tags (removeOptionalTags).`
+            `dist/${app}/index.html still carries an optional closing tag (</body> or </html>) — minifyStaticAssets did not strip optional tags (tagOmission).`
         );
     }
     if (css.includes('/*')) {

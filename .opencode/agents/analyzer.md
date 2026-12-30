@@ -165,9 +165,11 @@ Analyzer for a spec rewrite).
 ### Dependency readiness and sign-off.
 
 When the spec needs a new direct third-party package — a new package name in a `package.json`
-`dependencies` or `devDependencies`, or a new `pnpm-workspace.yaml` catalog entry, including a new
-`@fontsource` family; not a workspace package, not a version bump — set the `dep-review` label while
-the ticket stays `to-analyze`, preserving every label and keeping the one `size:*` first
+`dependencies` or `devDependencies`, or a new package name entering via the `pnpm-workspace.yaml`
+catalog, including a new `@fontsource` family; not a workspace package, not a version or range bump,
+not a catalog move of an existing package's existing range under the same package name (a catalog
+move of an already-declared package is not a new direct third-party package) — set the `dep-review`
+label while the ticket stays `to-analyze`, preserving every label and keeping the one `size:*` first
 (`pnpm board move <id> to-analyze --labels <size:* first, then every existing label, then dep-review>`).
 After writing the spec, call the `dependency-auditor` subagent and wait.
 

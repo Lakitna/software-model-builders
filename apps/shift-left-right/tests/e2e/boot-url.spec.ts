@@ -1,4 +1,8 @@
+import { deflateRawSync } from 'node:zlib';
+
 import { expect, test } from '@playwright/test';
+
+import { MODEL_VERSION } from '../../src/model';
 
 import {
     RENDER_TIMEOUT_MS,
@@ -89,6 +93,38 @@ test.describe('RISK-app-slr-01 boot, default model and URL restore', () => {
         await expect(page.locator('#warning')).toBeVisible();
         await expect(page.locator('#warning')).toHaveText(INVALID_HASH_MESSAGE);
         // Never a partially applied model: the default one is loaded instead.
+        await expect(page.locator('text[data-phase-index="0"]')).toHaveText('Pre-merge');
+        await expect(page.locator('.curve-fill')).toHaveCount(3);
+    });
+
+    test('shows the banner and the default model for a corrupt model payload', async ({ page }) => {
+        // A payload that inflates and meets the wire shape, but whose model is invalid (no title, so
+        // `parseModel` rejects it). The invalid-hash path must reject it whole and fall back to the
+        // Schematic default, never hand a partially sanitized model to the canvas.
+        const wire = {
+            version: MODEL_VERSION,
+            yAxisTitle: '',
+            phases: ['Only'],
+            events: [],
+            curves: [
+                {
+                    label: 'Curve',
+                    color: '#123456',
+                    points: [
+                        [0, 0],
+                        [100, 0],
+                    ],
+                },
+            ],
+        };
+        const encoded = deflateRawSync(Buffer.from(JSON.stringify(wire), 'utf8')).toString(
+            'base64url'
+        );
+
+        await gotoApp(page, { hash: `#p=${encoded}` });
+
+        await expect(page.locator('#warning')).toBeVisible();
+        await expect(page.locator('#warning')).toHaveText(INVALID_HASH_MESSAGE);
         await expect(page.locator('text[data-phase-index="0"]')).toHaveText('Pre-merge');
         await expect(page.locator('.curve-fill')).toHaveCount(3);
     });

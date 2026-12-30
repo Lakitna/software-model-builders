@@ -2,6 +2,8 @@ import { type Page, expect, test } from '@playwright/test';
 
 import { groupOf } from '@repo/e2e-support';
 
+import { getStyle } from '../../src/styles';
+
 import {
     type CapturedDownload,
     STORAGE_KEYS,
@@ -12,6 +14,7 @@ import {
     openHeaderMenu,
     parseSizeHint,
     pngSize,
+    selectCurve,
 } from './helpers';
 
 /**
@@ -60,6 +63,20 @@ function viewBoxHeight(svg: string): number {
         throw new Error('exported SVG has no viewBox');
     }
     return Number(height);
+}
+
+/**
+The full-sheet ground rect of an exported SVG, if it paints one.
+*/
+function backgroundRect(svg: string): string | undefined {
+    const width = groupOf(svg, /viewBox="0 0 (?<width>[\d.]+) [\d.]+"/u, 'width');
+    const height = groupOf(svg, /viewBox="0 0 [\d.]+ (?<height>[\d.]+)"/u, 'height');
+    if (width === undefined || height === undefined) {
+        return undefined;
+    }
+    const pattern = new RegExp(`<rect\\b[^>]*width="${width}"[^>]*height="${height}"[^>]*>`, 'u');
+    const match = pattern.exec(svg);
+    return match === null ? undefined : match[0];
 }
 
 /**
@@ -126,6 +143,12 @@ test.describe('RISK-app-slr-28 export dialogs', () => {
 
     test('exports a standalone SVG, free of editing overlays', async ({ page }) => {
         await gotoApp(page);
+        // Select a curve so the live canvas carries the editing overlays; an export that clones the
+        // canvas instead of rendering fresh would leak them into the file.
+        await selectCurve(page, 0);
+        await expect(page.locator('.editing-ui')).toHaveCount(1);
+        await expect(page.locator('.point-handle').first()).toBeAttached();
+        await expect(page.locator('.insert-handle').first()).toBeAttached();
 
         await openDialog(page, 'svg');
         const download = await downloadFrom(page, 'svg');
@@ -295,19 +318,24 @@ test.describe('RISK-app-slr-28 export dialogs', () => {
 
     test('honours the colour mode and the transparency option', async ({ page }) => {
         await gotoApp(page);
+        const classic = getStyle('classic');
 
         await openDialog(page, 'svg');
         const light = downloadedText(await downloadFrom(page, 'svg'));
+        expect(backgroundRect(light)).toContain(`fill="${classic.canvas.light.background}"`);
 
         await openDialog(page, 'svg');
         await page.locator('#svg-dialog label.segment', { hasText: 'Dark' }).click();
         const dark = downloadedText(await downloadFrom(page, 'svg'));
         expect(dark).not.toBe(light);
+        expect(backgroundRect(dark)).toContain(`fill="${classic.canvas.dark.background}"`);
 
         await openDialog(page, 'svg');
         await page.locator('#svg-transparent').check();
         const transparent = downloadedText(await downloadFrom(page, 'svg'));
         expect(transparent).not.toBe(dark);
+        // Transparent means no sheet ground at all, not the style's background painted opaque.
+        expect(backgroundRect(transparent)).toBeUndefined();
     });
 
     test('exports a PNG at the requested width', async ({ page }) => {

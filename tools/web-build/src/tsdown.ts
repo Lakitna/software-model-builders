@@ -1,5 +1,5 @@
 import CleanCSS from 'clean-css';
-import { minify as minifyHtml } from 'html-minifier-terser';
+import { minify } from '@swc/html';
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import type { UserConfig } from 'tsdown';
 
@@ -169,10 +169,13 @@ export function createShellOptions(input: ShellOptionsInput): ShellOptions {
  * The hook writes `styles.css` itself and renders the shell HTML when there is a shell; tsdown's
  * `copy` only supplies `src/index.html` as the no-shell fallback. The fonts come from `copyFonts`.
  *
- * Minifier settings: `collapseWhitespace`, `conservativeCollapse`, `removeComments`,
- * `removeOptionalTags` for HTML; clean-css `level: 1`.
+ * Minifier settings: `collapseWhitespaces: 'conservative'`, `removeComments`, `tagOmission` for
+ * HTML; clean-css `level: 1`.
+ *
+ * Exported for the contract test (`tests/unit/shell-contract.test.ts`), which drives the
+ * malformed-page diagnostics guard; the build only reaches it through `defineWebBuild`.
  */
-async function minifyStaticAssets(
+export async function minifyStaticAssets(
     directory = 'dist/web',
     chromeStyles: readonly string[] = [],
     shell?: ShellOptions
@@ -198,15 +201,17 @@ async function minifyStaticAssets(
     }
 
     const htmlPath = `${directory}/index.html`;
-    await writeFile(
-        htmlPath,
-        await minifyHtml(await readFile(htmlPath, 'utf8'), {
-            collapseWhitespace: true,
-            conservativeCollapse: true, // keep one space where whitespace is semantic
-            removeComments: true,
-            removeOptionalTags: true,
-        })
-    );
+    const { code, errors } = await minify(await readFile(htmlPath, 'utf8'), {
+        collapseWhitespaces: 'conservative', // keep one space where whitespace is semantic
+        removeComments: true,
+        tagOmission: true,
+    });
+    if (errors !== undefined && errors.length > 0) {
+        throw new Error(
+            `minifyStaticAssets could not minify ${htmlPath}: ${errors.map((error) => error.message).join('; ')}`
+        );
+    }
+    await writeFile(htmlPath, code);
 }
 
 function escapeHtml(text: string): string {

@@ -4,59 +4,93 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 82 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status   |
 | ----------------- | ------ | ------- | -------- |
 | `RISK-app-slr-01` | high   | storage | tested   |
-| `RISK-app-slr-02` | medium | storage | partial  |
 | `RISK-app-slr-04` | medium | render  | tested   |
 | `RISK-app-slr-05` | medium | render  | tested   |
-| `RISK-app-slr-06` | medium | render  | partial  |
+| `RISK-app-slr-06` | medium | render  | tested   |
 | `RISK-app-slr-07` | medium | render  | tested   |
 | `RISK-app-slr-08` | medium | editor  | tested   |
 | `RISK-app-slr-09` | medium | editor  | tested   |
 | `RISK-app-slr-10` | medium | editor  | tested   |
-| `RISK-app-slr-11` | medium | editor  | partial  |
-| `RISK-app-slr-12` | medium | editor  | partial  |
 | `RISK-app-slr-13` | medium | editor  | tested   |
 | `RISK-app-slr-14` | medium | editor  | tested   |
-| `RISK-app-slr-15` | medium | editor  | tested   |
-| `RISK-app-slr-16` | medium | editor  | tested   |
+| `RISK-app-slr-15` | medium | render  | tested   |
+| `RISK-app-slr-16` | medium | render  | tested   |
 | `RISK-app-slr-17` | medium | editor  | tested   |
-| `RISK-app-slr-18` | medium | editor  | partial  |
-| `RISK-app-slr-19` | medium | editor  | partial  |
-| `RISK-app-slr-20` | medium | editor  | partial  |
+| `RISK-app-slr-19` | medium | editor  | tested   |
 | `RISK-app-slr-21` | medium | editor  | tested   |
 | `RISK-app-slr-22` | medium | editor  | tested   |
 | `RISK-app-slr-23` | medium | editor  | tested   |
 | `RISK-app-slr-24` | medium | render  | tested   |
 | `RISK-app-slr-25` | high   | export  | tested   |
 | `RISK-app-slr-26` | high   | export  | tested   |
-| `RISK-app-slr-27` | medium | export  | partial  |
-| `RISK-app-slr-28` | medium | export  | partial  |
+| `RISK-app-slr-28` | medium | export  | tested   |
 | `RISK-app-slr-29` | medium | export  | tested   |
-| `RISK-app-slr-30` | medium | export  | partial  |
-| `RISK-app-slr-31` | medium | render  | partial  |
-| `RISK-app-slr-32` | medium | editor  | partial  |
+| `RISK-app-slr-30` | medium | export  | tested   |
+| `RISK-app-slr-31` | medium | render  | tested   |
+| `RISK-app-slr-32` | medium | editor  | tested   |
 | `RISK-app-slr-33` | medium | a11y    | tested   |
 | `RISK-app-slr-34` | medium | visual  | tested   |
 | `RISK-app-slr-35` | medium | export  | tested   |
 | `RISK-app-slr-36` | low    | editor  | low_risk |
-| `RISK-app-slr-37` | medium | a11y    | partial  |
+| `RISK-app-slr-37` | medium | a11y    | tested   |
 | `RISK-app-slr-39` | medium | render  | tested   |
 | `RISK-app-slr-41` | high   | storage | tested   |
-| `RISK-app-slr-44` | medium | model   | partial  |
-| `RISK-app-slr-46` | medium | model   | partial  |
+| `RISK-app-slr-44` | medium | model   | tested   |
+| `RISK-app-slr-46` | medium | model   | tested   |
 | `RISK-app-slr-47` | medium | render  | tested   |
 | `RISK-app-slr-48` | medium | render  | tested   |
-| `RISK-app-slr-49` | medium | render  | partial  |
 | `RISK-app-slr-50` | medium | render  | tested   |
 | `RISK-app-slr-51` | medium | render  | tested   |
 | `RISK-app-slr-52` | medium | render  | tested   |
 | `RISK-app-slr-53` | medium | render  | tested   |
 | `RISK-app-slr-54` | medium | storage | tested   |
-| `RISK-app-slr-55` | medium | model   | partial  |
+| `RISK-app-slr-56` | medium | render  | tested   |
+| `RISK-app-slr-57` | medium | render  | tested   |
+| `RISK-app-slr-58` | medium | editor  | tested   |
+| `RISK-app-slr-59` | medium | export  | tested   |
+| `RISK-app-slr-60` | medium | render  | tested   |
+| `RISK-app-slr-61` | medium | editor  | tested   |
+| `RISK-app-slr-62` | medium | a11y    | tested   |
+| `RISK-app-slr-63` | medium | a11y    | tested   |
+| `RISK-app-slr-64` | medium | a11y    | tested   |
+| `RISK-app-slr-65` | medium | a11y    | tested   |
+| `RISK-app-slr-66` | medium | a11y    | tested   |
+| `RISK-app-slr-67` | medium | a11y    | tested   |
+| `RISK-app-slr-68` | medium | a11y    | tested   |
+| `RISK-app-slr-69` | medium | a11y    | tested   |
+| `RISK-app-slr-70` | medium | a11y    | tested   |
+| `RISK-app-slr-71` | medium | a11y    | tested   |
+| `RISK-app-slr-72` | medium | a11y    | tested   |
+| `RISK-app-slr-73` | medium | model   | tested   |
+| `RISK-app-slr-74` | medium | model   | tested   |
+| `RISK-app-slr-75` | medium | model   | tested   |
+| `RISK-app-slr-76` | medium | model   | tested   |
+| `RISK-app-slr-77` | medium | model   | tested   |
+| `RISK-app-slr-78` | medium | storage | tested   |
+| `RISK-app-slr-79` | medium | storage | tested   |
+| `RISK-app-slr-80` | medium | storage | tested   |
+| `RISK-app-slr-81` | medium | editor  | tested   |
+| `RISK-app-slr-82` | medium | editor  | tested   |
+| `RISK-app-slr-83` | medium | editor  | tested   |
+| `RISK-app-slr-84` | medium | editor  | tested   |
+| `RISK-app-slr-85` | medium | editor  | tested   |
+| `RISK-app-slr-86` | medium | editor  | tested   |
+| `RISK-app-slr-87` | medium | editor  | tested   |
+| `RISK-app-slr-88` | medium | editor  | tested   |
+| `RISK-app-slr-89` | medium | editor  | tested   |
+| `RISK-app-slr-90` | medium | editor  | tested   |
+| `RISK-app-slr-91` | medium | editor  | tested   |
+| `RISK-app-slr-92` | medium | export  | tested   |
+| `RISK-app-slr-93` | medium | export  | tested   |
+| `RISK-app-slr-94` | medium | render  | tested   |
+| `RISK-app-slr-95` | medium | render  | tested   |
+| `RISK-app-slr-96` | medium | model   | tested   |
+| `RISK-app-slr-97` | medium | model   | tested   |
 
 ### RISK-app-slr-01 — A valid `#p=` link loses part of the model
 
@@ -81,30 +115,6 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
   `a gradient can be given more stops and a direction`
 - gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
   `a hatch scale changes the tile size and travels in the URL`
-
-### RISK-app-slr-02 — An invalid `#p=` shows no banner or half-applies the model
-
-| Field        | Value                                                                                                                                                    |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                                  |
-| Failure      | An invalid, corrupt or incompatible hash opens the graph without the warning banner, or with a partially applied model instead of the Schematic default. |
-| Impact       | 3 (Moderate): The user believes the link loaded; the graph on screen is not the shared one, and a reload with a good link recovers.                      |
-| Likelihood   | 3 (Possible): any truncated or hand-edited share link reaches this path.                                                                                 |
-| Tier         | medium                                                                                                                                                   |
-| Requirements | `REQ-app-slr-01`                                                                                                                                         |
-| Red if       | An invalid `#p=` opens with no banner, or with anything other than the Schematic default.                                                                |
-| Mutation     | Return a partially sanitized model from `decodeModel`, or remove the builder's `invalidHashMessage`.                                                     |
-| Verified     | read, 2026-12-30                                                                                                                                         |
-| Status       | partial                                                                                                                                                  |
-
-**Tests**
-
-- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` —
-  `shows the banner and the default model for an invalid hash`
-- unit — `apps/shift-left-right/tests/unit/wire.test.ts` —
-  `rejects a payload from a different model version`
-- unit — `apps/shift-left-right/tests/unit/wire.test.ts` —
-  `rejects a payload that inflates but is not a valid model`
 
 ### RISK-app-slr-04 — Phase ticks are not at the centre of each band
 
@@ -146,29 +156,25 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 - gui — `apps/shift-left-right/tests/e2e/phases.spec.ts` —
   `draws a separator on each internal phase boundary only`
 
-### RISK-app-slr-06 — The curve area and line paths disagree about the baseline
+### RISK-app-slr-06 — The curve area closes above the baseline
 
-| Field        | Value                                                                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                                                    |
-| Failure      | The area path closes above the baseline or the top edge uses the wrong command for a smooth/straight curve, so the fill does not reach the axis or a straight curve bows. |
-| Impact       | 3 (Moderate): The curve's silhouette is visibly wrong; the user can toggle smooth or re-edit, but the drawing is wrong.                                                   |
-| Likelihood   | 2 (Unlikely): needs a path-helper change.                                                                                                                                 |
-| Tier         | medium                                                                                                                                                                    |
-| Requirements | `REQ-app-slr-03`                                                                                                                                                          |
-| Red if       | The area path's first/last point is not `baselineY`, or a smooth path contains no `C`/a straight path contains `C`.                                                       |
-| Mutation     | Close `curveAreaPath` to `plotY0`; make `topLineCommands` ignore `curve.smooth`.                                                                                          |
-| Verified     | read, 2026-12-30                                                                                                                                                          |
-| Status       | partial                                                                                                                                                                   |
+| Field        | Value                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                 |
+| Failure      | The curve area path closes above the baseline, so the filled band stops short of the axis.             |
+| Impact       | 3 (Moderate): The curve's silhouette is visibly wrong; the user can re-edit, but the drawing is wrong. |
+| Likelihood   | 2 (Unlikely): needs a path-helper change.                                                              |
+| Tier         | medium                                                                                                 |
+| Requirements | `REQ-app-slr-03`                                                                                       |
+| Red if       | The area path's first or last point is not at `baselineY`.                                             |
+| Mutation     | Close `curveAreaPath` to `plotY0` instead of `baselineY` (`src/render/curves.ts`).                     |
+| Verified     | read, 2026-12-30                                                                                       |
+| Status       | tested                                                                                                 |
 
 **Tests**
 
 - unit — `apps/shift-left-right/tests/unit/render.test.ts` —
   `closes the area path down to the baseline on both ends`
-- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
-  `draws a smooth top edge as one cubic per segment`
-- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
-  `draws a straight top edge as line commands`
 
 ### RISK-app-slr-07 — A jittered style draws a different wobble on every render
 
@@ -249,47 +255,6 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 
 - gui — `apps/shift-left-right/tests/e2e/curves.spec.ts` —
   `keeps a full-width curve at the plot edge`
-
-### RISK-app-slr-11 — Delete removes the wrong thing
-
-| Field        | Value                                                                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                             |
-| Failure      | With a control point selected, `Delete`/`Backspace` removes the whole curve or a different point, so the selected point cannot be deleted cleanly. |
-| Impact       | 3 (Moderate): The curve is lost or the wrong point goes; undo recovers it.                                                                         |
-| Likelihood   | 3 (Possible): every point deletion uses the key.                                                                                                   |
-| Tier         | medium                                                                                                                                             |
-| Requirements | `REQ-app-slr-03`                                                                                                                                   |
-| Red if       | Delete removes the curve while a point is selected, or removes a point other than the selected one.                                                |
-| Mutation     | Make `deleteSelected` always fall through to `didRemoveCurve`.                                                                                     |
-| Verified     | read, 2026-12-30                                                                                                                                   |
-| Status       | partial                                                                                                                                            |
-
-**Tests**
-
-- gui — `apps/shift-left-right/tests/e2e/keyboard.spec.ts` —
-  `deletes the selected point, then the selected curve`
-
-### RISK-app-slr-12 — The last curve or phase can be removed
-
-| Field        | Value                                                                                                                        |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                       |
-| Failure      | At one curve or one phase, Delete or the hover ✕ removes it, leaving an empty graph that cannot render or pass `parseModel`. |
-| Impact       | 3 (Moderate): The model is invalid and the URL round-trip drops it.                                                          |
-| Likelihood   | 2 (Unlikely): needs the minimum and a delete press.                                                                          |
-| Tier         | medium                                                                                                                       |
-| Requirements | `REQ-app-slr-03`, `REQ-app-slr-04`                                                                                           |
-| Red if       | The last curve or phase can be removed.                                                                                      |
-| Mutation     | Remove the `canRemoveCurve`/`canRemovePhase` guard.                                                                          |
-| Verified     | read, 2026-12-30                                                                                                             |
-| Status       | partial                                                                                                                      |
-
-**Tests**
-
-- unit — `apps/shift-left-right/tests/unit/model.test.ts` — `cannot remove the last curve`
-- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
-  `didRemovePhase keeps at least one phase and rejects bad indexes`
 
 ### RISK-app-slr-13 — Applying a preset keeps the previous selection
 
@@ -393,40 +358,20 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 - gui — `apps/shift-left-right/tests/e2e/color-picker.spec.ts` —
   `a legend swatch opens the same picker as the toolbar`
 
-### RISK-app-slr-18 — The alpha row is not the only opacity control
-
-| Field        | Value                                                                                                                                                 |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                |
-| Failure      | The picker's alpha row does not write the curve's `opacity`, or a separate range slider remains, so the curve stays opaque or there are two controls. |
-| Impact       | 3 (Moderate): The curve is not translucent; overlaps do not blend.                                                                                    |
-| Likelihood   | 2 (Unlikely): needs an opacity-path change.                                                                                                           |
-| Tier         | medium                                                                                                                                                |
-| Requirements | `REQ-app-slr-03`                                                                                                                                      |
-| Red if       | The alpha row leaves `fill-opacity` unchanged, or a `range` input exists in the toolbar.                                                              |
-| Mutation     | Delete `shape.opacity = clampOpacity(alpha, host.defaultOpacity);` in `packages/ui/src/fill-controls.ts:285`.                                         |
-| Verified     | read, 2026-12-30                                                                                                                                      |
-| Status       | partial                                                                                                                                               |
-
-**Tests**
-
-- gui — `apps/shift-left-right/tests/e2e/color-picker.spec.ts` —
-  `the alpha row is the only opacity control`
-
 ### RISK-app-slr-19 — A colour pick on a hatched curve flattens the hatch
 
-| Field        | Value                                                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                  |
-| Failure      | The picker writes a solid fill instead of tinting the hatch's stroke, so the curve loses its pattern; or the top edge keeps the old colour and disagrees with the fill. |
-| Impact       | 3 (Moderate): The hatch is visibly lost or the edge mismatches; the author can re-pick.                                                                                 |
-| Likelihood   | 3 (Possible): a colour pick on a hatch is a normal but uncommon sequence.                                                                                               |
-| Tier         | medium                                                                                                                                                                  |
-| Requirements | `REQ-app-slr-03`                                                                                                                                                        |
-| Red if       | A tinted hatch's `fill` is a solid hex, or the top edge keeps the pre-tint colour in a style with no ink outline.                                                       |
-| Mutation     | Make `updateCurvePattern` set the solid fill instead of the pattern stroke.                                                                                             |
-| Verified     | read, 2026-12-30                                                                                                                                                        |
-| Status       | partial                                                                                                                                                                 |
+| Field        | Value                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                        |
+| Failure      | The picker writes a solid fill instead of tinting the hatch's stroke, so the curve loses its pattern.                                                         |
+| Impact       | 3 (Moderate): The hatch is visibly lost; the author can re-pick.                                                                                              |
+| Likelihood   | 3 (Possible): a colour pick on a hatch is a normal but uncommon sequence.                                                                                     |
+| Tier         | medium                                                                                                                                                        |
+| Requirements | `REQ-app-slr-03`                                                                                                                                              |
+| Red if       | A tinted hatch's `fill` is a solid hex instead of the pattern def.                                                                                            |
+| Mutation     | In `createShapeFillControls.onInput` (`packages/ui/src/fill-controls.ts`), take the solid branch for a hatched shape instead of writing `shape.patternColor`. |
+| Verified     | read, 2026-12-30                                                                                                                                              |
+| Status       | tested                                                                                                                                                        |
 
 **Tests**
 
@@ -434,28 +379,6 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
   `the colour control tints the hatch instead of flattening it`
 - gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
   `a hatch tint repaints the def live, and the edge follows it`
-
-### RISK-app-slr-20 — A gradient stop or angle edit is lost or closes the popover
-
-| Field        | Value                                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | editor                                                                                                                                                                                           |
-| Failure      | Editing a gradient stop or direction updates the picker but not the painted curve, or re-renders the toolbar and closes the popover before the edit can be finished.                             |
-| Impact       | 3 (Moderate): The chosen look is not what the curve keeps; the user re-edits it.                                                                                                                 |
-| Likelihood   | 2 (Unlikely): needs a gradient style and a stop/angle edit.                                                                                                                                      |
-| Tier         | medium                                                                                                                                                                                           |
-| Requirements | `REQ-app-slr-03`                                                                                                                                                                                 |
-| Red if       | A stop or angle edit disappears from the canvas or closes the popover.                                                                                                                           |
-| Mutation     | Make `fill-controls.ts`'s `stop` patch a no-op instead of writing the live stop node; or close the picker from the live-edit repaint path (`toolbar.sync`/`onInput` in `src/editor/toolbar.ts`). |
-| Verified     | read, 2026-12-30                                                                                                                                                                                 |
-| Status       | partial                                                                                                                                                                                          |
-
-**Tests**
-
-- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
-  `a gradient can be given more stops and a direction`
-- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
-  `a gradient keeps one swatch and is edited inside the popover`
 
 ### RISK-app-slr-21 — Dragging a phase label out of the row does not remove it
 
@@ -585,26 +508,6 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/shift-left-right/tests/unit/render.test.ts` —
   `drops the legend for an export that excludes it`
 
-### RISK-app-slr-27 — The dark or transparent export option never reaches the file
-
-| Field        | Value                                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                      |
-| Failure      | The dialog's Dark or Transparent choice changes the control but not the produced file, so the user receives the light or opaque sheet they did not ask for. |
-| Impact       | 3 (Moderate): The wrong output is noticed on inspection; a fresh export is needed.                                                                          |
-| Likelihood   | 3 (Possible): both options are normal dialog choices.                                                                                                       |
-| Tier         | medium                                                                                                                                                      |
-| Requirements | `REQ-06`                                                                                                                                                    |
-| Red if       | A dark file equals the light one, or a transparent file still paints the style's background.                                                                |
-| Mutation     | Pass `isDark: false` or `isTransparentBackground: false` unconditionally from `exportSheet.render`.                                                         |
-| Verified     | read, 2026-12-30                                                                                                                                            |
-| Status       | partial                                                                                                                                                     |
-
-**Tests**
-
-- gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
-  `honours the colour mode and the transparency option`
-
 ### RISK-app-slr-28 — The exported SVG carries editing overlays
 
 | Field        | Value                                                                                                                                   |
@@ -618,7 +521,7 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 | Red if       | The downloaded SVG contains `editing-ui`, `point-handle` or `insert-handle`.                                                            |
 | Mutation     | Make `exportSheet.render` clone `#graph-container svg` instead of calling `renderGraphSvg`.                                             |
 | Verified     | read, 2026-12-30                                                                                                                        |
-| Status       | partial                                                                                                                                 |
+| Status       | tested                                                                                                                                  |
 
 **Tests**
 
@@ -645,65 +548,60 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 - gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
   `the export carries its attribution and every text names its face`
 
-### RISK-app-slr-30 — The PNG size hint disagrees with the downloaded file
+### RISK-app-slr-30 — A hidden title leaves the PNG size hint at the taller title height
 
-| Field        | Value                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                               |
-| Failure      | The dialog promises one size but the PNG's `IHDR` carries another, including when the title is hidden, so the export does not fit the planned space. |
-| Impact       | 3 (Moderate): The output is the wrong size; a fresh export at the right width is needed.                                                             |
-| Likelihood   | 2 (Unlikely): needs a `measure`/render divergence; both read the same layout.                                                                        |
-| Tier         | medium                                                                                                                                               |
-| Requirements | `REQ-06`, `REQ-app-slr-09`                                                                                                                           |
-| Red if       | The PNG's width or height differs from the size hint.                                                                                                |
-| Mutation     | Make `exportSheet.measure` ignore `shouldIncludeTitle` or `shouldDrawAttribution`.                                                                   |
-| Verified     | read, 2026-12-30                                                                                                                                     |
-| Status       | partial                                                                                                                                              |
+| Field        | Value                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                               |
+| Failure      | With the title option unchecked, the size hint keeps the title band, so the PNG it promises is taller than the file. |
+| Impact       | 3 (Moderate): The output size promised is wrong; a fresh export with the hint ignored is needed.                     |
+| Likelihood   | 2 (Unlikely): needs a `measure` option-flag divergence.                                                              |
+| Tier         | medium                                                                                                               |
+| Requirements | `REQ-06`, `REQ-app-slr-09`                                                                                           |
+| Red if       | The PNG height hint does not shrink when the title is hidden.                                                        |
+| Mutation     | In `exportSheet.measure` (`src/builder.ts`), pass `shouldIncludeTitle: true` so the measure ignores the checkbox.    |
+| Verified     | read, 2026-12-30                                                                                                     |
+| Status       | tested                                                                                                               |
 
 **Tests**
 
-- gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
-  `exports a PNG of exactly the size the dialog promises`
 - gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
   `RISK-app-slr-25 / RISK-app-slr-30 offers an on-by-default title option that empties the export`
-  (the PNG height half)
 
-### RISK-app-slr-31 — The numeric axis or y title is misplaced
+### RISK-app-slr-31 — The rotated y title sits at a fixed x instead of hugging the gutter
 
-| Field        | Value                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                       |
-| Failure      | The numeric toggle adds no gridlines, or the rotated y title sits at a fixed x rather than hugging the numeric tick gutter or the axis line. |
-| Impact       | 3 (Moderate): The axis reads wrong or the title floats in a dead band; the user can switch back.                                             |
-| Likelihood   | 2 (Unlikely): needs an axis/clearance change.                                                                                                |
-| Tier         | medium                                                                                                                                       |
-| Requirements | `REQ-app-slr-02`                                                                                                                             |
-| Red if       | The numeric toggle leaves the grid count unchanged, or the y title's x is not the measured gutter.                                           |
-| Mutation     | Make `appendNumericAxis` return early; make `yTitleX` return a constant.                                                                     |
-| Verified     | read, 2026-12-30                                                                                                                             |
-| Status       | partial                                                                                                                                      |
+| Field        | Value                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                |
+| Failure      | The rotated y title sits at a fixed x rather than hugging the numeric tick gutter or the axis line.   |
+| Impact       | 3 (Moderate): The title floats in a dead band; the user can switch axis mode but the layout is wrong. |
+| Likelihood   | 2 (Unlikely): needs an axis/clearance change.                                                         |
+| Tier         | medium                                                                                                |
+| Requirements | `REQ-app-slr-02`                                                                                      |
+| Red if       | The y title's x is not the measured gutter for the active axis mode.                                  |
+| Mutation     | Make `yTitleX` (`src/render/axes.ts`) return a constant instead of the measured gutter.               |
+| Verified     | read, 2026-12-30                                                                                      |
+| Status       | tested                                                                                                |
 
 **Tests**
 
-- gui — `apps/shift-left-right/tests/e2e/toolbar-presets.spec.ts` —
-  `the numeric axis toggle adds gridlines`
 - unit — `apps/shift-left-right/tests/unit/render.test.ts` —
   `hugs the numeric tick gutter or the axis line, one clearance to its left`
 
-### RISK-app-slr-32 — An inline edit is not written or the editor anchors to the old node
+### RISK-app-slr-32 — A committed inline field keeps its old value
 
-| Field        | Value                                                                                                                                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                  |
-| Failure      | A committed inline field — a title, curve label, event label or legend note — keeps the old value, or the editor opens on the pre-repaint node and parks at the canvas origin instead of over the text. |
-| Impact       | 3 (Moderate): The edit is lost or cannot be typed on the first click; the user retries and retypes.                                                                                                     |
-| Likelihood   | 3 (Possible): every inline commit takes this path.                                                                                                                                                      |
-| Tier         | medium                                                                                                                                                                                                  |
-| Requirements | `REQ-app-slr-07`                                                                                                                                                                                        |
-| Red if       | A committed field remains old, or the editor is not centred on the text it repainted.                                                                                                                   |
-| Mutation     | Make `fieldBinding`'s `write` a no-op; pass the pre-repaint element to `inlineEditor.start`.                                                                                                            |
-| Verified     | read, 2026-12-30                                                                                                                                                                                        |
-| Status       | partial                                                                                                                                                                                                 |
+| Field        | Value                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                   |
+| Failure      | A committed inline field — a title, curve label, event label or legend note — keeps the old value, so the edit is lost.  |
+| Impact       | 3 (Moderate): The edit is lost; the user retries and retypes.                                                            |
+| Likelihood   | 3 (Possible): every inline commit takes this path.                                                                       |
+| Tier         | medium                                                                                                                   |
+| Requirements | `REQ-app-slr-07`                                                                                                         |
+| Red if       | A committed inline field still shows its old value.                                                                      |
+| Mutation     | Skip `field.write(value)` on commit in the inline editor (`packages/ui/src/inline-text.ts`), so no field binding writes. |
+| Verified     | read, 2026-12-30                                                                                                         |
+| Status       | tested                                                                                                                   |
 
 **Tests**
 
@@ -800,47 +698,25 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 
 **Tests**
 
-### RISK-app-slr-37 — The graph or its controls lose their accessible name, focus or contrast
+### RISK-app-slr-37 — The canvas container loses its accessible name
 
-| Field        | Value                                                                                                                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | a11y                                                                                                                                                                                                                                |
-| Failure      | The canvas loses its image role or name, a control loses its focus or name, or a contrast/target/reflow pass regresses, so a keyboard or low-vision user cannot operate the graph.                                                  |
-| Impact       | 3 (Moderate): The graph is unreachable without a pointer; a code fix is needed, and reloading does not recover.                                                                                                                     |
-| Likelihood   | 2 (Unlikely): Only a render, markup or palette edit reaches it; the accessible surface ships today.                                                                                                                                 |
-| Tier         | medium                                                                                                                                                                                                                              |
-| Requirements | `REQ-07`                                                                                                                                                                                                                            |
-| Red if       | The canvas has no image role or accessible name, a control has no focus/name, or a documented contrast/reflow pass turns red.                                                                                                       |
-| Mutation     | Set `canvasLabel: ''` in `APP_META` (`src/app-meta.ts`) so the canvas has no accessible name; lighten a palette ink in `src/styles/index.ts` below 4.5:1; clear an icon-only button's `aria-label` in `packages/ui/src/toolbar.ts`. |
-| Verified     | read, 2026-12-30                                                                                                                                                                                                                    |
-| Status       | partial                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                            |
+| Failure      | The canvas container loses its accessible name, so a screen-reader user cannot identify the graph.              |
+| Impact       | 3 (Moderate): the graph is unreachable without a pointer; a code fix is needed, and reloading does not recover. |
+| Likelihood   | 2 (Unlikely): Only a markup or meta edit reaches it; the accessible name ships today.                           |
+| Tier         | medium                                                                                                          |
+| Requirements | `REQ-07`                                                                                                        |
+| Red if       | The canvas container has no accessible name or named-region exposure.                                           |
+| Mutation     | Set `canvasLabel: ''` in `APP_META` (`src/app-meta.ts`).                                                        |
+| Verified     | read, 2026-12-30                                                                                                |
+| Status       | tested                                                                                                          |
 
 **Tests**
 
 - gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
   `AA: the canvas exposes its accessible name`
-- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
-  `AA: the page reflows at 320px without sideways scrolling`
-- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
-  `AA: keyboard reaches every control`
-- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
-  `AA: the focus indicator is visible`
-- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
-  `AA: every pointer target is at least 24x24`
-- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
-  `AA: text spacing changes do not clip the labels`
-- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
-  `AA: icon-only buttons expose an accessible name`
-- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
-  `AA: every dialog field has a visible label`
-- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
-  `AA: colour is never the only carrier of meaning`
-- unit — `apps/shift-left-right/tests/unit/validate.test.ts` —
-  `contrastRatio returns the WCAG ratio between two colours`
-- unit — `apps/shift-left-right/tests/unit/validate.test.ts` —
-  `flags curve fills below 3:1 when solid fills carry the curve boundaries`
-- unit — `apps/shift-left-right/tests/unit/validate.test.ts` —
-  `AA: every style reaches 4.5:1 on normal text and 3:1 on large text`
 
 ### RISK-app-slr-39 — The header band starts inside the window edge
 
@@ -884,52 +760,46 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 - gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` — "copy link reproduces the current
   model"
 
-### RISK-app-slr-44 — The seven-style menu loses an id, its order or a swatch
+### RISK-app-slr-44 — The seven-style menu loses a style id or its order
 
-| Field        | Value                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | model                                                                                                                                                                          |
-| Failure      | The app registry drops a style id, reorders the menu or loses a swatch, so a stored `#s=` opens a different look or the menu marks the wrong entry.                            |
-| Impact       | 3 (Moderate): A shared link or stored preference opens the wrong look; picking the intended style recovers.                                                                    |
-| Likelihood   | 2 (Unlikely): Only an edit to the app registry reaches it.                                                                                                                     |
-| Tier         | medium                                                                                                                                                                         |
-| Requirements | `REQ-02`                                                                                                                                                                       |
-| Red if       | The style menu ids or their order differ from the seven public ids, or a swatch is missing.                                                                                    |
-| Mutation     | Reverse the app style registry array in `src/styles/index.ts` (ids/order); or skip the `.style-swatches` append in `renderMenuEntries` (`packages/ui/src/chrome.ts`) (swatch). |
-| Verified     | read, 2026-12-30                                                                                                                                                               |
-| Status       | partial                                                                                                                                                                        |
+| Field        | Value                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                              |
+| Failure      | The app style registry drops an id or reorders the menu, so a stored `#s=` opens a different look or the menu lists the styles in the wrong order. |
+| Impact       | 3 (Moderate): A shared link or stored preference opens the wrong look; picking the intended style recovers.                                        |
+| Likelihood   | 2 (Unlikely): Only an edit to the app registry reaches it.                                                                                         |
+| Tier         | medium                                                                                                                                             |
+| Requirements | `REQ-02`                                                                                                                                           |
+| Red if       | The style menu ids or their order differ from the seven public ids.                                                                                |
+| Mutation     | Reverse the app style registry order in `src/styles/index.ts` (`STYLE_MENU.map((id) => BY_ID[id]).toReversed()`).                                  |
+| Verified     | read, 2026-12-30                                                                                                                                   |
+| Status       | tested                                                                                                                                             |
 
 **Tests**
 
-- gui — `apps/shift-left-right/tests/e2e/theme-style.spec.ts` —
-  `offers all seven styles in the header menu`
 - unit — `apps/shift-left-right/tests/unit/styles.test.ts` —
   `keeps the seven public style ids in a stable order`
+- gui — `apps/shift-left-right/tests/e2e/theme-style.spec.ts` —
+  `offers all seven styles in the header menu`
 
-### RISK-app-slr-46 — The model helpers stop clamping, copying or rejecting a bad payload
+### RISK-app-slr-46 — `clampCoord` lets an out-of-range coordinate through
 
-| Field        | Value                                                                                                                                                                                                                         |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                         |
-| Failure      | `clampCoord`/`clampOpacity` stop clamping, `cloneModel` shares nested objects, or `parseModel` repairs a bad field instead of rejecting the payload, so an edit leaks into the preset or a malformed link opens half-applied. |
-| Impact       | 3 (Moderate): The model is visibly wrong or corrupts the shipped preset; reloading or a good link recovers.                                                                                                                   |
-| Likelihood   | 2 (Unlikely): An edit to the model helpers reaches it.                                                                                                                                                                        |
-| Tier         | medium                                                                                                                                                                                                                        |
-| Requirements | `REQ-app-slr-01`                                                                                                                                                                                                              |
-| Red if       | A coordinate or opacity outside its bounds survives a helper, a clone shares an array with its source, or a malformed payload is repaired instead of rejected.                                                                |
-| Mutation     | Return the raw value from `clampCoord`; drop the clamp from `clampOpacity`; return nested arrays by reference from `cloneModel`; repair a missing title in `parseModel` instead of rejecting it.                              |
-| Verified     | read, 2026-12-30                                                                                                                                                                                                              |
-| Status       | partial                                                                                                                                                                                                                       |
+| Field        | Value                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                       |
+| Failure      | `clampCoord` stops clamping a coordinate into 0..100, so an out-of-range link or edit paints off the plot.  |
+| Impact       | 3 (Moderate): The model is visibly wrong or corrupts the shipped preset; reloading or a good link recovers. |
+| Likelihood   | 2 (Unlikely): An edit to the model helpers reaches it.                                                      |
+| Tier         | medium                                                                                                      |
+| Requirements | `REQ-app-slr-01`                                                                                            |
+| Red if       | A coordinate outside 0..100 survives `clampCoord`.                                                          |
+| Mutation     | Return the raw value from `clampCoord` (`src/model/types.ts`).                                              |
+| Verified     | read, 2026-12-30                                                                                            |
+| Status       | tested                                                                                                      |
 
 **Tests**
 
 - unit — `apps/shift-left-right/tests/unit/model.test.ts` — `clamps into 0..100`
-- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
-  `rounds to two decimals and clamps into 0.05..1`
-- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
-  `deep-copies so the clone can be mutated freely`
-- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
-  `requires title and yAxisTitle to be present strings`
 
 ### RISK-app-slr-47 — The sheet's plot rect or width ignores the style
 
@@ -970,26 +840,6 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 
 - unit — `apps/shift-left-right/tests/unit/render.test.ts` —
   `maps model coordinates to pixels and back again`
-
-### RISK-app-slr-49 — An empty title keeps a band in the export or loses it on the canvas
-
-| Field        | Value                                                                                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                                         |
-| Failure      | With an empty title, the export still reserves the title band (a dead gap) or the editing canvas drops it, so the layout jumps when the title is typed.        |
-| Impact       | 3 (Moderate): the exported sheet carries a blank band, or the canvas jumps while the author types; re-exporting does not shrink it until the code is fixed.    |
-| Likelihood   | 2 (Unlikely): only a `hasTitle` edit reaches it.                                                                                                               |
-| Tier         | medium                                                                                                                                                         |
-| Requirements | `REQ-app-slr-09`                                                                                                                                               |
-| Red if       | An untitled export's plot starts below a reserved band, or an untitled editing canvas's plot starts at the margin with no band.                                |
-| Mutation     | Make `hasTitle` in `computeLayout` (`src/render/layout.ts`) treat an empty title as titled: `(model.title ?? '').trim() !== ''` → `model.title !== undefined`. |
-| Verified     | read, 2026-12-30                                                                                                                                               |
-| Status       | partial                                                                                                                                                        |
-
-**Tests**
-
-- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
-  `reserves the title band while editing and collapses it for an untitled export`
 
 ### RISK-app-slr-50 — The title ink top drifts from its band share on a size change
 
@@ -1093,20 +943,849 @@ Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 un
 - gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` —
   `reloads the model when the hash changes without a page reload`
 
-### RISK-app-slr-55 — Cloning a model drops a curve's hatch scale or gradient direction
+### RISK-app-slr-56 — A smooth top edge uses line commands instead of cubics
 
-| Field        | Value                                                                                                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                           |
-| Failure      | Cloning a model drops a curve's optional hatch scale or gradient direction, so a curve that carried either field loses it on the copy and paints with the style's default density or direction. |
-| Impact       | 3 (Moderate): the cloned graph paints a visibly different fill; re-picking the hatch scale or gradient direction recovers it.                                                                   |
-| Likelihood   | 2 (Unlikely): a valid link can carry either field, but no default path passes such a model to the clone; a helper edit or a preset that carries either field reaches it.                        |
-| Tier         | medium                                                                                                                                                                                          |
-| Requirements | `REQ-app-slr-01`                                                                                                                                                                                |
-| Red if       | A cloned curve is missing a hatch scale or gradient direction its source curve carried.                                                                                                         |
-| Mutation     | Drop the `patternScale` copy block (`if (curve.patternScale !== undefined)`) from `cloneModel` in `src/model/parse.ts`, so the clone never assigns `cloned.patternScale`.                       |
-| Verified     | read, 2026-12-30                                                                                                                                                                                |
-| Status       | partial                                                                                                                                                                                         |
+| Field        | Value                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                           |
+| Failure      | The top edge of a smooth curve is drawn with line commands, so the spline bows into a polyline.                                  |
+| Impact       | 3 (Moderate): The curve's silhouette is visibly wrong; the user can toggle smooth or re-edit, but the drawing is wrong.          |
+| Likelihood   | 2 (Unlikely): needs a path-helper change.                                                                                        |
+| Tier         | medium                                                                                                                           |
+| Requirements | `REQ-app-slr-03`                                                                                                                 |
+| Red if       | A smooth top edge contains no `C` command.                                                                                       |
+| Mutation     | In `curveTopEdge` (`src/render/curves.ts`), pass `false` for `isSmooth` to `topLineCommands` so smooth curves emit `L` commands. |
+| Verified     | read, 2026-12-30                                                                                                                 |
+| Status       | tested                                                                                                                           |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `draws a smooth top edge as one cubic per segment`
+
+### RISK-app-slr-57 — A straight top edge uses cubic commands instead of lines
+
+| Field        | Value                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                            |
+| Failure      | The top edge of a straight curve is drawn as a spline, so the intended polyline bows.                                             |
+| Impact       | 3 (Moderate): The curve's silhouette is visibly wrong; the user can toggle smooth or re-edit, but the drawing is wrong.           |
+| Likelihood   | 2 (Unlikely): needs a path-helper change.                                                                                         |
+| Tier         | medium                                                                                                                            |
+| Requirements | `REQ-app-slr-03`                                                                                                                  |
+| Red if       | A straight top edge contains `C` instead of line commands.                                                                        |
+| Mutation     | In `curveTopEdge` (`src/render/curves.ts`), pass `true` for `isSmooth` to `topLineCommands` so straight curves emit `C` commands. |
+| Verified     | read, 2026-12-30                                                                                                                  |
+| Status       | tested                                                                                                                            |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `draws a straight top edge as line commands`
+
+### RISK-app-slr-58 — A hatch tint leaves the curve's top edge on its old colour
+
+| Field        | Value                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                               |
+| Failure      | In a style with no ink outline, the curve's top edge keeps the pre-tint colour while the hatch is tinted, so the edge disagrees with the fill.       |
+| Impact       | 3 (Moderate): The hatch edge visibly mismatches its fill until the popover closes; the author can close and re-edit.                                 |
+| Likelihood   | 3 (Possible): a colour pick on a hatch is a normal but uncommon sequence.                                                                            |
+| Tier         | medium                                                                                                                                               |
+| Requirements | `REQ-app-slr-03`                                                                                                                                     |
+| Red if       | The curve's top edge keeps the pre-tint colour while the hatch tint is applied.                                                                      |
+| Mutation     | In `updateCurvePattern` (`src/editor/domain/live-updates.ts`), skip the `paths.line.setAttribute('stroke', color)` update when `curveOutline === 0`. |
+| Verified     | read, 2026-12-30                                                                                                                                     |
+| Status       | tested                                                                                                                                               |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
+  `a hatch tint repaints the def live, and the edge follows it`
+
+### RISK-app-slr-59 — The PNG size hint omits the attribution strip the file draws
+
+| Field        | Value                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                         |
+| Failure      | The size hint measures a sheet without the attribution strip, so the downloaded PNG is taller than promised.   |
+| Impact       | 3 (Moderate): The output size promised is wrong; a fresh export with the hint ignored is needed.               |
+| Likelihood   | 2 (Unlikely): needs a `measure`/render divergence.                                                             |
+| Tier         | medium                                                                                                         |
+| Requirements | `REQ-06`, `REQ-app-slr-09`                                                                                     |
+| Red if       | The PNG's height differs from the size hint because the attribution strip was not measured.                    |
+| Mutation     | In `exportSheet.measure` (`src/builder.ts`), pass `shouldDrawAttribution: false` while `render` keeps it true. |
+| Verified     | read, 2026-12-30                                                                                               |
+| Status       | tested                                                                                                         |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
+  `exports a PNG of exactly the size the dialog promises`
+
+### RISK-app-slr-60 — The numeric axis toggle adds no gridlines
+
+| Field        | Value                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                   |
+| Failure      | Turning on the numeric axis adds no gridlines, so the axis stays qualitative.                            |
+| Impact       | 3 (Moderate): The axis reads wrong; the user can switch back.                                            |
+| Likelihood   | 2 (Unlikely): needs an axis-painting change.                                                             |
+| Tier         | medium                                                                                                   |
+| Requirements | `REQ-app-slr-02`                                                                                         |
+| Red if       | The numeric axis toggle leaves the grid count unchanged.                                                 |
+| Mutation     | Make `appendNumericAxis` (`src/render/axes.ts`) return early before appending gridlines and tick labels. |
+| Verified     | read, 2026-12-30                                                                                         |
+| Status       | tested                                                                                                   |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/toolbar-presets.spec.ts` —
+  `the numeric axis toggle adds gridlines`
+
+### RISK-app-slr-61 — The inline editor measures the pre-repaint node and parks at the origin
+
+| Field        | Value                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                   |
+| Failure      | After a press commits the open editor and rebuilds the canvas, the next inline editor measures the detached pre-repaint element and opens at the canvas origin instead of over the text. |
+| Impact       | 3 (Moderate): The next edit cannot be typed on its text; the user retries and retypes.                                                                                                   |
+| Likelihood   | 3 (Possible): every second field press takes this path.                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                   |
+| Requirements | `REQ-app-slr-07`                                                                                                                                                                         |
+| Red if       | The next editor is not centred on the text it edits.                                                                                                                                     |
+| Mutation     | In `src/editor/pointer.ts`, ignore the post-commit re-resolution and return the press's pre-commit `event.target` from `resolveTarget`.                                                  |
+| Verified     | read, 2026-12-30                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/inline-edit.spec.ts` —
+  `opens the next field centred after committing the open editor on the press`
+
+### RISK-app-slr-62 — The page scrolls sideways at 320 px
+
+| Field        | Value                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                            |
+| Failure      | At a 320 px viewport the page scrolls sideways instead of letting the canvas frame scroll, so controls are pushed out of reach. |
+| Impact       | 3 (Moderate): the layout is unusable at a narrow viewport; a CSS fix is needed, and a reload does not recover.                  |
+| Likelihood   | 2 (Unlikely): only a layout or CSS edit reaches it; the reflow ships today.                                                     |
+| Tier         | medium                                                                                                                          |
+| Requirements | `REQ-07`                                                                                                                        |
+| Red if       | The page's `scrollWidth` exceeds the viewport at 320 px.                                                                        |
+| Mutation     | Remove `overflow-x: auto` from `.layout` in `packages/styles/src/chrome/base.css`.                                              |
+| Verified     | read, 2026-12-30                                                                                                                |
+| Status       | tested                                                                                                                          |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
+  `AA: the page reflows at 320px without sideways scrolling`
+
+### RISK-app-slr-63 — A control is not reachable by keyboard
+
+| Field        | Value                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                 |
+| Failure      | A header, history or preset control is not reachable by keyboard, so a keyboard user cannot operate the graph shell. |
+| Impact       | 3 (Moderate): the shell is unreachable without a pointer; a code fix is needed, and reloading does not recover.      |
+| Likelihood   | 2 (Unlikely): only a markup or control edit reaches it; the tab order ships today.                                   |
+| Tier         | medium                                                                                                               |
+| Requirements | `REQ-07`                                                                                                             |
+| Red if       | A header, history or preset control is missing from the Tab order.                                                   |
+| Mutation     | Set `undo.tabIndex = -1` in `createHistoryControls` (`packages/ui/src/toolbar.ts`).                                  |
+| Verified     | read, 2026-12-30                                                                                                     |
+| Status       | tested                                                                                                               |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
+  `AA: keyboard reaches every control`
+
+### RISK-app-slr-64 — The focus indicator disappears from a focused control
+
+| Field        | Value                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                           |
+| Failure      | A focused control paints no visible focus indicator, so a keyboard user cannot see where focus is.             |
+| Impact       | 3 (Moderate): the shell is hard to operate by keyboard; a CSS fix is needed, and reloading does not recover.   |
+| Likelihood   | 2 (Unlikely): only a CSS edit reaches it; the focus ring ships today.                                          |
+| Tier         | medium                                                                                                         |
+| Requirements | `REQ-07`                                                                                                       |
+| Red if       | A focused control has `outline: none` or a zero outline width.                                                 |
+| Mutation     | Set the `button`/`select`/`input` `:focus-visible` outline to `none` in `packages/styles/src/chrome/base.css`. |
+| Verified     | read, 2026-12-30                                                                                               |
+| Status       | tested                                                                                                         |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
+  `AA: the focus indicator is visible`
+
+### RISK-app-slr-65 — A pointer target shrinks below 24x24
+
+| Field        | Value                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                               |
+| Failure      | A header, toolbar, toggle or dialog target measures under 24 px in a dimension, so a pointer or touch user cannot hit it reliably. |
+| Impact       | 3 (Moderate): the control is hard to hit; a CSS fix is needed, and reloading does not recover.                                     |
+| Likelihood   | 2 (Unlikely): only a layout or CSS edit reaches it; the targets ship at 24 px today.                                               |
+| Tier         | medium                                                                                                                             |
+| Requirements | `REQ-07`                                                                                                                           |
+| Red if       | A pointer target measures under 24 px in width or height.                                                                          |
+| Mutation     | Set `.toolbar button { padding: 0; }` in `packages/styles/src/chrome/base.css`.                                                    |
+| Verified     | read, 2026-12-30                                                                                                                   |
+| Status       | tested                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
+  `AA: every pointer target is at least 24x24`
+
+### RISK-app-slr-66 — Text spacing clips or hides the canvas labels
+
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                             |
+| Failure      | The text-spacing recipe clips or zeroes the canvas labels, so a reader who increases spacing loses the labels.                                                   |
+| Impact       | 3 (Moderate): low-vision readers lose the labels; a CSS fix is needed, and reloading does not recover.                                                           |
+| Likelihood   | 2 (Unlikely): only a layout or CSS edit reaches it; the labels ship readable with spacing.                                                                       |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-07`                                                                                                                                                         |
+| Red if       | A phase label, event label or legend block measures zero in a dimension, or the page scrolls sideways, under the text-spacing recipe.                            |
+| Mutation     | Set `#graph-container .phase-label, #graph-container .event-label, #graph-container .legend-block { display: none; }` in `apps/shift-left-right/src/styles.css`. |
+| Verified     | read, 2026-12-30                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
+  `AA: text spacing changes do not clip the labels`
+
+### RISK-app-slr-67 — An icon-only button loses its accessible name
+
+| Field        | Value                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                            |
+| Failure      | An icon-only button loses its accessible name, so a screen-reader user hears only the glyph.                    |
+| Impact       | 3 (Moderate): the action is unidentifiable without sight; a code fix is needed, and reloading does not recover. |
+| Likelihood   | 2 (Unlikely): only a toolbar or markup edit reaches it; the labels ship today.                                  |
+| Tier         | medium                                                                                                          |
+| Requirements | `REQ-07`                                                                                                        |
+| Red if       | An icon-only button has no `aria-label`.                                                                        |
+| Mutation     | Clear the undo button's `aria-label` in `createHistoryControls` (`packages/ui/src/toolbar.ts`).                 |
+| Verified     | read, 2026-12-30                                                                                                |
+| Status       | tested                                                                                                          |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
+  `AA: icon-only buttons expose an accessible name`
+
+### RISK-app-slr-68 — A dialog field loses its visible label
+
+| Field        | Value                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | a11y                                                                                                                     |
+| Failure      | A dialog field loses its visible label, so a user cannot tell what to enter.                                             |
+| Impact       | 3 (Moderate): the field is ambiguous; a markup fix is needed, and reloading does not recover.                            |
+| Likelihood   | 2 (Unlikely): only a markup edit reaches it; every field ships labelled today.                                           |
+| Tier         | medium                                                                                                                   |
+| Requirements | `REQ-07`                                                                                                                 |
+| Red if       | A dialog field has neither a wrapping label nor a `label[for]`.                                                          |
+| Mutation     | Change the PNG width field's `<label class="field field-row">` wrapper in `packages/ui/src/app-shell.html` to a `<div>`. |
+| Verified     | read, 2026-12-30                                                                                                         |
+| Status       | tested                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
+  `AA: every dialog field has a visible label`
+
+### RISK-app-slr-69 — Curve identity is carried by colour alone in the legend
+
+| Field        | Value                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                            |
+| Failure      | A legend row loses its visible label text, so a colour-blind or screen-reader user cannot identify the curve.   |
+| Impact       | 3 (Moderate): curves cannot be told apart without colour; a code fix is needed, and reloading does not recover. |
+| Likelihood   | 2 (Unlikely): only a legend-render edit reaches it; the labels ship today.                                      |
+| Tier         | medium                                                                                                          |
+| Requirements | `REQ-app-slr-03`, `REQ-07`                                                                                      |
+| Red if       | A legend row has no text besides the remove badge.                                                              |
+| Mutation     | In `renderLegend` (`src/render/legend.ts`), skip the row label and wrapped note text nodes.                     |
+| Verified     | read, 2026-12-30                                                                                                |
+| Status       | tested                                                                                                          |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/accessibility.spec.ts` —
+  `AA: colour is never the only carrier of meaning`
+
+### RISK-app-slr-70 — The contrast ratio helper returns a wrong ratio
+
+| Field        | Value                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                   |
+| Failure      | The WCAG contrast ratio helper returns a wrong value, so the documented contrast pass flags or clears the wrong pairs. |
+| Impact       | 3 (Moderate): the contrast audit is unreliable; a code fix is needed, and reloading does not recover.                  |
+| Likelihood   | 2 (Unlikely): only an edit to the shared contrast maths reaches it; the helper ships correct today.                    |
+| Tier         | medium                                                                                                                 |
+| Requirements | `REQ-07`                                                                                                               |
+| Red if       | The black-on-white contrast ratio is not 21:1 or the ratio is not symmetric.                                           |
+| Mutation     | Make `contrastRatio` (`packages/styles/src/core/contrast.ts`) return `1` for every pair.                               |
+| Verified     | read, 2026-12-30                                                                                                       |
+| Status       | tested                                                                                                                 |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/validate.test.ts` —
+  `contrastRatio returns the WCAG ratio between two colours`
+
+### RISK-app-slr-71 — The curve-fill contrast gate stops flagging a low-contrast solid fill
+
+| Field        | Value                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                  |
+| Failure      | The app's validator stops checking solid curve fills against their ground, so a low-contrast fill ships while the audit stays silent. |
+| Impact       | 3 (Moderate): low-vision readers cannot read the pair; a code fix is needed, and the audit promise is broken.                         |
+| Likelihood   | 2 (Unlikely): only a vocabulary or validator edit reaches it; every shipped style passes today.                                       |
+| Tier         | medium                                                                                                                                |
+| Requirements | `REQ-07`                                                                                                                              |
+| Red if       | `validateStyle` reports no issue for a solid-fill curve palette below 3:1.                                                            |
+| Mutation     | Make `fillList` in `apps/shift-left-right/src/vocabulary.ts` return `undefined`.                                                      |
+| Verified     | read, 2026-12-30                                                                                                                      |
+| Status       | tested                                                                                                                                |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/validate.test.ts` —
+  `flags curve fills below 3:1 when solid fills carry the curve boundaries`
+
+### RISK-app-slr-72 — A style's text palette drops below 4.5:1
+
+| Field        | Value                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                       |
+| Failure      | A style's text palette drops below 4.5:1 on normal text or 3:1 on large text, so low-vision readers cannot read the label. |
+| Impact       | 3 (Moderate): low-vision readers cannot read the pair; switching style or theme recovers, but the shipped look is wrong.   |
+| Likelihood   | 2 (Unlikely): only a palette edit reaches it; every shipped style passes today.                                            |
+| Tier         | medium                                                                                                                     |
+| Requirements | `REQ-07`                                                                                                                   |
+| Red if       | A rendered text pair in a shipped style is below its WCAG ratio.                                                           |
+| Mutation     | Set `de-stijl`'s light `hint` in `apps/shift-left-right/src/styles/de-stijl.ts` to `#c0c0c0`.                              |
+| Verified     | read, 2026-12-30                                                                                                           |
+| Status       | tested                                                                                                                     |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/validate.test.ts` —
+  `AA: every style reaches 4.5:1 on normal text and 3:1 on large text`
+
+### RISK-app-slr-73 — The style menu loses a style's swatches
+
+| Field        | Value                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                         |
+| Failure      | A style menu entry loses its palette swatches, so the menu cannot preview the looks.          |
+| Impact       | 3 (Moderate): the menu's visible state is wrong; picking the intended style recovers.         |
+| Likelihood   | 2 (Unlikely): only an edit to the shared menu renderer reaches it.                            |
+| Tier         | medium                                                                                        |
+| Requirements | `REQ-02`                                                                                      |
+| Red if       | A style menu entry has no palette swatches.                                                   |
+| Mutation     | Skip the `button.append(swatches)` step in `renderMenuEntries` (`packages/ui/src/chrome.ts`). |
+| Verified     | read, 2026-12-30                                                                              |
+| Status       | tested                                                                                        |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/theme-style.spec.ts` —
+  `offers all seven styles in the header menu`
+
+### RISK-app-slr-74 — The style menu marks the wrong active entry
+
+| Field        | Value                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                              |
+| Failure      | The style menu marks the wrong style as active, so a viewer cannot tell which look is applied.                                     |
+| Impact       | 3 (Moderate): the active look is misidentified; picking the known style again recovers.                                            |
+| Likelihood   | 2 (Unlikely): only an edit to the active-id wiring reaches it.                                                                     |
+| Tier         | medium                                                                                                                             |
+| Requirements | `REQ-02`                                                                                                                           |
+| Red if       | The menu's active entry is not the applied style.                                                                                  |
+| Mutation     | Pass `options.styles.defaultId` instead of `options.styles.activeId()` to `renderMenuEntries` in `packages/ui/src/builder-app.ts`. |
+| Verified     | read, 2026-12-30                                                                                                                   |
+| Status       | tested                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/theme-style.spec.ts` —
+  `marks the active style in the header menu`
+
+### RISK-app-slr-75 — `clampOpacity` stops clamping an opacity into 0.05..1
+
+| Field        | Value                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                        |
+| Failure      | `clampOpacity` stops clamping a curve's opacity into 0.05..1, so an out-of-range link or edit is stored and painted wrongly. |
+| Impact       | 3 (Moderate): the model is visibly wrong or corrupts the shipped preset; reloading or a good link recovers.                  |
+| Likelihood   | 2 (Unlikely): an edit to the model helpers reaches it.                                                                       |
+| Tier         | medium                                                                                                                       |
+| Requirements | `REQ-app-slr-01`                                                                                                             |
+| Red if       | An opacity outside 0.05..1 survives `clampOpacity`.                                                                          |
+| Mutation     | Return the raw value from `clampOpacity` (`src/model/types.ts`).                                                             |
+| Verified     | read, 2026-12-30                                                                                                             |
+| Status       | tested                                                                                                                       |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
+  `rounds to two decimals and clamps into 0.05..1`
+
+### RISK-app-slr-76 — `cloneModel` shares nested arrays with its source
+
+| Field        | Value                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                          |
+| Failure      | `cloneModel` returns nested arrays by reference, so an edit to a clone mutates the preset or another snapshot. |
+| Impact       | 3 (Moderate): the model is visibly wrong or corrupts the shipped preset; reloading or a good link recovers.    |
+| Likelihood   | 2 (Unlikely): an edit to the model helpers reaches it.                                                         |
+| Tier         | medium                                                                                                         |
+| Requirements | `REQ-app-slr-01`                                                                                               |
+| Red if       | A cloned curve's nested array is the same object as its source.                                                |
+| Mutation     | Return `curve.points` by reference from `cloneModel` (`src/model/parse.ts`) instead of mapping each point.     |
+| Verified     | read, 2026-12-30                                                                                               |
+| Status       | tested                                                                                                         |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
+  `deep-copies so the clone can be mutated freely`
+
+### RISK-app-slr-77 — `parseModel` repairs a missing title instead of rejecting the payload
+
+| Field        | Value                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                           |
+| Failure      | `parseModel` repairs a malformed payload field instead of rejecting it, so a malformed link opens half-applied. |
+| Impact       | 3 (Moderate): the model is visibly wrong or corrupts the shipped preset; reloading or a good link recovers.     |
+| Likelihood   | 2 (Unlikely): an edit to the model helpers reaches it.                                                          |
+| Tier         | medium                                                                                                          |
+| Requirements | `REQ-app-slr-01`                                                                                                |
+| Red if       | A payload missing a required title is accepted instead of rejected.                                             |
+| Mutation     | In `parseModel` (`src/model/parse.ts`), default a missing `title` to `''` and drop the title string guard.      |
+| Verified     | read, 2026-12-30                                                                                                |
+| Status       | tested                                                                                                          |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
+  `requires title and yAxisTitle to be present strings`
+
+### RISK-app-slr-78 — An invalid or incompatible share payload is decoded as a model
+
+| Field        | Value                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                               |
+| Failure      | A payload from another model version or one that is not a valid model is handed back as a model instead of rejected, so a bad `#p=` link loads half-applied.                          |
+| Impact       | 3 (Moderate): The user believes the link loaded; the graph on screen is not the shared one, and a reload with a good link recovers.                                                   |
+| Likelihood   | 3 (Possible): any truncated or hand-edited share link reaches this path.                                                                                                              |
+| Tier         | medium                                                                                                                                                                                |
+| Requirements | `REQ-app-slr-01`                                                                                                                                                                      |
+| Red if       | `decodeModel` returns a model for a payload from another version or one that inflates but is not a valid model.                                                                       |
+| Mutation     | In `decodeModel` (`src/model/wire.ts`), return the unvalidated payload (`isWireModel(payload) ? fromWire(payload) : payload`) instead of running the version and `parseModel` checks. |
+| Verified     | read, 2026-12-30                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/wire.test.ts` —
+  `rejects a payload from a different model version`
+- unit — `apps/shift-left-right/tests/unit/wire.test.ts` —
+  `rejects a payload that inflates but is not a valid model`
+
+### RISK-app-slr-79 — An invalid `#p=` opens without the warning banner
+
+| Field        | Value                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                             |
+| Failure      | An invalid, corrupt or incompatible `#p=` payload opens the graph without the warning banner, so the user believes the link loaded. |
+| Impact       | 3 (Moderate): The user believes the link loaded; the graph on screen is not the shared one, and a reload with a good link recovers. |
+| Likelihood   | 3 (Possible): any truncated or hand-edited share link reaches this path.                                                            |
+| Tier         | medium                                                                                                                              |
+| Requirements | `REQ-app-slr-01`                                                                                                                    |
+| Red if       | An invalid `#p=` opens with the warning banner hidden.                                                                              |
+| Mutation     | Make the builder's `invalidHashMessage` empty in `src/builder.ts`, so the shell renders no warning.                                 |
+| Verified     | read, 2026-12-30                                                                                                                    |
+| Status       | tested                                                                                                                              |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` —
+  `shows the banner and the default model for an invalid hash`
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` —
+  `shows the banner and the default model for a corrupt model payload`
+
+### RISK-app-slr-80 — An invalid `#p=` falls back to a partial model instead of the Schematic default
+
+| Field        | Value                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | storage                                                                                                                                    |
+| Failure      | An invalid `#p=` falls back to a partial or different model instead of the Schematic default, so the graph is not the documented fallback. |
+| Impact       | 3 (Moderate): The user believes the link loaded; the graph on screen is not the shared one, and a reload with a good link recovers.        |
+| Likelihood   | 3 (Possible): any truncated or hand-edited share link reaches this path.                                                                   |
+| Tier         | medium                                                                                                                                     |
+| Requirements | `REQ-app-slr-01`                                                                                                                           |
+| Red if       | An invalid `#p=` opens with anything other than the Schematic default.                                                                     |
+| Mutation     | Make `createDefaultModel` in `src/builder.ts` return the Schematic model without its curves (a partial model).                             |
+| Verified     | read, 2026-12-30                                                                                                                           |
+| Status       | tested                                                                                                                                     |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` —
+  `shows the banner and the default model for an invalid hash`
+- gui — `apps/shift-left-right/tests/e2e/boot-url.spec.ts` —
+  `shows the banner and the default model for a corrupt model payload`
+
+### RISK-app-slr-81 — Delete removes the whole curve instead of the selected point
+
+| Field        | Value                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                  |
+| Failure      | With a control point selected, `Delete`/`Backspace` removes the whole curve instead of the point, so the curve is lost. |
+| Impact       | 3 (Moderate): The curve is lost; undo recovers it.                                                                      |
+| Likelihood   | 3 (Possible): every point deletion uses the key.                                                                        |
+| Tier         | medium                                                                                                                  |
+| Requirements | `REQ-app-slr-03`                                                                                                        |
+| Red if       | Delete removes the curve while a point is selected.                                                                     |
+| Mutation     | Make `deleteSelected` fall through to `didRemoveCurve` even when a point is selected (`src/editor/selection.ts`).       |
+| Verified     | read, 2026-12-30                                                                                                        |
+| Status       | tested                                                                                                                  |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/keyboard.spec.ts` —
+  `deletes the selected point, then the selected curve`
+
+### RISK-app-slr-82 — Delete removes a different control point than the selected one
+
+| Field        | Value                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                  |
+| Failure      | With a control point selected, `Delete`/`Backspace` removes a different point than the selected one, so the selected point stays and a neighbour moves. |
+| Impact       | 3 (Moderate): The wrong point goes; undo recovers it.                                                                                                   |
+| Likelihood   | 3 (Possible): every point deletion uses the key.                                                                                                        |
+| Tier         | medium                                                                                                                                                  |
+| Requirements | `REQ-app-slr-03`                                                                                                                                        |
+| Red if       | Delete leaves the selected point in place and removes another.                                                                                          |
+| Mutation     | In `deleteSelected` (`src/editor/selection.ts`), remove the curve's first point instead of the selected point.                                          |
+| Verified     | read, 2026-12-30                                                                                                                                        |
+| Status       | tested                                                                                                                                                  |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/keyboard.spec.ts` —
+  `deletes the selected point, then the selected curve`
+
+### RISK-app-slr-83 — The last curve can be removed, leaving an empty graph
+
+| Field        | Value                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                              |
+| Failure      | At one curve, Delete or the legend ✕ removes it, leaving an empty graph that cannot render or pass `parseModel`.    |
+| Impact       | 3 (Moderate): The model is invalid and the URL round-trip drops it.                                                 |
+| Likelihood   | 2 (Unlikely): needs the minimum and a delete press.                                                                 |
+| Tier         | medium                                                                                                              |
+| Requirements | `REQ-app-slr-03`                                                                                                    |
+| Red if       | The last curve is removed by Delete or its legend ✕.                                                                |
+| Mutation     | Change `canRemoveCurve` (`src/model/curves.ts`) to `model.curves.length >= MIN_CURVES`, removing the minimum guard. |
+| Verified     | read, 2026-12-30                                                                                                    |
+| Status       | tested                                                                                                              |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/model.test.ts` — `cannot remove the last curve`
+- gui — `apps/shift-left-right/tests/e2e/curves.spec.ts` —
+  `keeps the last curve when Delete or its legend badge is pressed`
+
+### RISK-app-slr-84 — The last phase can be removed, leaving an empty phase list
+
+| Field        | Value                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                              |
+| Failure      | At one phase, the hover ✕ removes it, leaving an axis with no phases that cannot render or pass `parseModel`.       |
+| Impact       | 3 (Moderate): The model is invalid and the URL round-trip drops it.                                                 |
+| Likelihood   | 2 (Unlikely): needs the minimum and a delete press.                                                                 |
+| Tier         | medium                                                                                                              |
+| Requirements | `REQ-app-slr-04`                                                                                                    |
+| Red if       | The last phase is removed by its hover ✕.                                                                           |
+| Mutation     | Change `canRemovePhase` (`src/model/phases.ts`) to `model.phases.length >= MIN_PHASES`, removing the minimum guard. |
+| Verified     | read, 2026-12-30                                                                                                    |
+| Status       | tested                                                                                                              |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
+  `didRemovePhase keeps at least one phase and rejects bad indexes`
+- gui — `apps/shift-left-right/tests/e2e/phases.spec.ts` —
+  `keeps the last phase when its hover badge is clicked`
+
+### RISK-app-slr-85 — The alpha row leaves the curve's fill opacity unchanged
+
+| Field        | Value                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                            |
+| Failure      | The picker's alpha row does not write the curve's `opacity`, so the curve stays opaque and overlaps do not blend. |
+| Impact       | 3 (Moderate): The curve is not translucent; overlaps do not blend.                                                |
+| Likelihood   | 2 (Unlikely): needs an opacity-path change.                                                                       |
+| Tier         | medium                                                                                                            |
+| Requirements | `REQ-app-slr-03`                                                                                                  |
+| Red if       | The alpha row leaves `fill-opacity` unchanged.                                                                    |
+| Mutation     | Delete `shape.opacity = clampOpacity(alpha, host.defaultOpacity);` in `packages/ui/src/fill-controls.ts:285`.     |
+| Verified     | read, 2026-12-30                                                                                                  |
+| Status       | tested                                                                                                            |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/color-picker.spec.ts` —
+  `the alpha row is the only opacity control`
+
+### RISK-app-slr-86 — A separate range slider remains in the toolbar
+
+| Field        | Value                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                            |
+| Failure      | A separate range input remains in the toolbar, so the graph has two opacity controls.             |
+| Impact       | 3 (Moderate): the second control disagrees with the alpha row; the user re-picks from the picker. |
+| Likelihood   | 2 (Unlikely): needs a stray toolbar control.                                                      |
+| Tier         | medium                                                                                            |
+| Requirements | `REQ-app-slr-03`                                                                                  |
+| Red if       | A `range` input exists in the editor toolbar.                                                     |
+| Mutation     | Add a stray `<input type="range">` to the toolbar toggles group in `src/editor/toolbar.ts`.       |
+| Verified     | read, 2026-12-30                                                                                  |
+| Status       | tested                                                                                            |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/color-picker.spec.ts` —
+  `the alpha row is the only opacity control`
+
+### RISK-app-slr-87 — A gradient stop colour edit is not painted live
+
+| Field        | Value                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                 |
+| Failure      | Editing a gradient stop updates the picker but not the painted stop, so the chosen colour is not what the curve keeps.                                 |
+| Impact       | 3 (Moderate): The chosen look is not what the curve keeps; the user re-edits it.                                                                       |
+| Likelihood   | 2 (Unlikely): needs a gradient style and a stop edit.                                                                                                  |
+| Tier         | medium                                                                                                                                                 |
+| Requirements | `REQ-app-slr-03`                                                                                                                                       |
+| Red if       | The live gradient stop keeps its old colour while the picker changes.                                                                                  |
+| Mutation     | Make the app `stop` patch a no-op in `apps/shift-left-right/src/editor/domain/fill-controls.ts` instead of writing `stop-color` to the live stop node. |
+| Verified     | read, 2026-12-30                                                                                                                                       |
+| Status       | tested                                                                                                                                                 |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
+  `a gradient keeps one swatch and is edited inside the popover`
+
+### RISK-app-slr-88 — A gradient direction edit is not painted live
+
+| Field        | Value                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                            |
+| Failure      | Editing the gradient angle updates the picker but not the painted ramp, so the chosen direction disappears.       |
+| Impact       | 3 (Moderate): The chosen look is not what the curve keeps; the user re-edits it.                                  |
+| Likelihood   | 2 (Unlikely): needs a gradient style and an angle edit.                                                           |
+| Tier         | medium                                                                                                            |
+| Requirements | `REQ-app-slr-03`                                                                                                  |
+| Red if       | The gradient ramp keeps its old direction while the angle input changes.                                          |
+| Mutation     | Make `gradient.setAngle` a no-op in `packages/ui/src/fill-controls.ts` instead of writing `target.gradientAngle`. |
+| Verified     | read, 2026-12-30                                                                                                  |
+| Status       | tested                                                                                                            |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
+  `a gradient can be given more stops and a direction`
+
+### RISK-app-slr-89 — Adding a gradient stop is not painted live
+
+| Field        | Value                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                            |
+| Failure      | Adding a stop updates the picker but not the painted ramp, so the new stop does not appear.                       |
+| Impact       | 3 (Moderate): The chosen look is not what the curve keeps; the user re-edits it.                                  |
+| Likelihood   | 2 (Unlikely): needs a gradient style and an add-stop press.                                                       |
+| Tier         | medium                                                                                                            |
+| Requirements | `REQ-app-slr-03`                                                                                                  |
+| Red if       | The gradient ramp keeps its old stop count after Add stop.                                                        |
+| Mutation     | Make `gradient.addStop` a no-op in `packages/ui/src/fill-controls.ts` instead of writing `target.gradientColors`. |
+| Verified     | read, 2026-12-30                                                                                                  |
+| Status       | tested                                                                                                            |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
+  `a gradient can be given more stops and a direction`
+
+### RISK-app-slr-90 — A live gradient colour edit closes the popover
+
+| Field        | Value                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                  |
+| Failure      | A live colour edit closes the popover before the gradient edit can be finished.         |
+| Impact       | 3 (Moderate): The edit is interrupted; the user opens the picker again and re-edits it. |
+| Likelihood   | 2 (Unlikely): needs a gradient style and a live edit.                                   |
+| Tier         | medium                                                                                  |
+| Requirements | `REQ-app-slr-03`                                                                        |
+| Red if       | The popover closes while the live colour edit is in progress.                           |
+| Mutation     | Call `picker.close()` from the toolbar `onInput` callback in `src/editor/toolbar.ts`.   |
+| Verified     | read, 2026-12-30                                                                        |
+| Status       | tested                                                                                  |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
+  `a gradient keeps one swatch and is edited inside the popover`
+
+### RISK-app-slr-91 — A live gradient repaint closes the popover
+
+| Field        | Value                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                               |
+| Failure      | A live repaint re-syncs the toolbar and closes the popover before the gradient edit can be finished. |
+| Impact       | 3 (Moderate): The edit is interrupted; the user opens the picker again and re-edits it.              |
+| Likelihood   | 2 (Unlikely): needs a gradient style and an add-stop or angle edit.                                  |
+| Tier         | medium                                                                                               |
+| Requirements | `REQ-app-slr-03`                                                                                     |
+| Red if       | The popover closes during a live fill repaint.                                                       |
+| Mutation     | Call `picker.close()` from the toolbar sync callback in `src/editor/toolbar.ts`.                     |
+| Verified     | read, 2026-12-30                                                                                     |
+| Status       | tested                                                                                               |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
+  `a gradient can be given more stops and a direction`
+
+### RISK-app-slr-92 — The export dialog's Dark choice produces the light file
+
+| Field        | Value                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                             |
+| Failure      | The dialog's Dark choice changes the control but not the produced file, so the user receives the light sheet they did not ask for. |
+| Impact       | 3 (Moderate): The wrong output is noticed on inspection; a fresh export is needed.                                                 |
+| Likelihood   | 3 (Possible): both options are normal dialog choices.                                                                              |
+| Tier         | medium                                                                                                                             |
+| Requirements | `REQ-06`                                                                                                                           |
+| Red if       | A dark export equals the light one or carries the light background.                                                                |
+| Mutation     | Pass `isDark: false` unconditionally from `exportSheet.render` in `src/builder.ts`.                                                |
+| Verified     | read, 2026-12-30                                                                                                                   |
+| Status       | tested                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
+  `honours the colour mode and the transparency option`
+
+### RISK-app-slr-93 — The export dialog's Transparent choice still paints the background
+
+| Field        | Value                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                             |
+| Failure      | The dialog's Transparent choice changes the control but still paints the style's background, so the user receives an opaque sheet. |
+| Impact       | 3 (Moderate): The wrong output is noticed on inspection; a fresh export is needed.                                                 |
+| Likelihood   | 3 (Possible): both options are normal dialog choices.                                                                              |
+| Tier         | medium                                                                                                                             |
+| Requirements | `REQ-06`                                                                                                                           |
+| Red if       | A transparent export still carries the full-sheet ground rect.                                                                     |
+| Mutation     | Pass `isTransparentBackground: false` unconditionally from `exportSheet.render` in `src/builder.ts`.                               |
+| Verified     | read, 2026-12-30                                                                                                                   |
+| Status       | tested                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/shift-left-right/tests/e2e/export.spec.ts` —
+  `honours the colour mode and the transparency option`
+
+### RISK-app-slr-94 — An untitled export reserves the title band
+
+| Field        | Value                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                         |
+| Failure      | With an empty title, the export still reserves the title band, leaving a dead gap at the top of the sheet.                                                     |
+| Impact       | 3 (Moderate): the exported sheet carries a blank band; re-exporting does not shrink it until the code is fixed.                                                |
+| Likelihood   | 2 (Unlikely): only a `hasTitle` edit reaches it.                                                                                                               |
+| Tier         | medium                                                                                                                                                         |
+| Requirements | `REQ-app-slr-09`                                                                                                                                               |
+| Red if       | An untitled export's plot starts below a reserved band.                                                                                                        |
+| Mutation     | Make `hasTitle` in `computeLayout` (`src/render/layout.ts`) treat an empty title as titled: `(model.title ?? '').trim() !== ''` → `model.title !== undefined`. |
+| Verified     | read, 2026-12-30                                                                                                                                               |
+| Status       | tested                                                                                                                                                         |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `reserves the title band while editing and collapses it for an untitled export`
+
+### RISK-app-slr-95 — The editing canvas drops the title band for an untitled graph
+
+| Field        | Value                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                      |
+| Failure      | With an empty title, the editing canvas drops the title band, so the layout jumps when the title is typed.  |
+| Impact       | 3 (Moderate): the canvas jumps while the author types; re-editing does not stop it until the code is fixed. |
+| Likelihood   | 2 (Unlikely): only a `hasTitle` edit reaches it.                                                            |
+| Tier         | medium                                                                                                      |
+| Requirements | `REQ-app-slr-09`                                                                                            |
+| Red if       | An untitled editing canvas's plot starts at the margin with no title band.                                  |
+| Mutation     | Remove the `options.isEditing === true` clause from `hasTitle` in `computeLayout` (`src/render/layout.ts`). |
+| Verified     | read, 2026-12-30                                                                                            |
+| Status       | tested                                                                                                      |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/render.test.ts` —
+  `reserves the title band while editing and collapses it for an untitled export`
+
+### RISK-app-slr-96 — Cloning a model drops a curve's hatch scale
+
+| Field        | Value                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                 |
+| Failure      | Cloning a model drops a curve's optional hatch scale, so the copy paints with the style's default density.                            |
+| Impact       | 3 (Moderate): the cloned graph paints a visibly different fill; re-picking the hatch scale recovers it.                               |
+| Likelihood   | 2 (Unlikely): a valid link can carry either field, but no default path passes a model with it to the clone; a helper edit reaches it. |
+| Tier         | medium                                                                                                                                |
+| Requirements | `REQ-app-slr-01`                                                                                                                      |
+| Red if       | A cloned curve is missing the `patternScale` its source carried.                                                                      |
+| Mutation     | Drop the `patternScale` copy block (`if (curve.patternScale !== undefined)`) from `cloneModel` in `src/model/parse.ts`.               |
+| Verified     | read, 2026-12-30                                                                                                                      |
+| Status       | tested                                                                                                                                |
+
+**Tests**
+
+- unit — `apps/shift-left-right/tests/unit/model.test.ts` —
+  `carries patternScale and gradientAngle without clamping them`
+
+### RISK-app-slr-97 — Cloning a model drops a curve's gradient direction
+
+| Field        | Value                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                 |
+| Failure      | Cloning a model drops a curve's optional gradient direction, so the copy paints with the style's default direction.                   |
+| Impact       | 3 (Moderate): the cloned graph paints a visibly different fill; re-picking the gradient direction recovers it.                        |
+| Likelihood   | 2 (Unlikely): a valid link can carry either field, but no default path passes a model with it to the clone; a helper edit reaches it. |
+| Tier         | medium                                                                                                                                |
+| Requirements | `REQ-app-slr-01`                                                                                                                      |
+| Red if       | A cloned curve is missing the `gradientAngle` its source carried.                                                                     |
+| Mutation     | Drop the `gradientAngle` copy block (`if (curve.gradientAngle !== undefined)`) from `cloneModel` in `src/model/parse.ts`.             |
+| Verified     | read, 2026-12-30                                                                                                                      |
+| Status       | tested                                                                                                                                |
 
 **Tests**
 

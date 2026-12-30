@@ -3,7 +3,7 @@
 The tsdown factory that produces each app's shipped page: the bundle, the shared-then-app stylesheet
 order, the generated shell and the copy/minify hook. A wrong value here is a page a user opens.
 
-Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 untestable.
+Medium+ totals: 17 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 untestable.
 
 | Risk                     | Tier   | Kind           | Status     |
 | ------------------------ | ------ | -------------- | ---------- |
@@ -24,6 +24,7 @@ Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 | `RISK-tool-web-build-15` | medium | export         | tested     |
 | `RISK-tool-web-build-16` | medium | export         | tested     |
 | `RISK-tool-web-build-17` | high   | render         | tested     |
+| `RISK-tool-web-build-18` | high   | render         | tested     |
 
 ### RISK-tool-web-build-01 — The shared chrome sheet loads after the app sheet
 
@@ -132,14 +133,14 @@ Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 | Field        | Value                                                                                                                                                |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Kind         | render                                                                                                                                               |
-| Failure      | `minifyStaticAssets` weakens or drops `removeOptionalTags`, so `dist/<app>/index.html` keeps its `</body>`/`</html>` and every page ships larger.    |
+| Failure      | `minifyStaticAssets` weakens `tagOmission`, so `dist/<app>/index.html` keeps its `</body>`/`</html>` and every page ships larger.                    |
 | Impact       | 3 (Moderate): every shipped page is larger and slower to fetch and parse, so a core page-load flow is slowed; a rebuild with the option restores it. |
 | Likelihood   | 2 (Unlikely): only an edit to the hook or the minifier options reaches it.                                                                           |
 | Tier         | medium                                                                                                                                               |
 | Requirements | `REQ-tool-web-build-04`                                                                                                                              |
 | Red if       | A copied page carries `</body>` or `</html>`.                                                                                                        |
-| Mutation     | Remove `removeOptionalTags: true` from the HTML minifier options (`tools/web-build/src/tsdown.ts:207`); `verifyMinifiedAssets()` then reds.          |
-| Verified     | probe (node tmp/probe-buildcfg/tools/dist/verify-build.js, red), 2026-12-11                                                                          |
+| Mutation     | Set `tagOmission: false` in the HTML minifier options (`minifyStaticAssets` in `tools/web-build/src/tsdown.ts`); `verifyMinifiedAssets()` then reds. |
+| Verified     | probe (`node tools/dist/verify-build.js`, exit 1 on the three builders), 2026-12-30                                                                  |
 | Status       | tested                                                                                                                                               |
 
 **Tests**
@@ -354,7 +355,7 @@ Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 | Tier         | high                                                                                                                                                                                                           |
 | Requirements | `REQ-tool-web-build-03`                                                                                                                                                                                        |
 | Red if       | The real shared template's placeholder set no longer equals `SHELL_VALUE_KEYS` plus `SHELL_OPTION_KEYS`.                                                                                                       |
-| Mutation     | Remove `id="{{CANVAS_ID}}"` from the canvas section in `packages/ui/src/app-shell.html:109`, so the template-declares case reds at `expect(found).toEqual(declared)` (`shell-contract.test.ts:101`).           |
+| Mutation     | Remove `id="{{CANVAS_ID}}"` from the canvas section in `packages/ui/src/app-shell.html:109`, so the template-declares case reds at `expect(found).toEqual(declared)` (`shell-contract.test.ts:103`).           |
 | Verified     | read, 2026-12-30                                                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                                                         |
 
@@ -363,3 +364,24 @@ Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 - unit — `tools/web-build/tests/unit/shell-contract.test.ts` — "RISK-tool-web-build-02 /
   RISK-tool-web-build-03 the shell is generated, not copied > the template declares exactly the
   typed values plus the shell-rendered options"
+
+### RISK-tool-web-build-18 — A malformed page minifies green and ships empty or partial
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                                                                                                                                              |
+| Failure      | A malformed shell template or app HTML page (for example an unterminated attribute quote or a stray end tag) returns minifier parse diagnostics, but the minification step discards them and writes the returned partial markup, so the build succeeds with an empty or truncated `dist/<app>/index.html` instead of failing.                                       |
+| Impact       | 4 (Major): the shipped page is blank or missing content and does not boot; fixing the markup and rebuilding recovers.                                                                                                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): a malformed markup edit to the shared shell template (or a future no-shell app's `src/index.html`); every normal build runs on well-formed HTML today.                                                                                                                                                                                                |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                |
+| Requirements | `REQ-tool-web-build-04`                                                                                                                                                                                                                                                                                                                                             |
+| Red if       | A malformed page whose minification returns parse diagnostics is written as an empty or truncated `index.html` and the build succeeds instead of rejecting with the diagnostics.                                                                                                                                                                                    |
+| Mutation     | Delete the `errors` check (`if (errors !== undefined && errors.length > 0) { throw … }`) in `minifyStaticAssets` (`tools/web-build/src/tsdown.ts:209-213`), so the returned `code` is written unconditionally; the malformed-page case reds at `expect(minifyStaticAssets(output)).rejects.toThrow(...)` (`tools/web-build/tests/unit/shell-contract.test.ts:188`). |
+| Verified     | read, 2026-12-30 (re-derived at tree 323788b58a3f; `shell-contract.test.ts` 11 passed; guard delete reds at :188)                                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `tools/web-build/tests/unit/shell-contract.test.ts` — "RISK-tool-web-build-18 a malformed
+  page fails minification instead of shipping empty > rejects with the minifier diagnostics and
+  leaves the malformed page unwritten"

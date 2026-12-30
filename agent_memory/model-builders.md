@@ -36,7 +36,11 @@ render, editor, styles) built from the shared packages; shared code is bundled a
   The `verify:baselines` task reports baseline drift in
   `tmp/gate/<id>/verify-parallel/verify-baselines.log`, and an intentional reseed is signalled only
   by `GATE_BASELINE_RESEED=1` on the gate run, after which the drift task lists the moved paths and
-  passes.
+  passes. A moved baseline another live ticket claims by exact repo-relative path in its `## Work`
+  or `### Changed` is logged as ignored and excluded from the drift decision (`splitSiblingDrift` in
+  `tools/baseline-drift/src/verify-baseline-drift.ts`), so an uncommitted sibling reseed does not
+  block unrelated tickets; an unclaimed moved baseline still fails closed without
+  `GATE_BASELINE_RESEED=1`.
 - **The `classic` light/dark visual baselines are the control pair for a reseed:** a `classic` pair
   that did not move usually proves the reseed is only what the ticket claims.
 - `packages/builder/src/payload.ts` (not `hash.ts`) is the `#p=` envelope; the FNV-1a seed hash in

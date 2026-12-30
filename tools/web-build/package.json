@@ -16,14 +16,13 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "clean-css": "catalog:",
-    "html-minifier-terser": "catalog:"
+    "@swc/html": "catalog:",
+    "clean-css": "catalog:"
   },
   "devDependencies": {
     "@repo/harness-test-config": "workspace:*",
     "@repo/harness-typescript-config": "workspace:*",
     "@types/clean-css": "catalog:",
-    "@types/html-minifier-terser": "catalog:",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "tsrs": "catalog:",

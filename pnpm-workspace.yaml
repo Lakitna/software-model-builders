@@ -7,19 +7,22 @@ packages:
 # One toolchain version per package across the whole workspace. The workspace `typescript` version
 # leads; select it as the editor's TypeScript version so IDE and CLI share one compiler.
 catalog:
-    '@playwright/test': ^1.64.1
+    '@playwright/test': ^1.66.1
+    '@swc/html': ^1.16.32
     '@types/clean-css': ^4.2.11
-    '@types/html-minifier-terser': ^7.0.2
-    '@types/node': ^26.6.5
+    '@types/node': ^26.6.12
     clean-css: ^5.3.3
-    html-minifier-terser: ^7.2.0
-    knip: ^6.42.1
-    oxfmt: ^0.83.0
-    oxcruise: 0.8.0
-    oxlint: 1.98.0
-    purgecss: ^8.0.0
+    knip: ^6.59.0
+    oxfmt: ^0.85.0
+    oxcruise: 0.10.0
+    oxlint: 1.100.0
+    purgecss: ^9.1.0
     secretlint: ^15.5.0
-    tsdown: ^0.23.11
+    tsdown: ^0.23.13
     tsrs: 7.1.0
     typescript: ^7.1.0
-    vitest: ^5.0.5
+    vitest: ^5.1.2
+
+overrides:
+    terser: '>=5.51.3 <6'
+    vite: '>=8.3.7 <9'

@@ -5,12 +5,13 @@
  * The pure halves are here: the bundle shape, the sheet order, and rendering the shared shell
  * (including the typedef that keeps `values` honest). Minification (RISK-tool-web-build-06) is an
  * output check proven by `verify:dist`, which asserts the copied CSS carries no comments or line
- * breaks and the copied HTML no optional closing tags; the watch-mode blind spot
- * (RISK-tool-web-build-07) is documentation. They are `RISK-tool-web-build-06` and `-07` in the
- * ledger, so the ledger's `Requirements` row names them rather than the requirement being faked
- * with a test.
+ * breaks and the copied HTML no optional closing tags; the parsed-diagnostics guard for a malformed
+ * page (RISK-tool-web-build-18) is a unit case here that drives the real `@swc/html` minifier and
+ * requires the diagnostic throw; the watch-mode blind spot (RISK-tool-web-build-07) is
+ * documentation. They are `RISK-tool-web-build-06`, `-07` and `-18` in the ledger, so the ledger's
+ * `Requirements` row names them rather than the requirement being faked with a test.
  */
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +23,7 @@ import {
     DEFAULT_SHELL_TEMPLATE,
     defineWebBuild,
     joinSheets,
+    minifyStaticAssets,
     renderShell,
     SHELL_OPTION_KEYS,
     SHELL_VALUE_KEYS,
@@ -166,5 +168,30 @@ describe('RISK-tool-web-build-09 shell options are built, not typed', () => {
 
         expect(shell.template).toBe('custom.html');
         expect(shell.exportOptions).toEqual([{ id: 'legend', label: 'Include legend' }]);
+    });
+});
+
+describe('RISK-tool-web-build-18 a malformed page fails minification instead of shipping empty', () => {
+    it('rejects with the minifier diagnostics and leaves the malformed page unwritten', async () => {
+        const directory = await mkdtemp(path.join(tmpdir(), 'web-build-minify-'));
+        const previous = process.cwd();
+        try {
+            await mkdir(path.join(directory, 'src'), { recursive: true });
+            await mkdir(path.join(directory, 'dist', 'web'), { recursive: true });
+            await writeFile(path.join(directory, 'src', 'styles.css'), 'body { color: red; }');
+            const malformed = '<html><body><div title="unterminated></div></body></html>';
+            const output = path.join(directory, 'dist', 'web');
+            const htmlPath = path.join(output, 'index.html');
+            await writeFile(htmlPath, malformed);
+            process.chdir(directory);
+
+            await expect(minifyStaticAssets(output)).rejects.toThrow(
+                /minifyStaticAssets could not minify .*index\.html: .*Eof in tag/u
+            );
+            expect(await readFile(htmlPath, 'utf8')).toBe(malformed);
+        } finally {
+            process.chdir(previous);
+            await rm(directory, { recursive: true, force: true });
+        }
     });
 });

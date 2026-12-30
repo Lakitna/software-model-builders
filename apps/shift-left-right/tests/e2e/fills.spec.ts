@@ -180,6 +180,8 @@ test.describe('RISK-app-slr-19 curve fills', () => {
         // Live: the popover is still open, and the hatch paint and the edge have both moved.
         await expect(tile).toHaveAttribute('stroke', '#123456');
         await expect(edge).toHaveAttribute('stroke', '#123456');
+        // Still a pattern fill, not a solid colour painted over the band.
+        await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-pat-0)');
         await expect(popover).toBeVisible();
 
         await page.keyboard.press('Escape');

@@ -141,6 +141,22 @@ test.describe('RISK-app-slr-06 curve editing', () => {
         await expect(page.locator('#graph-container .curve-fill')).toHaveCount(3);
     });
 
+    test('keeps the last curve when Delete or its legend badge is pressed', async ({ page }) => {
+        await gotoApp(page);
+        await selectCurve(page, 0);
+        await clickRevealedBadge(page, '.legend-block', '[data-curve-remove="2"]');
+        await clickRevealedBadge(page, '.legend-block', '[data-curve-remove="1"]');
+        await expect(page.locator('#graph-container .curve-fill')).toHaveCount(1);
+
+        await page.keyboard.press('Delete');
+        await expect(page.locator('#graph-container .curve-fill')).toHaveCount(1);
+        await expect(page.locator('.legend-block')).toHaveCount(1);
+
+        await clickRevealedBadge(page, '.legend-block', '[data-curve-remove="0"]');
+        await expect(page.locator('#graph-container .curve-fill')).toHaveCount(1);
+        await expect(page.locator('.legend-block')).toHaveCount(1);
+    });
+
     test('switches a curve between a smooth spline and straight segments', async ({ page }) => {
         await gotoApp(page);
         await selectCurve(page);

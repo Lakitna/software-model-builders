@@ -134,7 +134,7 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   `@repo/harness-workspace-state`, an importable JIT package under `harness/`. This is why
   `tree-state.ts` is not under `tools/` or under `harness/board`.
 - **Boundaries (`pnpm boundaries`):** `oxcruise apps harness packages tools` with
-  `oxcruise.config.ts` (pinned exactly `0.8.0`, pre-1.0) cruises `apps`, `harness`, `packages` and
+  `oxcruise.config.ts` (pinned exactly `0.10.0`, pre-1.0) cruises `apps`, `harness`, `packages` and
   `tools`. Product members (apps, packages, tools) may import `@repo/harness-*` public entries; no
   harness member imports an app, package or tool; no package imports an app or a tool; no app
   imports another app; no tool imports an app or another tool; no app, package or tool `src/`

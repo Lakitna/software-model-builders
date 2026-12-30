@@ -146,9 +146,13 @@ remove a stale `dep-signoff` when the dependency target changes, and never adds 
 record. The Analyzer preserves the section verbatim; no other role rewrites it.
 
 **Scope.** Sign-off covers a new direct third-party package only: a new package name in a
-`package.json` dependency or devDependency, or a new catalog entry in `pnpm-workspace.yaml`. It
-covers no workspace package and no version bump. Major or minor upgrades come from an
-Orchestrator-dispatched audit, not a ticket sign-off.
+`package.json` dependency or devDependency, or a new package name entering via the
+`pnpm-workspace.yaml` catalog. It covers no workspace package and no version or range bump; a range
+change or version bump of an existing package is an upgrade, not sign-off. Moving an
+already-declared direct package's existing range into the catalog under the same package name is not
+a new direct third-party package and needs no `dep-review` or `dep-signoff`; a new package name in
+the catalog does. Major or minor upgrades come from an Orchestrator-dispatched audit, not a ticket
+sign-off.
 
 **Readiness rule.** The Analyzer waits for an approved sign-off and alone moves
 `to-analyze → to-plan`. The Planner checks the sign-off before merging or promoting a `dep-review`
