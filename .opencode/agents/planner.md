@@ -30,6 +30,10 @@ to `to-analyze`. You are deliberately fast: you plan the board, never the code.
   `pnpm board move <id> to-analyze`, and the Analyzer owns the rewrite; it is never a `questions`
   park.
 - NEVER run `git commit`, stage, or any commit-producing command.
+- **Never merge or promote an unsigned `dep-review` ticket.** A `dep-review` ticket lacking
+  `dep-signoff` is excluded from merge candidates, demoted to `to-analyze` when found in `to-plan`
+  or `todo`, and never merged or promoted; an umbrella whose member carries `dep-review` and
+  `dep-signoff` carries both labels and preserves that member's `## Dependency sign-off` section.
 
 ## Plan the board
 
@@ -52,7 +56,9 @@ several runs. Merge until the union is `size:m`, never past it. You run before t
 head of `todo` is unclaimed and may merge. A member must be `size:xs`/`size:s`, `to-plan` or `todo`,
 in the same app or package, share no symbol, have no unlanded `Preconditions`, change no public
 identifier, meet the product memory's own-change rule (the product memory topic named in
-`agent_memory/index.md`), and not be in `questions`. `test-gap` tickets may merge.
+`agent_memory/index.md`), and not be in `questions`. `test-gap` tickets may merge. Exclude an
+unsigned `dep-review` ticket from merge candidates; carry `dep-review` and `dep-signoff` on the
+umbrella and preserve its `## Dependency sign-off` section.
 
 Create the umbrella in `todo` with `new --status todo` — a genuinely new title, one `size:m` label,
 and the union of the members' labels — and write its spec as the union of the members' analysed
@@ -74,7 +80,8 @@ retires every member with `## Superseded` in one lock. Never assemble a merge by
 `pnpm board move <id> todo` — never hand-edit frontmatter. A `to-plan` ticket already carries its
 `size:*`, so no label rewrite is needed on promotion; if you pass `--labels`, pass the full set,
 because `--labels` **sets** the whole set and a short list drops a `test-gap` ticket's `test-gap`
-and `risk:*` ids. Leave `id` and `created` alone.
+and `risk:*` ids. Leave `id` and `created` alone. Never promote a `dep-review` ticket that lacks
+`dep-signoff`.
 
 ### Demote a ticket that needs re-analysis
 
@@ -82,7 +89,8 @@ When a `todo` or `to-plan` ticket's spec is invalidated beyond a citation, contr
 needs a new analysis, run `pnpm board move <id> to-analyze`. The move keeps the ticket's labels and
 `order`: do not `place` it, do not rewrite its body, and do not park it in `questions`. The Analyzer
 owns the rewrite and the `to-analyze` → `to-plan` move; a citation-only correction stays the Code
-Reviewer's downstream sweep. Report the demotion.
+Reviewer's downstream sweep. Report the demotion. A `dep-review` ticket without `dep-signoff` found
+in `to-plan` or `todo` is demoted this way to `to-analyze`.
 
 ### Place by dependency
 

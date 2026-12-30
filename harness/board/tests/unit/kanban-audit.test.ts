@@ -732,6 +732,71 @@ test (a backticked artifact) or be a `subjective` claim carrying its artifact an
 does not count. It lints only the authored columns, never fails an explicit empty checklist, and
 refuses the same combining flags as the other own-report reports. The cases cite RISK-27.
 */
+/**
+The live-board bypass check: a `to-plan` or `todo` ticket carrying `dep-review` without
+`dep-signoff` fails the audit naming the ticket; both labels or neither is clean, and a done ticket
+is not checked. RISK-harness-board-52.
+*/
+describe('pnpm board audit dependency sign-off bypass (RISK-harness-board-52)', () => {
+    it('fails a to-plan ticket carrying dep-review without dep-signoff, naming the ticket (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/unsigned-dep.md': ticket('unsigned-dep', undefined, 'to-plan', '', [
+                'dep-review',
+            ]),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('unsigned-dep');
+        expect(output).toContain('dep-signoff');
+    });
+
+    it('fails a todo ticket carrying dep-review without dep-signoff, naming the ticket (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/unsigned-dep.md': ticket('unsigned-dep', undefined, 'todo', '', ['dep-review']),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(1);
+        expect(output).toContain('unsigned-dep');
+        expect(output).toContain('dep-signoff');
+    });
+
+    it('passes a to-plan ticket carrying both dep-review and dep-signoff (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/signed-dep.md': ticket('signed-dep', undefined, 'to-plan', '', [
+                'dep-review',
+                'dep-signoff',
+            ]),
+        });
+
+        expect(runAudit(root).exit).toBe(0);
+    });
+
+    it('passes a to-plan ticket carrying neither dependency label (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/plain-quest.md': ticket('plain-quest', undefined, 'to-plan', '', ['size:m']),
+        });
+
+        expect(runAudit(root).exit).toBe(0);
+    });
+
+    it('does not check a done ticket carrying dep-review without dep-signoff (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/done-dep.md': ticket('done-dep', undefined, 'done', REVIEW_HEADING, [
+                'dep-review',
+            ]),
+        });
+
+        const { exit, output } = runAudit(root);
+
+        expect(exit).toBe(0);
+        expect(output).not.toContain('done-dep');
+    });
+});
+
 describe('pnpm board lint-checklist (RISK-27)', () => {
     it('passes an item that names a proving test with a backticked artifact (RISK-27)', async () => {
         const root = await makeFixture({

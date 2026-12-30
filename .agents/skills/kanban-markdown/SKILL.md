@@ -87,7 +87,12 @@ pnpm board coverage-handoff resolve <ticket-id> <coverage-handoff-id> --outcome 
 - `new` derives the id, the `order` key and every timestamp, and **appends** to the column.
 - A `move` or `new` into `to-plan` refuses unless the ticket carries exactly one of the five
   `size:*` labels. The guard judges the resulting set, so a `move --labels` must leave exactly one
-  `size:*`.
+  `size:*`. It also refuses a `dep-review` ticket lacking `dep-signoff`; the guard judges the
+  resulting set, so a `move --labels` must leave `dep-signoff` on the ticket. `dep-review` marks a
+  spec that needs a new direct third-party package; `dep-signoff` is set only with an approved
+  `## Dependency sign-off` section on the ticket. A ticket with neither label, or with both, is
+  unaffected, and leaving `to-plan` is unguarded. `merge` refuses an unsigned `dep-review` member or
+  umbrella, and `pnpm board merge-candidates` omits an unsigned `dep-review` ticket.
 - `place` is the only way to change queue position; it renumbers that column.
 - `merge <umbrella-id> <member-id> <member-id>...` places the umbrella at the earliest member's
   position and retires each member with a `## Superseded — <timestamp>` close and a `superseded`

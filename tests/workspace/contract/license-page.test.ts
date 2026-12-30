@@ -31,7 +31,7 @@ function bundledFamilies(): string[] {
 function bundledNotices(): { family: string; notice: string }[] {
     const packageByFamily = new Map<string, string>();
     for (const match of BUILD_FONT.matchAll(
-        /\{ pkg: '(?<pkg>[^']+)', family: '(?<family>[^']+)'/gu,
+        /\{ pkg: '(?<pkg>[^']+)', family: '(?<family>[^']+)'/gu
     )) {
         const { groups } = match;
         if (groups === undefined) {
@@ -42,33 +42,26 @@ function bundledNotices(): { family: string; notice: string }[] {
             packageByFamily.set(family, pkg);
         }
     }
-    return nonEmpty(bundledFamilies(), 'bundled font families').map(
-        (family) => {
-            const pkg = packageByFamily.get(family);
-            if (pkg === undefined) {
-                throw new Error(
-                    `no MANIFEST package for bundled family ${family}`,
-                );
-            }
-            const [firstLine] = read(
-                `packages/fonts/node_modules/@fontsource/${pkg}/LICENSE`,
-            ).split(/\r?\n/u);
-            const [notice] = (firstLine ?? '').split(/\s+\S+\.ttf:/u);
-            return { family, notice: notice ?? '' };
-        },
-    );
+    return nonEmpty(bundledFamilies(), 'bundled font families').map((family) => {
+        const pkg = packageByFamily.get(family);
+        if (pkg === undefined) {
+            throw new Error(`no MANIFEST package for bundled family ${family}`);
+        }
+        const [firstLine] = read(`packages/fonts/node_modules/@fontsource/${pkg}/LICENSE`).split(
+            /\r?\n/u
+        );
+        const [notice] = (firstLine ?? '').split(/\s+\S+\.ttf:/u);
+        return { family, notice: notice ?? '' };
+    });
 }
 
 describe('RISK-113 a bundled font family is missing from the license page', () => {
     it('names every bundled font family and its copyright notice', () => {
         for (const { family, notice } of bundledNotices()) {
+            expect(LICENSE_PAGE, `${family} is missing from site/licenses.html`).toContain(family);
             expect(
                 LICENSE_PAGE,
-                `${family} is missing from site/licenses.html`,
-            ).toContain(family);
-            expect(
-                LICENSE_PAGE,
-                `${family}'s copyright notice is missing from site/licenses.html`,
+                `${family}'s copyright notice is missing from site/licenses.html`
             ).toContain(notice);
         }
     });
@@ -81,7 +74,54 @@ describe('RISK-113 a bundled font family is missing from the license page', () =
         expect(LICENSE_PAGE).toContain('href="./"');
         expect(LICENSE_PAGE).toContain('← Back');
         expect(read('site/index.html')).toContain(
-            'href="./licenses.html">License acknowledgements</a>',
+            'href="./licenses.html">License acknowledgements</a>'
         );
+    });
+});
+
+/** The markup inside a page's single `<footer>` element, or a failure naming the source. */
+function footerMarkup(html: string, source: string): string {
+    const match = /<footer\b[^>]*>(?<body>[\s\S]*?)<\/footer>/u.exec(html);
+    const groups = match === null ? undefined : match.groups;
+    const body = groups === undefined ? undefined : groups.body;
+    if (body === undefined) {
+        throw new Error(`${source} has no footer`);
+    }
+    return body;
+}
+
+describe('RISK-114 a footer omits the CC BY 4.0 statement or the license acknowledgements link', () => {
+    it('carries the statement and the license acknowledgements link in both footers', () => {
+        const landing = footerMarkup(read('site/index.html'), 'site/index.html');
+        const builder = footerMarkup(
+            read('packages/ui/src/app-shell.html'),
+            'packages/ui/src/app-shell.html'
+        );
+
+        for (const [source, footer, acknowledgements] of [
+            ['site/index.html', landing, 'href="./licenses.html">License acknowledgements</a>'],
+            [
+                'packages/ui/src/app-shell.html',
+                builder,
+                'href="../licenses.html">License acknowledgements</a>',
+            ],
+        ] as const) {
+            expect(footer, `${source} footer omits the CC BY 4.0 statement`).toContain(
+                'This work is licensed under'
+            );
+            expect(footer, `${source} footer omits the CC BY 4.0 link`).toContain(
+                'href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0'
+            );
+            expect(footer, `${source} footer omits the license acknowledgements link`).toContain(
+                acknowledgements
+            );
+            expect(
+                footer,
+                `${source} footer does not put the license acknowledgements link on its own line`
+            ).toMatch(
+                /<br\b[^>]*>\s*<a\b[^>]*href="[^"]*licenses\.html">License acknowledgements<\/a>/u
+            );
+        }
+        expect(landing).toContain('href="./licenses.html">License acknowledgements</a>');
     });
 });

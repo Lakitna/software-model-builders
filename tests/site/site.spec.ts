@@ -157,6 +157,21 @@ test.describe('landing page', () => {
         await expect(page).toHaveTitle('License acknowledgements');
         await expect(page.getByText('SIL Open Font License, Version 1.1')).toBeVisible();
     });
+
+    test('a builder footer carries the CC BY 4.0 statement and links to the license acknowledgements page', async ({
+        page,
+    }) => {
+        await page.goto('/test-pyramid/');
+        const footer = page.locator('footer');
+        await expect(footer).toContainText('This work is licensed under');
+        await expect(footer).toContainText('CC BY 4.0');
+        await footer.getByRole('link', { name: 'License acknowledgements' }).click();
+        await expect(page).toHaveURL(/\/licenses\.html$/u);
+        await expect(
+            page.getByRole('heading', { level: 1, name: 'License acknowledgements' })
+        ).toBeVisible();
+        await expect(page.getByText('SIL Open Font License, Version 1.1')).toBeVisible();
+    });
 });
 
 test.describe('deep links on the assembled site', () => {

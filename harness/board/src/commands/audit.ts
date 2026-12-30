@@ -2,8 +2,9 @@
  * `audit`: the backstop for a close the writer never saw. Every ticket in a closing column is checked
  * for the review section that records its close, and every concrete gate-record citation is checked
  * against the record on disk — its ticket, its non-zero exit, and, for an `owner-review` ticket only,
- * the checkout the record pinned. Read-only: it prints findings to stderr and exits 1, or a clean
- * line to stdout and exits 0.
+ * the checkout the record pinned. It also reports a live `to-plan`/`todo` ticket carrying
+ * `dep-review` without `dep-signoff` as a bypass. Read-only: it prints findings to stderr and exits
+ * 1, or a clean line to stdout and exits 0.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -15,6 +16,7 @@ import {
     closingRefusal,
     hasClosingSection,
     isAbandonedWontfix,
+    isUnsignedDependency,
 } from '../model/policy.ts';
 import { readBoard, type Ticket } from '../board/read.ts';
 import { BoardError, isRecord } from '../board/utility.ts';
@@ -28,6 +30,7 @@ const USAGE = `Usage:
   is foreign, undiscussed, missing for an owner-review ticket, or — for an
   owner-review ticket only — no longer matches the checkout (see agent_memory/build.md, "A gate record is per ticket").
   A done ticket's record is history, present or pruned.
+  Fail when a to-plan or todo ticket carries dep-review without dep-signoff.
   An abandoned \`## Wontfix\` done ticket is skipped entirely.
   Read-only; prints findings to stderr and exits 1.
 
@@ -132,6 +135,15 @@ function auditClosedTickets(
         if (misplaced !== undefined) {
             refusals.push(misplaced);
         }
+        if (
+            ticket.folder !== 'archived' &&
+            (ticket.status === 'to-plan' || ticket.status === 'todo')
+        ) {
+            if (isUnsignedDependency(ticket.labels)) {
+                refusals.push(unsignedDependencyRefusal(ticket));
+            }
+            continue;
+        }
         if (!CLOSING_STATUSES.includes(ticket.status ?? '')) {
             continue;
         }
@@ -160,9 +172,17 @@ function auditClosedTickets(
         return 1;
     }
     context.out(
-        'Clean: no closed ticket lacks a review section, and every cited gate record is present when its ticket is owner-review, names the ticket, discusses any non-zero exit, and still matches the checkout while its ticket is owner-review.'
+        'Clean: no closed ticket lacks a review section, no to-plan or todo ticket carries dep-review without dep-signoff, and every cited gate record is present when its ticket is owner-review, names the ticket, discusses any non-zero exit, and still matches the checkout while its ticket is owner-review.'
     );
     return 0;
+}
+
+/**
+ * The live-board bypass: a `dep-review` ticket in `to-plan` or `todo` without `dep-signoff` was
+ * written by a path that skipped the writer's guard, so the audit names it like a close finding.
+ */
+function unsignedDependencyRefusal(ticket: Ticket): string {
+    return `${ticket.id}: carries dep-review without dep-signoff in ${ticket.status}; the dependency-auditor signs off before a dep-review ticket enters to-plan, or demote it to to-analyze.`;
 }
 
 /**

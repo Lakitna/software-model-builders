@@ -49,6 +49,17 @@ export interface ClosingRefusalInput {
 }
 
 /**
+ * Whether a label set marks a dependency ticket the dependency-auditor has not signed off:
+ * `dep-review` means the spec needs a new direct third-party package, and only the signed ticket
+ * carries `dep-signoff`. The one predicate keeps the pair in one place for `move`, `new`, `merge`,
+ * `merge-candidates` and the `audit` bypass report (`agent_memory/process.md` § "Dependency
+ * readiness and sign-off").
+ */
+export function isUnsignedDependency(labels: readonly string[]): boolean {
+    return labels.includes('dep-review') && !labels.includes('dep-signoff');
+}
+
+/**
  * The refusal message when a status move would close a ticket without a section recording why, or
  * `undefined` when the move is allowed.
  */

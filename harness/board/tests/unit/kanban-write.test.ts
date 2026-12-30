@@ -1354,6 +1354,244 @@ describe('pnpm board move guards the to-plan size (RISK-28)', () => {
 });
 
 /**
+A ticket whose spec needs a new direct third-party package (`dep-review`) enters `to-plan`, merges
+or appears in `merge-candidates` only after the dependency-auditor signs it off (`dep-signoff`); the
+audit reports a live `to-plan` or `todo` bypass. RISK-harness-board-52.
+*/
+describe('pnpm board dependency sign-off guards (RISK-harness-board-52)', () => {
+    it('refuses a move into to-plan with dep-review and no dep-signoff (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/unsigned-dep.md': mergeFixtureTicket('unsigned-dep', 'to-analyze', 'a01', [
+                'size:m',
+                'dep-review',
+            ]),
+        });
+
+        const { exit, output } = runWrite(
+            root,
+            'move',
+            'unsigned-dep',
+            'to-plan',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('unsigned-dep');
+        expect(output).toContain('missing dep-signoff');
+        expect(output).toContain('dependency-auditor');
+        expect(output).toContain('to-analyze');
+        const text = await readFile(path.join(root, 'board', 'unsigned-dep.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"to-analyze"');
+    });
+
+    it('moves into to-plan when move --labels adds dep-signoff (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/unsigned-dep.md': mergeFixtureTicket('unsigned-dep', 'to-analyze', 'a01', [
+                'size:m',
+                'dep-review',
+            ]),
+        });
+
+        const { exit } = runWrite(
+            root,
+            'move',
+            'unsigned-dep',
+            'to-plan',
+            '--labels',
+            'size:m,dep-review,dep-signoff',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        const text = await readFile(path.join(root, 'board', 'unsigned-dep.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"to-plan"');
+        expect(fieldOf(text, 'labels')).toContain('dep-signoff');
+    });
+
+    it('refuses new --status to-plan with dep-review and no dep-signoff, writing nothing (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({ 'board/.keep': '' });
+
+        const { exit, output } = runWrite(
+            root,
+            'new',
+            '--title',
+            'Unsigned dependency',
+            '--status',
+            'to-plan',
+            '--labels',
+            'size:m,dep-review',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('missing dep-signoff');
+        expect(output).toContain('dependency-auditor');
+        const files = await readdir(path.join(root, 'board'), { recursive: true });
+        expect(files.filter((file) => file.endsWith('.md'))).toEqual([]);
+    });
+
+    it('accepts new --status to-plan with both dep-review and dep-signoff (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({ 'board/.keep': '' });
+
+        const { exit } = runWrite(
+            root,
+            'new',
+            '--title',
+            'Signed dependency',
+            '--status',
+            'to-plan',
+            '--labels',
+            'size:m,dep-review,dep-signoff',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(0);
+        const written = await otherTicketFile(root, []);
+        const text = await readFile(path.join(root, 'board', written), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"to-plan"');
+        expect(fieldOf(text, 'labels')).toContain('dep-review');
+        expect(fieldOf(text, 'labels')).toContain('dep-signoff');
+    });
+
+    it('leaves a to-plan move with neither dependency label unaffected (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/plain.md': mergeFixtureTicket('plain', 'to-analyze', 'a01', ['size:s']),
+        });
+
+        const { exit } = runWrite(root, 'move', 'plain', 'to-plan', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        const text = await readFile(path.join(root, 'board', 'plain.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"to-plan"');
+    });
+
+    it('leaves a to-plan move carrying both dep-review and dep-signoff unaffected (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/signed.md': mergeFixtureTicket('signed', 'to-analyze', 'a01', [
+                'size:s',
+                'dep-review',
+                'dep-signoff',
+            ]),
+        });
+
+        const { exit } = runWrite(root, 'move', 'signed', 'to-plan', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        const text = await readFile(path.join(root, 'board', 'signed.md'), 'utf8');
+        expect(fieldOf(text, 'status')).toBe('"to-plan"');
+    });
+
+    it('refuses a merge with an unsigned dep-review member, leaving the board bytes unchanged (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/merge-umbrella.md': mergeFixtureTicket('merge-umbrella', 'todo', 'a05', [
+                'tooling',
+                'size:m',
+            ]),
+            'board/merge-member-one.md': mergeFixtureTicket('merge-member-one', 'to-plan', 'a01', [
+                'bug',
+                'size:s',
+                'dep-review',
+            ]),
+            'board/merge-member-two.md': mergeFixtureTicket('merge-member-two', 'to-plan', 'a02', [
+                'area',
+                'size:xs',
+            ]),
+        });
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            'merge-umbrella',
+            'merge-member-one',
+            'merge-member-two',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('merge-member-one');
+        expect(output).toContain('missing dep-signoff');
+        expect(output).toContain('dependency-auditor');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('refuses a merge with an unsigned dep-review umbrella, leaving the board bytes unchanged (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/merge-umbrella.md': mergeFixtureTicket('merge-umbrella', 'todo', 'a05', [
+                'tooling',
+                'size:m',
+                'dep-review',
+            ]),
+            'board/merge-member-one.md': mergeFixtureTicket('merge-member-one', 'to-plan', 'a01', [
+                'bug',
+                'size:s',
+            ]),
+            'board/merge-member-two.md': mergeFixtureTicket('merge-member-two', 'to-plan', 'a02', [
+                'area',
+                'size:xs',
+            ]),
+        });
+        const before = await boardSnapshot(root);
+
+        const { exit, output } = runWrite(
+            root,
+            'merge',
+            'merge-umbrella',
+            'merge-member-one',
+            'merge-member-two',
+            '--dir',
+            'board'
+        );
+
+        expect(exit).toBe(1);
+        expect(output).toContain('merge-umbrella');
+        expect(output).toContain('missing dep-signoff');
+        expect(output).toContain('dependency-auditor');
+        expect(await boardSnapshot(root)).toEqual(before);
+    });
+
+    it('excludes an unsigned dep-review ticket from merge-candidates and includes the signed one (RISK-harness-board-52)', async () => {
+        const root = await makeFixture({
+            'board/unsigned-dep.md': mergeFixtureTicket('unsigned-dep', 'to-plan', 'a01', [
+                'area-unsigned',
+                'size:xs',
+                'dep-review',
+            ]),
+            'board/unsigned-peer.md': mergeFixtureTicket('unsigned-peer', 'to-plan', 'a02', [
+                'area-unsigned',
+                'size:s',
+                'dep-review',
+            ]),
+            'board/signed-dep.md': mergeFixtureTicket('signed-dep', 'to-plan', 'a03', [
+                'area-signed',
+                'size:s',
+                'dep-review',
+                'dep-signoff',
+            ]),
+            'board/signed-peer.md': mergeFixtureTicket('signed-peer', 'to-plan', 'a04', [
+                'area-signed',
+                'size:xs',
+                'dep-review',
+                'dep-signoff',
+            ]),
+        });
+
+        const { exit, output } = runWrite(root, 'merge-candidates', '--dir', 'board');
+
+        expect(exit).toBe(0);
+        expect(output).toContain('signed-dep');
+        expect(output).toContain('signed-peer');
+        expect(output).not.toContain('unsigned-dep');
+        expect(output).not.toContain('unsigned-peer');
+    });
+});
+
+/**
 The writer sorts a column with the same `compareOrder` the query reads with, so a numeric key the
 extension can write and the fixed-width `keyOf` output with both cases land where `--stage todo
 --limit 1` says they are. A present-but-empty `order` (`''`, `null`, `~`) is dropped by both readers,

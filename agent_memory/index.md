@@ -18,9 +18,13 @@ Each topic file beside this one opens with its own scope. Load a file only if th
 - `tests.md`: test tiers, suites or `tests/REQUIREMENTS.md`.
 - `useful_tests.md`: judging, keeping or removing a test.
 - `useful_risks.md`: judging, keeping, merging or retiring a risk entry.
+- `useful_dependencies.md`: judging, keeping, comparing or removing a dependency.
+- `dependencies.md`: the durable dependency record — settled posture, accepted risk/weight, accepted
+  duplicates.
 - `shift-left-right.md`: the shift-left/right graph builder.
 - `design-constraints.md`: visual design, the all-caps/accent rules or the owner's constraints.
-- `licensing.md`: `LICENSE`, the footer or font redistribution.
+- `licensing.md`: `LICENSE`, the footer, font redistribution, dependency licence obligations and
+  waivers.
 - `test-automation-mindsets.md`: the Test Automation Mindsets builder.
 - `skills.md`: `.agents/skills/`, `.opencode/agents/`, a `SKILL.md`, skill frontmatter, or how a
   skill or agent definition is written.

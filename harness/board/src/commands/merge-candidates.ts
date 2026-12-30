@@ -7,7 +7,7 @@
 import { readBoard, type Ticket } from '../board/read.ts';
 import { BoardError } from '../board/utility.ts';
 import { compareOrder } from '../model/order.ts';
-import { preconditionBody } from '../model/policy.ts';
+import { isUnsignedDependency, preconditionBody } from '../model/policy.ts';
 import { parseReportArguments } from './report-flags.ts';
 import type { Command, CommandContext } from '../command.ts';
 
@@ -89,7 +89,8 @@ function errorMessage(error: unknown): string {
  * The live `to-plan` and `todo` columns, grouped by the sorted set of each member's area labels —
  * every label except `size:*`, `risk:*`, `test-gap` and `superseded`, with an empty set as its own
  * group. A ticket another ticket's `## Preconditions` names is dropped, because merging it would
- * strand the work that waits on it. Only groups of two or more are reported; the union of the
+ * strand the work that waits on it, and so is an unsigned `dep-review` ticket, because the Planner
+ * may not merge it. Only groups of two or more are reported; the union of the
  * members' `risk:*`/`test-gap` labels is the set an umbrella would carry.
  */
 function mergeCandidates(tickets: readonly Ticket[]): MergeGroup[] {
@@ -133,7 +134,8 @@ function isMergeCandidate(ticket: Ticket): boolean {
         (ticket.status === 'to-plan' || ticket.status === 'todo') &&
         ticket.folder !== 'done' &&
         ticket.folder !== 'archived' &&
-        singleSize(ticket.labels) !== undefined
+        singleSize(ticket.labels) !== undefined &&
+        !isUnsignedDependency(ticket.labels)
     );
 }
 

@@ -26,6 +26,9 @@ permissions:
     - action: subagent
       resource: test-coverage-reviewer
       effect: allow
+    - action: subagent
+      resource: dependency-auditor
+      effect: allow
 ---
 
 You drive one development round. The Planner runs once at the round boundary, before the first
@@ -95,6 +98,11 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   Planner's alone; when one is needed it is a Planner dispatch or nothing. An Analyzer that moves
   outside this is a defect to report, not an instruction to obey. The role that owns the move undoes
   a wrong state; never ask a non-owning role to move it back.
+- **The dependency-auditor owns dependency sign-off and lifecycle findings, not a round move.** It
+  may file `to-analyze` tickets, append its `## Dependency sign-off` section, set `dep-signoff` on a
+  `to-analyze` ticket, and park owner-level refusals in `questions`; the Analyzer alone moves
+  `to-analyze → to-plan` and only after an approved sign-off. Outdated, advisory and licence checks
+  are not `pnpm verify` tasks.
 - **Report the literal truth, including your own errors.** When a dispatch of yours produces a wrong
   state, say plainly what happened and what the board now shows. Never reconstruct a plausible
   reason ("it was already in flight", "the log shows…") to explain it. The owner reads the logs; a
@@ -247,6 +255,24 @@ Its answer is a ledger change plus an opinion, not a ticket. Report the rows it 
 left, what it would attack next, any row it believes mis-rated, and anything in the tree that
 contradicts a row. Do not act on the opinion or re-sequence from it. A `gap` row at medium or above
 without a filed ticket is a defect; a low gap is correctly never ticketed.
+
+## Dispatching the dependency-auditor
+
+The dependency-auditor has two routes. The Analyzer calls it as a subagent for a ticket that needs a
+new direct third-party package, and waits for its sign-off before it moves the ticket to `to-plan`.
+You dispatch it for a scoped full or partial dependency lifecycle and licence audit, like the
+`test-coverage-reviewer` dispatch; the owner invokes a full sweep through
+`.opencode/commands/dependency-audit.md`. A sweep is standalone and never mid-round.
+
+Its boundary is read-only dependency queries (`pnpm outdated`, `pnpm audit`, `pnpm licenses list`,
+`pnpm why`, `pnpm list`, registry and OSV reads); it never runs the gate, tests, a build or a
+server. Its write set is `to-analyze` tickets, the `## Dependency sign-off` section and
+`dep-signoff` label on a ticket it signs, an owner park, and `agent_memory/dependencies.md` or
+`agent_memory/licensing.md` on durable findings.
+
+Its answer is reported, not re-sequenced. **Preflight bypass check:** a `dep-review` ticket in
+`to-plan` or `todo` without `dep-signoff` is a bypass; demote it with
+`pnpm board move <id> to-analyze` and report it.
 
 ## `OWNER_REVIEW.md`
 
@@ -496,6 +522,8 @@ nothing durable is lost, but no subagent can run either.
 - **Board:** tickets added, moved or closed.
 - **Coverage handoffs:** open records drained or still open with their blocking/carry-forward state,
   or `none`.
+- **Dependency audit:** the dependency-auditor findings and tickets, and any preflight bypass
+  demotion, or `none`.
 - **Escalated:** tickets moved to `questions` this round with their options, or `none`. One already
   there is never listed or mentioned, nor one the owner moved out during the round.
 - **Owner review:** how many tickets wait, which ones, and that `OWNER_REVIEW.md` was regenerated.

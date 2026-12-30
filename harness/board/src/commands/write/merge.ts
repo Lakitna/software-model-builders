@@ -13,7 +13,7 @@ import { commit, find, parseFlags, readAll } from '../../board/write.ts';
 import { BoardError, now, relative } from '../../board/utility.ts';
 import { formatLabels, splitLabels, type BoardTicket } from '../../model/frontmatter.ts';
 import { compareOrder, compareTicketOrder, renumberColumn } from '../../model/order.ts';
-import { preconditionBody } from '../../model/policy.ts';
+import { isUnsignedDependency, preconditionBody } from '../../model/policy.ts';
 
 const USAGE = `Usage:
   pnpm board merge <umbrella-id> <member-id> <member-id>... [--dir <dir>]
@@ -110,6 +110,11 @@ function assertMergeUmbrella(umbrella: BoardTicket): void {
             `Refusing: umbrella "${id}" must carry exactly one size:* label equal to size:m.`
         );
     }
+    if (isUnsignedDependency(splitLabels(umbrella.fields.get('labels') ?? ''))) {
+        throw new BoardError(
+            `Refusing: umbrella "${id}" is missing dep-signoff; a dep-review ticket needs the dependency-auditor's sign-off before it can merge. Hand it back to to-analyze for the sign-off.`
+        );
+    }
 }
 
 function assertMergeMember(member: BoardTicket): void {
@@ -124,6 +129,11 @@ function assertMergeMember(member: BoardTicket): void {
     if (sizes.length !== 1 || !['size:xs', 'size:s'].includes(sizes[0])) {
         throw new BoardError(
             `Refusing: member "${id}" must carry exactly one size:* label, size:xs or size:s.`
+        );
+    }
+    if (isUnsignedDependency(splitLabels(member.fields.get('labels') ?? ''))) {
+        throw new BoardError(
+            `Refusing: member "${id}" is missing dep-signoff; a dep-review ticket needs the dependency-auditor's sign-off before it can merge. Hand it back to to-analyze for the sign-off.`
         );
     }
 }

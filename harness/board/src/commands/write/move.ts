@@ -2,14 +2,15 @@
  * `move`: set a ticket's status, relocate it between the board root and `done/`, stamp `completedAt`
  * as it enters `done` (clear it as it leaves), and apply `--priority`/`--labels`. A closing column
  * refuses unless the body records the close, `to-plan` refuses unless the ticket carries one
- * `size:*` label, and a `backlog` ticket cannot leave the owner's intent column.
+ * `size:*` label and, when `dep-review`, a `dep-signoff`, and a `backlog` ticket cannot leave the
+ * owner's intent column.
  */
 import type { Command, CommandContext } from '../../command.ts';
 import { DONE, PRIORITIES, SIZES, STAGES } from '../../board/constants.ts';
 import { assertOneOf, commit, find, parseFlags } from '../../board/write.ts';
 import { BoardError, now, type WriteFlags } from '../../board/utility.ts';
 import { splitLabels, type BoardTicket } from '../../model/frontmatter.ts';
-import { closingRefusal } from '../../model/policy.ts';
+import { closingRefusal, isUnsignedDependency } from '../../model/policy.ts';
 
 const USAGE = `Usage:
   pnpm board move <id> <status> [--priority <p>] [--labels <a,b>] [--dir <dir>]
@@ -79,6 +80,7 @@ function moveTicket(
     }
     if (status === 'to-plan') {
         assertPlanSized(ticket);
+        assertPlanSignedOff(ticket);
     }
 
     commit(directory, ticket, out);
@@ -137,4 +139,21 @@ export function assertPlanSized(ticket: BoardTicket): void {
                 `found ${sizes.length === 0 ? 'none' : sizes.join(', ')}.`
         );
     }
+}
+
+/**
+ * A ticket whose spec needs a new direct third-party package (`dep-review`) enters `to-plan` only
+ * after the dependency-auditor signs it off (`dep-signoff`); the rule is `agent_memory/process.md`
+ * § "Dependency readiness and sign-off". `move` judges the resulting label set (a `move --labels`
+ * that adds `dep-signoff` is judged by its replacement), and `new --status to-plan` shares the guard
+ * so the column cannot be entered unsigned through either door. Leaving `to-plan` is unguarded.
+ */
+export function assertPlanSignedOff(ticket: BoardTicket): void {
+    const id = ticket.fields.get('id');
+    if (!isUnsignedDependency(splitLabels(ticket.fields.get('labels') ?? ''))) {
+        return;
+    }
+    throw new BoardError(
+        `Refusing: ticket "${id}" is missing dep-signoff; a dep-review ticket needs the dependency-auditor's sign-off before it can enter to-plan. Hand it back to to-analyze for the sign-off.`
+    );
 }

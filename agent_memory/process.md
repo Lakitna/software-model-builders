@@ -11,6 +11,13 @@ that makes them true; the board-only Planner writes none. `ARCHITECTURE.md` is s
 Architect owns deliberate redefinition, while the Code Reviewer corrects it mechanically after
 implementation (`.opencode/agents/architect.md`, `.opencode/agents/code-reviewer.md`).
 
+**The dependency-auditor owns dependency lifecycle and licence adherence and is read-only.** It
+writes board tickets (new `to-analyze` tickets, the `## Dependency sign-off` section and
+`dep-signoff` label on a ticket it signs, an owner park) and `agent_memory/dependencies.md` or
+`agent_memory/licensing.md`; it edits no source, test, docs, manifest, catalog, lockfile or gate
+file. Outdated, advisory and licence checks are not `pnpm verify` tasks, and the app's own licence
+stays locked.
+
 **Planning runs once at the round boundary, before the first Developer dispatch.** The Planner
 (`.opencode/agents/planner.md`) merges compatible tickets in `to-plan` and `todo`, promotes sized
 `to-plan` tickets and sets initial `todo` order; it reads the board, not the code, and runs no gate.
@@ -123,6 +130,38 @@ Planner (board move) or the Analyzer (spec rewrite).
 **Escalate at the bounce, not on a fourth review, and park only a policy disagreement.** A
 recurrence or third return costs more than a split, a narrowed criterion, a trade-off handed to the
 owner or a drop; park when the remaining disagreement is a policy question, not a defect.
+
+## Dependency readiness and sign-off
+
+**The labels record readiness.** `dep-review` marks a ticket whose spec needs a new direct
+third-party package; the Analyzer or a filer sets it. `dep-signoff` is set only by the
+`dependency-auditor`, on a ticket it signs and while the ticket stays `to-analyze`; the Analyzer may
+remove a stale `dep-signoff` when the dependency target changes, and never adds one.
+
+**The sign-off section is auditor-owned.** Its shape is a `## Dependency sign-off` heading over one
+`### Dependency sign-off <ISO date> — approved` or `### Dependency sign-off <ISO date> — refused`
+record. The Analyzer preserves the section verbatim; no other role rewrites it.
+
+**Scope.** Sign-off covers a new direct third-party package only: a new package name in a
+`package.json` dependency or devDependency, or a new catalog entry in `pnpm-workspace.yaml`. It
+covers no workspace package and no version bump. Major or minor upgrades come from an
+Orchestrator-dispatched audit, not a ticket sign-off.
+
+**Readiness rule.** The Analyzer waits for an approved sign-off and alone moves
+`to-analyze → to-plan`. The Planner checks the sign-off before merging or promoting a `dep-review`
+ticket and demotes an unsigned one to `to-analyze`. A changed dependency target re-signs.
+
+**Verdict semantics.** A recoverable refusal stays `to-analyze` for the Analyzer to rework the spec;
+a different or new package choice, or an owner-level risk or licence trade-off, parks in
+`questions`. Being offline is a gap with its unchecked scope, never a refusal and never a clean
+pass.
+
+**Sweep semantics.** A lifecycle or licence sweep is owner-invoked or Orchestrator-scoped,
+standalone and never mid-round. On findings it writes `to-analyze` tickets and updates
+`agent_memory/dependencies.md` or `agent_memory/licensing.md`; when clean it writes nothing.
+
+Policy, record, obligations and catalog rules live in `agent_memory/useful_dependencies.md`,
+`agent_memory/dependencies.md`, `agent_memory/licensing.md` and `agent_memory/monorepo.md`.
 
 ## Coverage handoffs
 
@@ -349,6 +388,17 @@ Writer facts for changing or running `pnpm board`:
 - A `backlog` exit has no CLI path (owner rule): `move` refuses every exit from `backlog`, so the
   owner promotes a backlog ticket with the VS Code extension or a hand edit, and `audit` cannot
   detect the exit.
+- **`to-plan` and merge enforce dependency sign-off.** `assertPlanSignedOff(ticket)` in
+  `harness/board/src/commands/write/move.ts` (beside `assertPlanSized`) refuses a resulting label
+  set with `dep-review` and no `dep-signoff`, naming the ticket id, the missing `dep-signoff`, the
+  `dependency-auditor` sign-off and the hand-back to `to-analyze`; `new --status to-plan` imports
+  the same guard from `./move.ts`. `assertMergeMember` and `assertMergeUmbrella` in
+  `harness/board/src/commands/write/merge.ts` refuse an unsigned `dep-review` member or umbrella
+  before any write, `isMergeCandidate` in `harness/board/src/commands/merge-candidates.ts` excludes
+  an unsigned `dep-review` ticket, and `pnpm board audit` reports a live `to-plan` or `todo` ticket
+  carrying `dep-review` without `dep-signoff` as a bypass (stderr, exit 1). `isUnsignedDependency`
+  in `harness/board/src/model/policy.ts` is the one predicate they share; leaving `to-plan` is
+  unguarded, and a ticket with neither label or both is unaffected.
 - `pnpm board stats` reads the board and gate records, never a second ledger; missing records are
   gaps, not zeros; it writes nothing.
 - `compareOrder` in `harness/board/src/model/order.ts` is the only comparator; a `place` or `merge`

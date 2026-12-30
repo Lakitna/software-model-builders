@@ -58,9 +58,9 @@ Two things the host must get right:
 
 `/404.html` ships for hosts that can be pointed at an error page; ignoring it is harmless.
 `/licenses.html` names the MIT, CC BY 4.0 and OFL 1.1 licences, links the OFL and lists the
-bundled-font copyright notices; it is linked as `License acknowledgements` from the landing page
-footer. The old builders' URLs are handled in those repositories (a static host cannot redirect
-them).
+bundled-font copyright notices; it is linked as `License acknowledgements` from every footer
+(landing page and each builder). The old builders' URLs are handled in those repositories (a static
+host cannot redirect them).
 
 ## Layout
 

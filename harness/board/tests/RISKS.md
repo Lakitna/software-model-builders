@@ -41,7 +41,7 @@ its two-owner `## Wontfix` clause moves to `RISK-harness-board-51` (`low_risk`),
 `RISK-harness-board-18` and `RISK-harness-board-20` refresh their `model.test.ts` line references to
 the shifted assertions.
 
-Medium+ totals: 41 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status   |
 | ----------------------- | ------ | -------------- | -------- |
@@ -88,6 +88,7 @@ Medium+ totals: 41 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-harness-board-49` | medium | model          | tested   |
 | `RISK-harness-board-50` | medium | model          | tested   |
 | `RISK-harness-board-51` | low    | test-integrity | low_risk |
+| `RISK-harness-board-52` | medium | model          | tested   |
 
 ### RISK-harness-board-07 — The archived-done audit mistakes a valid close for the pre-rule exception
 
@@ -1031,3 +1032,63 @@ Medium+ totals: 41 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                                                                                                                                                                                                                                                                     |
 
 **Tests**
+
+### RISK-harness-board-52 — An unsigned `dep-review` ticket enters `to-plan`, merges or is not reported by the audit
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Failure      | `isUnsignedDependency` in `harness/board/src/model/policy.ts` stops flagging a ticket carrying `dep-review` without `dep-signoff`, so `move`/`new --status to-plan` admit it, `merge` retires it as member or umbrella, `merge-candidates` offers it, and `pnpm board audit` reports clean on one in `to-plan` or `todo`. Both doors to `to-plan`, the merge and the advisory report disagree with the dependency readiness rule, and an unsigned dependency ticket is worked before the dependency-auditor signs it off. |
+| Impact       | 3 (Moderate): an unsigned dependency ticket is worked or merged before sign-off, and the audit that exists to catch a bypass certifies it clean; the ticket is still visible on the board and demoting it to `to-analyze` recovers.                                                                                                                                                                                                                                                                                       |
+| Likelihood   | 2 (Unlikely): the label pair is read through one predicate shared by all four call sites and the audit; a regression takes one edit to `isUnsignedDependency`.                                                                                                                                                                                                                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Requirements | `REQ-harness-board-07`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Red if       | a `move` or `new --status to-plan` accepts a ticket carrying `dep-review` without `dep-signoff`, a merge of one exits 0, `merge-candidates` lists it, or `pnpm board audit` exits 0 for one in `to-plan` or `todo`.                                                                                                                                                                                                                                                                                                       |
+| Mutation     | Return `false` from `isUnsignedDependency` in `harness/board/src/model/policy.ts`, so no guard recognizes an unsigned `dep-review` ticket.                                                                                                                                                                                                                                                                                                                                                                                |
+| Verified     | probed 2026-12-30 (`pnpm --filter @repo/harness-board exec vitest run tests/unit/kanban-write.test.ts tests/unit/kanban-audit.test.ts -t "RISK-harness-board-52"`, red on the new guard cases, green after), 2026-12-30                                                                                                                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+**Tests**
+
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > refuses a move into to-plan with dep-review and no dep-signoff
+  (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > moves into to-plan when move --labels adds dep-signoff
+  (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > refuses new --status to-plan with dep-review and no dep-signoff, writing
+  nothing (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > accepts new --status to-plan with both dep-review and dep-signoff
+  (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > leaves a to-plan move with neither dependency label unaffected
+  (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > leaves a to-plan move carrying both dep-review and dep-signoff
+  unaffected (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > refuses a merge with an unsigned dep-review member, leaving the board
+  bytes unchanged (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > refuses a merge with an unsigned dep-review umbrella, leaving the board
+  bytes unchanged (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > excludes an unsigned dep-review ticket from merge-candidates and
+  includes the signed one (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit dependency sign-off
+  bypass (RISK-harness-board-52) > fails a to-plan ticket carrying dep-review without dep-signoff,
+  naming the ticket (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit dependency sign-off
+  bypass (RISK-harness-board-52) > fails a todo ticket carrying dep-review without dep-signoff,
+  naming the ticket (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit dependency sign-off
+  bypass (RISK-harness-board-52) > passes a to-plan ticket carrying both dep-review and dep-signoff
+  (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit dependency sign-off
+  bypass (RISK-harness-board-52) > passes a to-plan ticket carrying neither dependency label
+  (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit dependency sign-off
+  bypass (RISK-harness-board-52) > does not check a done ticket carrying dep-review without
+  dep-signoff (RISK-harness-board-52)"

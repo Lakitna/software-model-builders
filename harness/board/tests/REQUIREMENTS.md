@@ -48,3 +48,13 @@ and which command runs.
 - `pnpm board audit` compares a cited gate record's `treePaths` and `untracked` maps against the
   checkout only while the ticket is `owner-review`; a ticket whose status is `done` keeps its record
   as history whether present or pruned.
+
+### REQ-harness-board-07 — Dependency sign-off is enforced on entry to to-plan, merge and the live audit
+
+- A `move` or `new` into `to-plan` refuses a resulting label set with `dep-review` and no
+  `dep-signoff`; `merge` refuses an unsigned `dep-review` member or umbrella, and `merge-candidates`
+  excludes it; the refusal names the ticket id, the missing `dep-signoff`, the `dependency-auditor`
+  sign-off and the hand-back, and leaves every ticket unchanged.
+- `pnpm board audit` reports a live `to-plan` or `todo` ticket carrying `dep-review` without
+  `dep-signoff` (stderr, exit 1); a ticket with both labels or neither is clean and a `done` ticket
+  is not checked.

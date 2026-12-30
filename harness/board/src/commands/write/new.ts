@@ -13,7 +13,7 @@ import { withBoardLock } from '../../board/lock.ts';
 import { assertOneOf, commit, parseFlags, readAll } from '../../board/write.ts';
 import { BoardError, now, relative, type WriteFlags } from '../../board/utility.ts';
 import { nextOrder } from '../../model/order.ts';
-import { assertPlanSized, assertReviewable } from './move.ts';
+import { assertPlanSignedOff, assertPlanSized, assertReviewable } from './move.ts';
 
 const USAGE = `Usage:
   pnpm board new --title "<title>" [--status <s>] [--priority <p>] [--labels <a,b>] [--dir <dir>]
@@ -102,6 +102,7 @@ function createTicket(directory: string, flags: WriteFlags, out: (line: string) 
         assertReviewable(ticket, status);
         if (status === 'to-plan') {
             assertPlanSized(ticket);
+            assertPlanSignedOff(ticket);
         }
         commit(directory, ticket, out);
     });

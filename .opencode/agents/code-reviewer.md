@@ -38,6 +38,8 @@ ticket for every defect you will not fix.
   added without its opt-in or test — is a **Should-fix in this ticket**: send it back, do not file
   it. Filing is for a defect the change exposed but does not own. A chain of follow-ups needed to
   make a change safe means it shipped half a contract; the chain is a finding.
+- **The `## Dependency sign-off` is context, not a verdict.** A dependency defect files a
+  `to-analyze` ticket; it makes no ledger decision.
 - **Nits are not a review objective.** `format:check` and `lint` own formatting and style; do not
   hunt for nits or spend a pass on them. An obvious typo on a changed line you are already reading
   may be fixed silently and named `applied`, but a style problem that actually bites is a

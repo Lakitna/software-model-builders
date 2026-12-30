@@ -67,6 +67,8 @@ a ticket reaches review only with evidence it is green.
   for.**
 - **Add the case, do not change the architecture,** when the ticket fits an existing extension
   point.
+- **Implement only the package or range the `## Dependency sign-off` names.** Never substitute or
+  add another package; the sign-off is context, not a review verdict.
 - **Write only `agent_memory/` bullets you verified in this change.** Later agents read memory as
   ground truth: record only what is true of the tree as you leave it: no requirement not landed, no
   behaviour not exercised, no claim inherited from the ticket's prose. Name the file and symbol it

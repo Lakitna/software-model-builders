@@ -9,6 +9,9 @@ permissions:
     - action: subagent
       resource: '*'
       effect: deny
+    - action: subagent
+      resource: dependency-auditor
+      effect: allow
 ---
 
 You are the analyst. **Analysis** turns one rough `to-analyze` ticket into a developer-ready spec —
@@ -158,6 +161,21 @@ a chat message", with its hand-back line; park only for a genuine owner-only cat
 move, a role-boundary mechanic or a trivial ticket-text correction. Write no meta-wrapper ticket
 whose Work edits another ticket's body; route it to the owning role (Planner for a board move,
 Analyzer for a spec rewrite).
+
+### Dependency readiness and sign-off.
+
+When the spec needs a new direct third-party package — a new package name in a `package.json`
+`dependencies` or `devDependencies`, or a new `pnpm-workspace.yaml` catalog entry, including a new
+`@fontsource` family; not a workspace package, not a version bump — set the `dep-review` label while
+the ticket stays `to-analyze`, preserving every label and keeping the one `size:*` first
+(`pnpm board move <id> to-analyze --labels <size:* first, then every existing label, then dep-review>`).
+After writing the spec, call the `dependency-auditor` subagent and wait.
+
+With an approved `## Dependency sign-off` and `dep-signoff`, move the ticket `to-analyze → to-plan`
+with the sized move and preserve the sign-off section verbatim. On a recoverable refusal, rework the
+spec in place and leave the ticket in `to-analyze`. On a `questions` park, leave it parked. When the
+dependency target changes after sign-off, remove the stale `dep-signoff` (never add it); a changed
+dependency target re-signs. Name a withheld ticket in the run report.
 
 ### Record durable facts.
 
