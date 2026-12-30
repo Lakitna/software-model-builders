@@ -4,91 +4,90 @@ The pyramid's own model, renderer and editor. Shell and package contracts are ci
 bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-pyr-NN`. A risk lives here when
 the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 72 tested · 4 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind           | Status   |
-| ----------------- | ------ | -------------- | -------- |
-| `RISK-app-pyr-01` | medium | model          | tested   |
-| `RISK-app-pyr-02` | medium | model          | tested   |
-| `RISK-app-pyr-03` | medium | model          | tested   |
-| `RISK-app-pyr-04` | medium | render         | tested   |
-| `RISK-app-pyr-05` | medium | model          | tested   |
-| `RISK-app-pyr-06` | medium | model          | tested   |
-| `RISK-app-pyr-07` | medium | editor         | tested   |
-| `RISK-app-pyr-08` | medium | editor         | tested   |
-| `RISK-app-pyr-09` | medium | editor         | tested   |
-| `RISK-app-pyr-10` | medium | editor         | tested   |
-| `RISK-app-pyr-14` | high   | export         | tested   |
-| `RISK-app-pyr-16` | high   | export         | tested   |
-| `RISK-app-pyr-18` | high   | export         | tested   |
-| `RISK-app-pyr-19` | medium | export         | tested   |
-| `RISK-app-pyr-20` | high   | storage        | tested   |
-| `RISK-app-pyr-21` | medium | editor         | tested   |
-| `RISK-app-pyr-22` | low    | editor         | low_risk |
-| `RISK-app-pyr-23` | medium | editor         | tested   |
-| `RISK-app-pyr-24` | medium | editor         | tested   |
-| `RISK-app-pyr-25` | medium | editor         | tested   |
-| `RISK-app-pyr-26` | medium | editor         | tested   |
-| `RISK-app-pyr-27` | medium | export         | tested   |
-| `RISK-app-pyr-29` | medium | render         | tested   |
-| `RISK-app-pyr-30` | medium | render         | tested   |
-| `RISK-app-pyr-31` | medium | editor         | tested   |
-| `RISK-app-pyr-32` | medium | editor         | tested   |
-| `RISK-app-pyr-33` | medium | editor         | tested   |
-| `RISK-app-pyr-34` | medium | editor         | tested   |
-| `RISK-app-pyr-35` | medium | visual         | tested   |
-| `RISK-app-pyr-36` | medium | editor         | tested   |
-| `RISK-app-pyr-37` | medium | editor         | tested   |
-| `RISK-app-pyr-38` | medium | editor         | tested   |
-| `RISK-app-pyr-39` | low    | a11y           | low_risk |
-| `RISK-app-pyr-40` | medium | editor         | tested   |
-| `RISK-app-pyr-42` | medium | render         | tested   |
-| `RISK-app-pyr-43` | medium | editor         | tested   |
-| `RISK-app-pyr-44` | medium | render         | tested   |
-| `RISK-app-pyr-47` | medium | model          | tested   |
-| `RISK-app-pyr-48` | high   | storage        | tested   |
-| `RISK-app-pyr-49` | medium | editor         | tested   |
-| `RISK-app-pyr-50` | medium | editor         | tested   |
-| `RISK-app-pyr-51` | medium | render         | tested   |
-| `RISK-app-pyr-52` | medium | export         | tested   |
-| `RISK-app-pyr-53` | medium | export         | tested   |
-| `RISK-app-pyr-54` | medium | a11y           | tested   |
-| `RISK-app-pyr-55` | medium | render         | tested   |
-| `RISK-app-pyr-56` | medium | storage        | tested   |
-| `RISK-app-pyr-57` | high   | storage        | tested   |
-| `RISK-app-pyr-58` | medium | editor         | tested   |
-| `RISK-app-pyr-59` | medium | editor         | tested   |
-| `RISK-app-pyr-60` | medium | render         | tested   |
-| `RISK-app-pyr-61` | medium | model          | tested   |
-| `RISK-app-pyr-62` | medium | export         | tested   |
-| `RISK-app-pyr-64` | medium | model          | tested   |
-| `RISK-app-pyr-65` | medium | model          | tested   |
-| `RISK-app-pyr-66` | medium | model          | tested   |
-| `RISK-app-pyr-67` | medium | render         | tested   |
-| `RISK-app-pyr-68` | medium | render         | tested   |
-| `RISK-app-pyr-69` | medium | render         | tested   |
-| `RISK-app-pyr-70` | medium | render         | tested   |
-| `RISK-app-pyr-73` | low    | editor         | low_risk |
-| `RISK-app-pyr-74` | medium | storage        | tested   |
-| `RISK-app-pyr-75` | high   | storage        | tested   |
-| `RISK-app-pyr-76` | medium | render         | tested   |
-| `RISK-app-pyr-77` | low    | test-integrity | low_risk |
-| `RISK-app-pyr-78` | medium | export         | tested   |
-| `RISK-app-pyr-80` | medium | a11y           | tested   |
-| `RISK-app-pyr-81` | medium | a11y           | tested   |
-| `RISK-app-pyr-82` | medium | model          | tested   |
-| `RISK-app-pyr-83` | medium | editor         | tested   |
-| `RISK-app-pyr-84` | medium | export         | tested   |
-| `RISK-app-pyr-85` | medium | editor         | tested   |
-| `RISK-app-pyr-86` | medium | a11y           | tested   |
-| `RISK-app-pyr-87` | medium | a11y           | tested   |
-| `RISK-app-pyr-88` | medium | a11y           | tested   |
-| `RISK-app-pyr-89` | medium | a11y           | tested   |
-| `RISK-app-pyr-90` | medium | a11y           | tested   |
-| `RISK-app-pyr-91` | medium | a11y           | tested   |
-| `RISK-app-pyr-92` | medium | a11y           | tested   |
-| `RISK-app-pyr-93` | medium | a11y           | tested   |
-| `RISK-app-pyr-94` | medium | a11y           | tested   |
+| Risk              | Tier   | Kind    | Status   |
+| ----------------- | ------ | ------- | -------- |
+| `RISK-app-pyr-01` | medium | model   | tested   |
+| `RISK-app-pyr-02` | medium | model   | tested   |
+| `RISK-app-pyr-03` | medium | model   | tested   |
+| `RISK-app-pyr-04` | medium | render  | tested   |
+| `RISK-app-pyr-05` | medium | model   | tested   |
+| `RISK-app-pyr-06` | medium | model   | tested   |
+| `RISK-app-pyr-07` | medium | editor  | partial  |
+| `RISK-app-pyr-08` | medium | editor  | tested   |
+| `RISK-app-pyr-09` | medium | editor  | tested   |
+| `RISK-app-pyr-10` | medium | editor  | tested   |
+| `RISK-app-pyr-14` | high   | export  | tested   |
+| `RISK-app-pyr-16` | high   | export  | tested   |
+| `RISK-app-pyr-18` | high   | export  | tested   |
+| `RISK-app-pyr-19` | medium | export  | tested   |
+| `RISK-app-pyr-20` | high   | storage | tested   |
+| `RISK-app-pyr-21` | medium | editor  | tested   |
+| `RISK-app-pyr-22` | low    | editor  | low_risk |
+| `RISK-app-pyr-23` | medium | editor  | tested   |
+| `RISK-app-pyr-24` | medium | editor  | tested   |
+| `RISK-app-pyr-25` | medium | editor  | tested   |
+| `RISK-app-pyr-26` | medium | editor  | tested   |
+| `RISK-app-pyr-27` | medium | export  | tested   |
+| `RISK-app-pyr-29` | medium | render  | tested   |
+| `RISK-app-pyr-30` | medium | render  | tested   |
+| `RISK-app-pyr-31` | medium | editor  | partial  |
+| `RISK-app-pyr-32` | medium | editor  | tested   |
+| `RISK-app-pyr-33` | medium | editor  | tested   |
+| `RISK-app-pyr-34` | medium | editor  | tested   |
+| `RISK-app-pyr-35` | medium | visual  | tested   |
+| `RISK-app-pyr-36` | medium | editor  | tested   |
+| `RISK-app-pyr-37` | medium | editor  | tested   |
+| `RISK-app-pyr-38` | medium | editor  | tested   |
+| `RISK-app-pyr-39` | low    | a11y    | low_risk |
+| `RISK-app-pyr-40` | medium | editor  | tested   |
+| `RISK-app-pyr-42` | low    | render  | low_risk |
+| `RISK-app-pyr-43` | medium | editor  | tested   |
+| `RISK-app-pyr-44` | medium | render  | tested   |
+| `RISK-app-pyr-47` | medium | model   | tested   |
+| `RISK-app-pyr-48` | high   | storage | tested   |
+| `RISK-app-pyr-49` | medium | editor  | tested   |
+| `RISK-app-pyr-50` | medium | editor  | tested   |
+| `RISK-app-pyr-51` | medium | render  | tested   |
+| `RISK-app-pyr-52` | medium | export  | tested   |
+| `RISK-app-pyr-53` | medium | export  | tested   |
+| `RISK-app-pyr-54` | medium | a11y    | tested   |
+| `RISK-app-pyr-55` | medium | render  | tested   |
+| `RISK-app-pyr-56` | medium | storage | partial  |
+| `RISK-app-pyr-57` | high   | storage | tested   |
+| `RISK-app-pyr-58` | medium | editor  | tested   |
+| `RISK-app-pyr-59` | medium | editor  | tested   |
+| `RISK-app-pyr-60` | medium | render  | tested   |
+| `RISK-app-pyr-61` | medium | model   | tested   |
+| `RISK-app-pyr-62` | medium | export  | tested   |
+| `RISK-app-pyr-64` | medium | model   | tested   |
+| `RISK-app-pyr-65` | medium | model   | tested   |
+| `RISK-app-pyr-66` | medium | model   | tested   |
+| `RISK-app-pyr-67` | medium | render  | tested   |
+| `RISK-app-pyr-68` | medium | render  | tested   |
+| `RISK-app-pyr-69` | medium | render  | tested   |
+| `RISK-app-pyr-70` | medium | render  | tested   |
+| `RISK-app-pyr-73` | low    | editor  | low_risk |
+| `RISK-app-pyr-74` | medium | storage | tested   |
+| `RISK-app-pyr-75` | high   | storage | tested   |
+| `RISK-app-pyr-76` | medium | render  | tested   |
+| `RISK-app-pyr-78` | medium | export  | tested   |
+| `RISK-app-pyr-80` | medium | a11y    | tested   |
+| `RISK-app-pyr-81` | medium | a11y    | tested   |
+| `RISK-app-pyr-82` | medium | model   | tested   |
+| `RISK-app-pyr-83` | medium | editor  | tested   |
+| `RISK-app-pyr-84` | medium | export  | tested   |
+| `RISK-app-pyr-85` | medium | editor  | tested   |
+| `RISK-app-pyr-86` | medium | a11y    | tested   |
+| `RISK-app-pyr-87` | medium | a11y    | tested   |
+| `RISK-app-pyr-88` | medium | a11y    | tested   |
+| `RISK-app-pyr-89` | medium | a11y    | tested   |
+| `RISK-app-pyr-90` | medium | a11y    | tested   |
+| `RISK-app-pyr-91` | medium | a11y    | tested   |
+| `RISK-app-pyr-92` | medium | a11y    | tested   |
+| `RISK-app-pyr-93` | medium | a11y    | tested   |
+| `RISK-app-pyr-94` | medium | a11y    | partial  |
 
 ### RISK-app-pyr-01 — A corrupt `#p=` payload is applied in part instead of rejected whole
 
@@ -232,8 +231,8 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-pyr-02`                                                                                         |
 | Red if       | A width field accepts 150 or a fractional value instead of clamping to 100 and rounding.                 |
 | Mutation     | Remove `clampWidth` from the field's `input` listener so `number.value` is stored raw.                   |
-| Verified     | read, 2026-11-30                                                                                         |
-| Status       | tested                                                                                                   |
+| Verified     | read, 2026-12-30                                                                                         |
+| Status       | partial                                                                                                  |
 
 **Tests**
 
@@ -599,18 +598,18 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-31 — A fill parameter edit is not applied or saved
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Failure      | Editing a gradient stop or direction, a hatch scale, or a fill kind updates the picker but not the painted layer, or is lost on the URL reload.                                                                                                                                                                                                                                                                                                                                  |
-| Impact       | 3 (Moderate): The chosen look is visibly not what the layer keeps; the user re-edits it.                                                                                                                                                                                                                                                                                                                                                                                         |
-| Likelihood   | 2 (Unlikely): needs a gradient or pattern style and a parameter edit.                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Red if       | A gradient stop or direction edit, a hatch scale edit, or a fill kind choice disappears from the canvas or the reloaded model.                                                                                                                                                                                                                                                                                                                                                   |
-| Mutation     | Stop writing `gradientColors` on commit while leaving the picker value in place. Second: stop writing `target.patternScale` in `setScale` (`packages/ui/src/fill-controls.ts:220`) on a hatch-scale commit. Third: skip the `stopElement.setAttribute('stop-color', hex)` write in `patch.stop` (`apps/test-pyramid/src/editor/toolbar.ts:272`). Fourth: make the picker's `close()` skip applying the draft to the shape, so the commit renders the model without the override. |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Failure      | Editing a gradient stop or direction, a hatch scale, or a fill kind updates the picker but not the painted layer, or is lost on the URL reload.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Impact       | 3 (Moderate): The chosen look is visibly not what the layer keeps; the user re-edits it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): needs a gradient or pattern style and a parameter edit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Red if       | A gradient stop or direction edit, a hatch scale edit, or a fill kind choice disappears from the canvas or the reloaded model.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Mutation     | First: in `onInput` (`packages/ui/src/fill-controls.ts:294`), skip `stops[activeStop] = hex` while keeping `host.patch.stop(shape, activeStop, hex)`, so the stop colour is only painted live. Second: skip `target.patternScale = clampPatternScale(scale)` in `setScale` (`packages/ui/src/fill-controls.ts:225`). Third: skip `target.gradientAngle = normalizeGradientAngle(angle)` in `setAngle` (`packages/ui/src/fill-controls.ts:237`). Fourth: skip `stopElement.setAttribute('stop-color', hex)` in `patch.stop` (`apps/test-pyramid/src/editor/toolbar.ts:272`). Fifth: in `applyFillChoiceToShape` (`packages/styles/src/core/fill-options.ts:229`), skip `shape.fillPattern = choice.name`. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 **Tests**
 
@@ -620,8 +619,6 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   changes the tile size and travels in the URL"
 - gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > a gradient keeps
   one swatch and is edited inside the popover"
-- gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > choosing a hatch
-  leaves the popover open and applies on close"
 - gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > a fill tab always
   leaves its own kind applied"
 
@@ -818,33 +815,33 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Kind         | render                                                                                                                                                                                                                                                                                                                                                 |
 | Failure      | A model wider than `SHEET_WIDTH` is clamped to the canvas column, so part of the drawing cannot be reached or exported at its own width.                                                                                                                                                                                                               |
 | Impact       | 3 (Moderate): Part of the drawing is unreachable; the user can edit the widths back.                                                                                                                                                                                                                                                                   |
-| Likelihood   | 2 (Unlikely): needs a legacy or out-of-range width beyond the 0–100 UI range.                                                                                                                                                                                                                                                                          |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                 |
+| Likelihood   | 1 (Remote): only a hand-crafted or future out-of-range model exceeds the 1100 px column; every accepted link/edit clamps widths to 0–100 (`parse.ts:138`) and `unitFor` caps at 6 (`geometry.ts:27`).                                                                                                                                                  |
+| Tier         | low                                                                                                                                                                                                                                                                                                                                                    |
 | Requirements | `REQ-app-pyr-08`                                                                                                                                                                                                                                                                                                                                       |
 | Red if       | A model wider than the column is drawn at `SHEET_WIDTH` instead of its own width.                                                                                                                                                                                                                                                                      |
 | Mutation     | Clamp the editing branch to `SHEET_WIDTH` instead of taking the model's wider content.                                                                                                                                                                                                                                                                 |
 | Verified     | read, 2026-12-11; second clause retired 2026-12-10 — no reachable model exceeds the column: `parseWidths` clamps widths to 0–100 (`parse.ts:134`), `unitFor` caps at 6 (`geometry.ts:27`), presets are ≤ 100 (`presets.ts:107`, `:192`), and the card is exactly `SHEET_WIDTH` (`styles.css:13`); the unit case covers `layoutSheet`'s `Math.max` arm. |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                 |
+| Status       | low_risk                                                                                                                                                                                                                                                                                                                                               |
 
 **Tests**
 
 - unit — `apps/test-pyramid/tests/unit/render.test.ts` — "RISK-app-pyr-42 the canvas sheet width >
-  keeps a model wider than the column at its own width (the card scrolls)"
+  keeps a model wider than the column at its own width (the card scrolls)" → remove
 
 ### RISK-app-pyr-43 — The fill picker offers or marks a fill the renderer does not apply
 
-| Field        | Value                                                                                                                                                                      |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                     |
-| Failure      | The picker offers a kind the layer cannot paint, marks the wrong current kind, or omits a style's own gradient or an inherited hatch, so the user edits the wrong fill.    |
-| Impact       | 3 (Moderate): The layer is visibly wrong and the next edit starts from the wrong state.                                                                                    |
-| Likelihood   | 3 (Possible): every style and fill combination passes through the picker.                                                                                                  |
-| Tier         | medium                                                                                                                                                                     |
-| Requirements | `REQ-app-pyr-05`                                                                                                                                                           |
-| Red if       | The picker's current selection disagrees with the fill the renderer would apply. Or the picker omits a gradient the style ships.                                           |
-| Mutation     | Reorder the precedence in `fillSelectionFor` so a hatch loses to gradient stops. Second: in `fillOptionsForShape` (`@repo/styles`), drop the style's own gradient options. |
-| Verified     | read, 2026-12-11                                                                                                                                                           |
-| Status       | tested                                                                                                                                                                     |
+| Field        | Value                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                         |
+| Failure      | The picker offers a kind the layer cannot paint, marks the wrong current kind, or omits a style's own gradient or an inherited hatch, so the user edits the wrong fill.                                                                                        |
+| Impact       | 3 (Moderate): The layer is visibly wrong and the next edit starts from the wrong state.                                                                                                                                                                        |
+| Likelihood   | 3 (Possible): every style and fill combination passes through the picker.                                                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                         |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                                                               |
+| Red if       | The picker's current selection disagrees with the fill the renderer would apply. Or the picker omits a gradient the style ships.                                                                                                                               |
+| Mutation     | Reorder the precedence in `fillSelectionFor` so a hatch loses to gradient stops. Second: in `fillChipsFor` (`packages/styles/src/core/fill-chips.ts:229`), drop `styleGradients` from `gradients`, so the Gradient tab never offers the style's own gradients. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                         |
 
 **Tests**
 
@@ -1071,8 +1068,8 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-ui-15`                                                                                                                                                  |
 | Red if       | After a download and reopen, the stored option record no longer carries the option id or legacy field it was given.                                              |
 | Mutation     | Make `optionValuesOr` return `undefined` in `packages/ui/src/sheet-export-panels.ts`, so the seeded `optionValues` record is dropped.                            |
-| Verified     | read, 2026-12-04                                                                                                                                                 |
-| Status       | tested                                                                                                                                                           |
+| Verified     | read, 2026-12-30                                                                                                                                                 |
+| Status       | partial                                                                                                                                                          |
 
 **Tests**
 
@@ -1432,23 +1429,6 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `apps/test-pyramid/tests/unit/render.test.ts` — "geometry > centres every edge and spaces
   them by the layer height"
 
-### RISK-app-pyr-77 — A triaged case guards only a low mode or duplicates a medium+ entry
-
-| Field        | Value                                                                                                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                |
-| Failure      | A case listed here pins a low, cosmetic or defensive behaviour, or repeats an observable a medium+ entry already proves, so the suite pays for a test that cannot catch a medium+ regression. |
-| Impact       | 1 (Cosmetic): The only cost is suite time; deleting the case changes no user-visible outcome.                                                                                                 |
-| Likelihood   | 3 (Possible): the list is the coverage reviewer's triage of the unlinked pyramid cases.                                                                                                       |
-| Tier         | low                                                                                                                                                                                           |
-| Requirements | `REQ-app-pyr-01`, `REQ-app-pyr-02`, `REQ-app-pyr-03`, `REQ-app-pyr-05`, `REQ-app-pyr-06`                                                                                                      |
-| Red if       | A listed case changes its pinned value or its duplicate entry's observable.                                                                                                                   |
-| Mutation     | Change one value a listed case pins.                                                                                                                                                          |
-| Verified     | read, 2026-12-11                                                                                                                                                                              |
-| Status       | low_risk                                                                                                                                                                                      |
-
-**Tests**
-
 ### RISK-app-pyr-78 — The export dialog opens without its live preview
 
 | Field        | Value                                                                                                                                                                          |
@@ -1535,18 +1515,18 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-pyr-83 — The fill picker refuses a kind or previews a colour the renderer does not paint
 
-| Field        | Value                                                                                                                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                                |
-| Failure      | The picker refuses a fill kind the layer could paint, or its preview shows a colour the painted hatch does not get, so the user picks against a lie or cannot author what the style allows.                           |
-| Impact       | 3 (Moderate): The layer is visibly wrong and the next edit starts from the wrong state; re-picking recovers.                                                                                                          |
-| Likelihood   | 3 (Possible): a fill choice on a restricted style is a normal but uncommon sequence.                                                                                                                                  |
-| Tier         | medium                                                                                                                                                                                                                |
-| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                      |
-| Red if       | A style that ships no gradients refuses the custom gradient, or the picker's shown colour disagrees with the hatch it paints.                                                                                         |
-| Mutation     | In `fillOptionsForShape` (`@repo/styles`), drop `grad:custom` for a style that ships no gradients. Second: seed the Pattern tab's colour from a different stop than the tile paints (`packages/ui/src/color-picker`). |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                      |
-| Status       | tested                                                                                                                                                                                                                |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Failure      | The picker refuses a fill kind the layer could paint, or its preview shows a colour the painted hatch does not get, so the user picks against a lie or cannot author what the style allows.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Impact       | 3 (Moderate): The layer is visibly wrong and the next edit starts from the wrong state; re-picking recovers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Likelihood   | 3 (Possible): a fill choice on a restricted style is a normal but uncommon sequence.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Requirements | `REQ-app-pyr-05`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Red if       | A style that ships no gradients refuses the custom gradient, or the picker's shown colour disagrees with the hatch it paints.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Mutation     | First: in `fillOptionsFor` (`packages/styles/src/core/fill-options.ts:87`), push `grad:custom` only when `fills.mode === 'gradient'`, so a style that ships no gradients offers no custom gradient. Second: in `fillForTab` (`packages/ui/src/color-picker/fill-kind.ts:40`), return `undefined` when the style ships no gradients, so the Gradient tab refuses classic. Third: in `fillBridge.choose` (`packages/ui/src/color-picker/fill-bridge.ts:191`), pass `state.stopColours.at(1) ?? dependencies.currentHex()` as the colour, so the Pattern tab seeds from a different stop than the picker showed. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 **Tests**
 
@@ -1554,6 +1534,8 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   ships no gradients can still be given one"
 - gui — `apps/test-pyramid/tests/e2e/fills.spec.ts` — "RISK-app-pyr-30 overrides > a hatch paints
   the colour the picker showed"
+- unit — `apps/test-pyramid/tests/unit/fill-options.test.ts` — "fillOptionsFor > offers a custom
+  gradient even in a style that ships none"
 
 ### RISK-app-pyr-84 — A PNG export comes out at a size other than the one requested or promised
 
@@ -1769,8 +1751,8 @@ Medium+ totals: 77 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-styles-07`                                                                                                                                                                                                                     |
 | Red if       | `validateAllStyles` returns an issue for a registered style, or misses one.                                                                                                                                                             |
 | Mutation     | In `createValidator`'s `validateAllStyles` (`packages/styles/src/core/validate.ts:130`), pass `strictText: true` for every registered style instead of only the strict one, so the AAA check reports issues against the other palettes. |
-| Verified     | read, 2026-12-15                                                                                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                                  |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                        |
+| Status       | partial                                                                                                                                                                                                                                 |
 
 **Tests**
 

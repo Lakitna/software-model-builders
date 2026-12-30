@@ -8,22 +8,25 @@ decide which specs Firefox runs and whether a spec is collected at all. The pack
 reads the returned configs directly, so a row with no test is a gap even where every consumer suite
 is green.
 
-Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 11 tested · 1 partial · 3 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk                           | Tier   | Kind           | Status |
-| ------------------------------ | ------ | -------------- | ------ |
-| `RISK-tool-app-test-config-01` | high   | test-integrity | tested |
-| `RISK-tool-app-test-config-02` | high   | test-integrity | tested |
-| `RISK-tool-app-test-config-03` | medium | test-integrity | tested |
-| `RISK-tool-app-test-config-04` | high   | test-integrity | tested |
-| `RISK-tool-app-test-config-05` | high   | test-integrity | tested |
-| `RISK-tool-app-test-config-06` | high   | test-integrity | tested |
-| `RISK-tool-app-test-config-07` | high   | test-integrity | tested |
-| `RISK-tool-app-test-config-08` | medium | test-integrity | tested |
-| `RISK-tool-app-test-config-09` | medium | test-integrity | tested |
-| `RISK-tool-app-test-config-10` | medium | test-integrity | tested |
-| `RISK-tool-app-test-config-11` | medium | test-integrity | tested |
-| `RISK-tool-app-test-config-12` | medium | test-integrity | tested |
+| Risk                           | Tier   | Kind           | Status  |
+| ------------------------------ | ------ | -------------- | ------- |
+| `RISK-tool-app-test-config-01` | high   | test-integrity | tested  |
+| `RISK-tool-app-test-config-02` | high   | test-integrity | tested  |
+| `RISK-tool-app-test-config-03` | medium | test-integrity | tested  |
+| `RISK-tool-app-test-config-04` | high   | test-integrity | tested  |
+| `RISK-tool-app-test-config-05` | high   | test-integrity | tested  |
+| `RISK-tool-app-test-config-06` | high   | test-integrity | partial |
+| `RISK-tool-app-test-config-07` | high   | test-integrity | tested  |
+| `RISK-tool-app-test-config-08` | medium | test-integrity | tested  |
+| `RISK-tool-app-test-config-09` | medium | test-integrity | tested  |
+| `RISK-tool-app-test-config-10` | medium | test-integrity | tested  |
+| `RISK-tool-app-test-config-11` | medium | test-integrity | tested  |
+| `RISK-tool-app-test-config-12` | medium | test-integrity | tested  |
+| `RISK-tool-app-test-config-13` | medium | test-integrity | gap     |
+| `RISK-tool-app-test-config-14` | medium | test-integrity | gap     |
+| `RISK-tool-app-test-config-15` | medium | test-integrity | gap     |
 
 ### RISK-tool-app-test-config-01 — The shift-left-right export spec runs on both engines
 
@@ -138,8 +141,8 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-app-test-config-01`                                                                                                                                                                                                                                                                               |
 | Red if       | An app that passes `crossEngineSpecs` gets a Firefox project that does not collect its own `**/visual.spec.ts`.                                                                                                                                                                                             |
 | Mutation     | Remove `**/visual.spec.ts` from `apps/test-pyramid/playwright.config.ts`'s `crossEngineSpecs`.                                                                                                                                                                                                              |
-| Verified     | read, 2026-12-15                                                                                                                                                                                                                                                                                            |
-| Status       | tested                                                                                                                                                                                                                                                                                                      |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                            |
+| Status       | partial                                                                                                                                                                                                                                                                                                     |
 
 **Tests**
 
@@ -266,3 +269,54 @@ Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tools/app-test-config/tests/unit/project-coverage.test.ts` — "the GUI projects collect the
   specs the tree ships > finds every app with a GUI suite"
+
+### RISK-tool-app-test-config-13 — The app GUI factory stops running tests in parallel
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                     |
+| Failure      | The app GUI factory sets `fullyParallel` to `false`, so the tests in one app GUI spec file run serially in one worker; module-level state the `#reset` control does not clear (the picker's recents) leaks between tests in that file, and an order-coupled test passes or fails by the shuffle order while the suite stays green. |
+| Impact       | 3 (Moderate): a coupled GUI test is no longer evidence; the loss is invisible until the coupling or the leaked state exposes itself.                                                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): a factory edit; the setting is one boolean correct today.                                                                                                                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                             |
+| Requirements | `REQ-tool-app-test-config-01`                                                                                                                                                                                                                                                                                                      |
+| Red if       | The config returned by `defineBrowserTestConfig()` does not report `fullyParallel: true`.                                                                                                                                                                                                                                          |
+| Mutation     | Set `fullyParallel: false` in `defineBrowserTestConfig`.                                                                                                                                                                                                                                                                           |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                   |
+| Status       | gap                                                                                                                                                                                                                                                                                                                                |
+
+**Tests**
+
+### RISK-tool-app-test-config-14 — A focused spec skips the CI GUI suite green
+
+| Field        | Value                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                    |
+| Failure      | The app GUI factory stops setting `forbidOnly` in CI, so a `.only` left in an app spec makes the CI GUI run execute only the focused tests and exit green while the rest of the suite is skipped. |
+| Impact       | 3 (Moderate): the rest of the suite is skipped without a red; a regression ships green, and recovery is removing the focus and re-running.                                                        |
+| Likelihood   | 2 (Unlikely): a rare sequence — a factory edit plus a `.only` left in a spec.                                                                                                                     |
+| Tier         | medium                                                                                                                                                                                            |
+| Requirements | `REQ-tool-app-test-config-01`                                                                                                                                                                     |
+| Red if       | The config returned by `defineBrowserTestConfig()` with `CI` set does not report `forbidOnly: true`.                                                                                              |
+| Mutation     | Change `forbidOnly: process.env.CI !== undefined` to `forbidOnly: false` in `defineBrowserTestConfig`.                                                                                            |
+| Verified     | read, 2026-12-30                                                                                                                                                                                  |
+| Status       | gap                                                                                                                                                                                               |
+
+**Tests**
+
+### RISK-tool-app-test-config-15 — A loosened baseline tolerance masks a visual regression
+
+| Field        | Value                                                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                         |
+| Failure      | The app GUI factory's baseline pixel tolerance is loosened, so a visual regression within the new allowance passes the snapshot matcher and the GUI suite stays green. |
+| Impact       | 3 (Moderate): a visible visual regression ships green; recovery is re-tightening the tolerance, fixing the render and reseeding the affected baselines.                |
+| Likelihood   | 2 (Unlikely): a deliberate edit to the tolerance constant to quiet a red baseline.                                                                                     |
+| Tier         | medium                                                                                                                                                                 |
+| Requirements | `REQ-tool-app-test-config-01`                                                                                                                                          |
+| Red if       | The config returned by `defineBrowserTestConfig()` reports `expect.toMatchSnapshot.maxDiffPixels` other than `150`.                                                    |
+| Mutation     | Change `BASELINE_PIXEL_TOLERANCE` from `150` to `1_000_000` in `src/index.ts`.                                                                                         |
+| Verified     | read, 2026-12-30                                                                                                                                                       |
+| Status       | gap                                                                                                                                                                    |
+
+**Tests**

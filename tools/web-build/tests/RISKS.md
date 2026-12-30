@@ -3,7 +3,7 @@
 The tsdown factory that produces each app's shipped page: the bundle, the shared-then-app stylesheet
 order, the generated shell and the copy/minify hook. A wrong value here is a page a user opens.
 
-Medium+ totals: 15 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 untestable.
+Medium+ totals: 16 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 untestable.
 
 | Risk                     | Tier   | Kind           | Status     |
 | ------------------------ | ------ | -------------- | ---------- |
@@ -23,6 +23,7 @@ Medium+ totals: 15 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 | `RISK-tool-web-build-14` | high   | export         | tested     |
 | `RISK-tool-web-build-15` | medium | export         | tested     |
 | `RISK-tool-web-build-16` | medium | export         | tested     |
+| `RISK-tool-web-build-17` | high   | render         | tested     |
 
 ### RISK-tool-web-build-01 — The shared chrome sheet loads after the app sheet
 
@@ -341,3 +342,24 @@ Medium+ totals: 15 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 1 unt
 
 - unit — `tools/web-build/tests/unit/shell-contract.test.ts` — "RISK-tool-web-build-09 shell options
   are built, not typed > carries export options through, and honours a template override"
+
+### RISK-tool-web-build-17 — The shared shell template drops a declared token
+
+| Field        | Value                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                         |
+| Failure      | An edit to the shared shell template drops a placeholder (for example `{{CANVAS_ID}}` or `{{BUNDLE}}`), so the build succeeds with a page that has no canvas id or no bundle script and the app does not boot. |
+| Impact       | 4 (Major): the generated page loses a required canvas id or script tag and does not boot; restoring the template and rebuilding recovers.                                                                      |
+| Likelihood   | 2 (Unlikely): only an edit to the shared shell template reaches it; the unit test reads the real template.                                                                                                     |
+| Tier         | high                                                                                                                                                                                                           |
+| Requirements | `REQ-tool-web-build-03`                                                                                                                                                                                        |
+| Red if       | The real shared template's placeholder set no longer equals `SHELL_VALUE_KEYS` plus `SHELL_OPTION_KEYS`.                                                                                                       |
+| Mutation     | Remove `id="{{CANVAS_ID}}"` from the canvas section in `packages/ui/src/app-shell.html:109`, so the template-declares case reds at `expect(found).toEqual(declared)` (`shell-contract.test.ts:101`).           |
+| Verified     | read, 2026-12-30                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit — `tools/web-build/tests/unit/shell-contract.test.ts` — "RISK-tool-web-build-02 /
+  RISK-tool-web-build-03 the shell is generated, not copied > the template declares exactly the
+  typed values plus the shell-rendered options"

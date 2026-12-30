@@ -13,7 +13,7 @@ the gate's; the former root primitive rows now live here.
 because the spec's citations now carry `-04` and never `-10`, so the row's only reason to exist is
 gone.
 
-Medium+ totals: 32 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 33 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                              | Tier   | Kind           | Status   |
 | --------------------------------- | ------ | -------------- | -------- |
@@ -50,6 +50,7 @@ Medium+ totals: 32 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-harness-workspace-state-33` | medium | test-integrity | tested   |
 | `RISK-harness-workspace-state-34` | medium | test-integrity | tested   |
 | `RISK-harness-workspace-state-35` | high   | test-integrity | tested   |
+| `RISK-harness-workspace-state-36` | medium | test-integrity | tested   |
 
 ### RISK-harness-workspace-state-01 — The per-path drift comparison reports no path for a changed or vanished file
 
@@ -739,23 +740,21 @@ The six primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport`
 
 ### RISK-harness-workspace-state-35 — An agent_memory write moves the working-tree fingerprint
 
-| Field        | Value                                                                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                        |
-| Failure      | An `agent_memory` write moves the record's `tree`/`treePaths`/`untracked`, staling every live record and blocking another role's close.                               |
-| Impact       | 4 (Major): every live gate record goes stale on a memory write and another role's ticket cannot close until its gate is re-run; only restoring the pathspec recovers. |
-| Likelihood   | 2 (Unlikely): the producer pathspec excludes memory today; the trigger is an edit that drops it from one read.                                                        |
-| Tier         | high                                                                                                                                                                  |
-| Requirements | `REQ-harness-workspace-state-01`                                                                                                                                      |
-| Red if       | A write, edit or staged change under `agent_memory/` moves `treeFingerprint()`, `treePaths()` or `treeReport()`.                                                      |
-| Mutation     | Remove the pathspec from `treePaths`' `ls-files` read in `harness/workspace-state/src/tree-state.ts`; the tracked memory cases red.                                   |
-| Verified     | read, 2026-12-14                                                                                                                                                      |
-| Status       | tested                                                                                                                                                                |
+| Field        | Value                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                |
+| Failure      | An `agent_memory` write moves the record's `tree`/`treePaths`/`untracked`, staling every live record and blocking another role's close.                                                       |
+| Impact       | 4 (Major): every live gate record goes stale on a memory write and another role's ticket cannot close until its gate is re-run; only restoring the pathspec recovers.                         |
+| Likelihood   | 2 (Unlikely): the producer pathspec excludes memory today; the trigger is an edit that drops it from one read.                                                                                |
+| Tier         | high                                                                                                                                                                                          |
+| Requirements | `REQ-harness-workspace-state-01`                                                                                                                                                              |
+| Red if       | A write, edit or staged change under `agent_memory/` moves `treeFingerprint()`, `treePaths()` or `treeReport()`.                                                                              |
+| Mutation     | Empty `MEMORY_EXCLUSION` (drop the `:(exclude)agent_memory/**` pathspec) in `harness/workspace-state/src/tree-state.ts:42`; the tracked, staged, untracked and per-path-map memory cases red. |
+| Verified     | read, 2026-12-30                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                        |
 
 **Tests**
 
-- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "matches only paths
-  under agent_memory"
 - unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "ignores a tracked
   memory edit"
 - unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "ignores a staged
@@ -764,7 +763,23 @@ The six primitives the row pins — `treeFingerprint`, `treePaths`, `treeReport`
   untracked memory file"
 - unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "keeps agent_memory
   out of the per-path map"
-- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "returns no drift
-  for a fresh record after a memory write"
-- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "still moves for a
-  non-memory tracked edit and an untracked file"
+
+### RISK-harness-workspace-state-36 — The fingerprint-exclusion predicate misclassifies a path
+
+| Field        | Value                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                          |
+| Failure      | `isFingerprintExcluded` returns true for a path that is not under `agent_memory/`, so the added-path drift check skips a non-memory file written after the record and the Result certifies bytes the gate never proved.                                 |
+| Impact       | 4 (Major): an added file after the gate is admitted as clean history; recovery needs a fresh gate run and manual adjudication.                                                                                                                          |
+| Likelihood   | 1 (Remote): the predicate is three small lines and pinned today; the trigger is a developer edit to its prefix/normalization plus a path that merely shares the `agent_memory` prefix.                                                                  |
+| Tier         | medium                                                                                                                                                                                                                                                  |
+| Requirements | `REQ-harness-workspace-state-01`                                                                                                                                                                                                                        |
+| Red if       | `isFingerprintExcluded` returns true for a path outside `agent_memory/`, such as `agent_memory-archive/build.md` or a bare `agent_memory`.                                                                                                              |
+| Mutation     | Drop the trailing slash in `isFingerprintExcluded`'s `startsWith('agent_memory/')` check to `startsWith('agent_memory')` (`harness/workspace-state/src/tree-state.ts:52`); the predicate case reds at its `.toBe(false)` assertions at lines 39 and 42. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `harness/workspace-state/tests/unit/tree-state-agent-memory.test.ts` — "matches only paths
+  under agent_memory"

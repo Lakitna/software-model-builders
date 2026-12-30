@@ -7,31 +7,31 @@ config shape plus its file-to-file proofs: the comparator's fixed fixtures
 (`REQ-tool-e2e-support-11`). The other helpers run inside the apps' suites too, so a `gui` row below
 names the spec that carries it, in this package or an app's suite.
 
-Medium+ totals: 21 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 20 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk                       | Tier   | Kind           | Status |
-| -------------------------- | ------ | -------------- | ------ |
-| `RISK-tool-e2e-support-01` | high   | test-integrity | tested |
-| `RISK-tool-e2e-support-02` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-03` | high   | test-integrity | tested |
-| `RISK-tool-e2e-support-04` | high   | test-integrity | tested |
-| `RISK-tool-e2e-support-05` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-06` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-07` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-08` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-09` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-10` | high   | test-integrity | tested |
-| `RISK-tool-e2e-support-11` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-12` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-13` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-14` | high   | test-integrity | tested |
-| `RISK-tool-e2e-support-15` | high   | test-integrity | tested |
-| `RISK-tool-e2e-support-16` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-17` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-18` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-19` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-20` | medium | test-integrity | tested |
-| `RISK-tool-e2e-support-21` | medium | test-integrity | tested |
+| Risk                       | Tier   | Kind           | Status  |
+| -------------------------- | ------ | -------------- | ------- |
+| `RISK-tool-e2e-support-01` | high   | test-integrity | tested  |
+| `RISK-tool-e2e-support-02` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-03` | high   | test-integrity | tested  |
+| `RISK-tool-e2e-support-04` | high   | test-integrity | tested  |
+| `RISK-tool-e2e-support-05` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-06` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-07` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-08` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-09` | medium | test-integrity | partial |
+| `RISK-tool-e2e-support-10` | high   | test-integrity | tested  |
+| `RISK-tool-e2e-support-11` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-12` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-13` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-14` | high   | test-integrity | tested  |
+| `RISK-tool-e2e-support-15` | high   | test-integrity | tested  |
+| `RISK-tool-e2e-support-16` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-17` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-18` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-19` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-20` | medium | test-integrity | tested  |
+| `RISK-tool-e2e-support-21` | medium | test-integrity | tested  |
 
 ### RISK-tool-e2e-support-01 — A goto to the displayed URL boots nothing
 
@@ -205,8 +205,8 @@ Medium+ totals: 21 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-e2e-support-08`                                                                                                                                                                                           |
 | Red if       | Applying a named preset leaves the model unchanged.                                                                                                                                                                 |
 | Mutation     | Remove the `selectOption` call in `applyPreset` (`tools/e2e-support/src/toolbar.ts:23`).                                                                                                                            |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                    |
-| Status       | tested                                                                                                                                                                                                              |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                    |
+| Status       | partial                                                                                                                                                                                                             |
 
 **Tests**
 
@@ -234,18 +234,18 @@ Medium+ totals: 21 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-tool-e2e-support-11 — The page-only component config shape drifts from the helper
 
-| Field        | Value                                                                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | test-integrity                                                                                                                                                                                                     |
-| Failure      | The page-only test-config shape (`page: true`, no app boot) drifts from what `defineComponentTestConfig` returns, so a page-only spec boots an app or accepts a config the component suite was never meant to run. |
-| Impact       | 3 (Moderate): A page-only proof runs against the wrong surface and its green is not evidence; a helper fix recovers.                                                                                               |
-| Likelihood   | 2 (Unlikely): Only an edit to the shared test-config helper reaches it.                                                                                                                                            |
-| Tier         | medium                                                                                                                                                                                                             |
-| Requirements | `REQ-harness-test-config-02`                                                                                                                                                                                       |
-| Red if       | The page-only config returned by the shared helper is not the documented page-only shape (no `webServer`, no `baseURL`, one `about:blank` page).                                                                   |
-| Mutation     | In `harness/test-config`'s `defineComponentTestConfig`, ignore the page-only flag and return the app config.                                                                                                       |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                           |
+| Failure      | The page-only test-config shape (`webServer: false`, no app boot) drifts from what `defineComponentTestConfig` returns, so a page-only spec boots an app or accepts a config the component suite was never meant to run. |
+| Impact       | 3 (Moderate): A page-only proof runs against the wrong surface and its green is not evidence; a helper fix recovers.                                                                                                     |
+| Likelihood   | 2 (Unlikely): Only an edit to the shared test-config helper reaches it.                                                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                   |
+| Requirements | `REQ-harness-test-config-02`                                                                                                                                                                                             |
+| Red if       | The page-only config returned by the shared helper has a `webServer` or a `use.baseURL`.                                                                                                                                 |
+| Mutation     | In `harness/test-config`'s `defineComponentTestConfig`, ignore the page-only flag and return the app config.                                                                                                             |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                   |
 
 **Tests**
 

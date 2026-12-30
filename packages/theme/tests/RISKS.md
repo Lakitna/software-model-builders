@@ -27,7 +27,7 @@ Medium+ totals: 9 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unte
 | Likelihood   | 2 (Unlikely): needs private mode or storage denied by policy.                                                                                                         |
 | Tier         | high                                                                                                                                                                  |
 | Requirements | `REQ-pkg-theme-01`                                                                                                                                                    |
-| Red if       | A storage getter that throws makes `initTheme` throw, or leaves `dataset.theme` unset instead of applying the system preference.                                      |
+| Red if       | A storage getter that throws makes `initTheme` throw instead of falling back to the system preference.                                                                |
 | Mutation     | Remove the `try`/`catch` around `localStorage.getItem` in `initTheme`.                                                                                                |
 | Verified     | read, 2026-12-01                                                                                                                                                      |
 | Status       | tested                                                                                                                                                                |

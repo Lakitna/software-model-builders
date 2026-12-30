@@ -3,68 +3,68 @@
 The fill rule, colour maths, contrast audit, hatch tile and style registry every builder reads. App
 style seeds and renderers live in their app's ledger; this file owns the shared contract they cite.
 
-Medium+ totals: 58 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 56 tested · 2 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk                 | Tier   | Kind           | Status |
-| -------------------- | ------ | -------------- | ------ |
-| `RISK-pkg-styles-01` | medium | render         | tested |
-| `RISK-pkg-styles-02` | medium | a11y           | tested |
-| `RISK-pkg-styles-03` | high   | render         | tested |
-| `RISK-pkg-styles-04` | medium | render         | tested |
-| `RISK-pkg-styles-05` | medium | model          | tested |
-| `RISK-pkg-styles-06` | medium | render         | tested |
-| `RISK-pkg-styles-07` | medium | render         | tested |
-| `RISK-pkg-styles-08` | medium | model          | tested |
-| `RISK-pkg-styles-09` | medium | model          | tested |
-| `RISK-pkg-styles-10` | medium | model          | tested |
-| `RISK-pkg-styles-11` | medium | render         | tested |
-| `RISK-pkg-styles-12` | medium | model          | tested |
-| `RISK-pkg-styles-13` | medium | test-integrity | tested |
-| `RISK-pkg-styles-14` | medium | test-integrity | tested |
-| `RISK-pkg-styles-17` | medium | editor         | tested |
-| `RISK-pkg-styles-18` | medium | editor         | tested |
-| `RISK-pkg-styles-19` | medium | visual         | tested |
-| `RISK-pkg-styles-20` | medium | test-integrity | tested |
-| `RISK-pkg-styles-21` | medium | a11y           | tested |
-| `RISK-pkg-styles-22` | medium | a11y           | tested |
-| `RISK-pkg-styles-23` | medium | a11y           | tested |
-| `RISK-pkg-styles-24` | high   | render         | tested |
-| `RISK-pkg-styles-25` | medium | render         | tested |
-| `RISK-pkg-styles-26` | medium | render         | tested |
-| `RISK-pkg-styles-27` | medium | render         | tested |
-| `RISK-pkg-styles-28` | medium | test-integrity | tested |
-| `RISK-pkg-styles-29` | medium | test-integrity | tested |
-| `RISK-pkg-styles-30` | medium | test-integrity | tested |
-| `RISK-pkg-styles-31` | medium | test-integrity | tested |
-| `RISK-pkg-styles-32` | medium | test-integrity | tested |
-| `RISK-pkg-styles-33` | medium | render         | tested |
-| `RISK-pkg-styles-34` | medium | render         | tested |
-| `RISK-pkg-styles-35` | medium | render         | tested |
-| `RISK-pkg-styles-36` | medium | editor         | tested |
-| `RISK-pkg-styles-37` | medium | editor         | tested |
-| `RISK-pkg-styles-38` | medium | model          | tested |
-| `RISK-pkg-styles-39` | medium | model          | tested |
-| `RISK-pkg-styles-40` | medium | editor         | tested |
-| `RISK-pkg-styles-41` | medium | model          | tested |
-| `RISK-pkg-styles-42` | medium | model          | tested |
-| `RISK-pkg-styles-43` | medium | model          | tested |
-| `RISK-pkg-styles-44` | medium | model          | tested |
-| `RISK-pkg-styles-45` | medium | model          | tested |
-| `RISK-pkg-styles-46` | medium | a11y           | tested |
-| `RISK-pkg-styles-47` | medium | model          | tested |
-| `RISK-pkg-styles-48` | medium | model          | tested |
-| `RISK-pkg-styles-49` | medium | model          | tested |
-| `RISK-pkg-styles-50` | medium | model          | tested |
-| `RISK-pkg-styles-51` | medium | render         | tested |
-| `RISK-pkg-styles-52` | medium | render         | tested |
-| `RISK-pkg-styles-53` | medium | render         | tested |
-| `RISK-pkg-styles-54` | medium | render         | tested |
-| `RISK-pkg-styles-55` | medium | render         | tested |
-| `RISK-pkg-styles-56` | medium | render         | tested |
-| `RISK-pkg-styles-57` | medium | render         | tested |
-| `RISK-pkg-styles-58` | medium | render         | tested |
-| `RISK-pkg-styles-59` | medium | render         | tested |
-| `RISK-pkg-styles-60` | medium | test-integrity | tested |
+| Risk                 | Tier   | Kind           | Status  |
+| -------------------- | ------ | -------------- | ------- |
+| `RISK-pkg-styles-01` | medium | render         | tested  |
+| `RISK-pkg-styles-02` | medium | a11y           | tested  |
+| `RISK-pkg-styles-03` | high   | render         | tested  |
+| `RISK-pkg-styles-04` | medium | render         | tested  |
+| `RISK-pkg-styles-05` | medium | model          | tested  |
+| `RISK-pkg-styles-06` | medium | render         | tested  |
+| `RISK-pkg-styles-07` | medium | render         | tested  |
+| `RISK-pkg-styles-08` | medium | model          | tested  |
+| `RISK-pkg-styles-09` | medium | model          | tested  |
+| `RISK-pkg-styles-10` | medium | model          | tested  |
+| `RISK-pkg-styles-11` | medium | render         | tested  |
+| `RISK-pkg-styles-12` | medium | model          | tested  |
+| `RISK-pkg-styles-13` | medium | test-integrity | tested  |
+| `RISK-pkg-styles-14` | medium | test-integrity | tested  |
+| `RISK-pkg-styles-17` | medium | editor         | tested  |
+| `RISK-pkg-styles-18` | medium | editor         | tested  |
+| `RISK-pkg-styles-19` | medium | visual         | tested  |
+| `RISK-pkg-styles-20` | medium | test-integrity | tested  |
+| `RISK-pkg-styles-21` | medium | a11y           | tested  |
+| `RISK-pkg-styles-22` | medium | a11y           | tested  |
+| `RISK-pkg-styles-23` | medium | a11y           | tested  |
+| `RISK-pkg-styles-24` | high   | render         | tested  |
+| `RISK-pkg-styles-25` | medium | render         | tested  |
+| `RISK-pkg-styles-26` | medium | render         | tested  |
+| `RISK-pkg-styles-27` | medium | render         | tested  |
+| `RISK-pkg-styles-28` | medium | test-integrity | tested  |
+| `RISK-pkg-styles-29` | medium | test-integrity | tested  |
+| `RISK-pkg-styles-30` | medium | test-integrity | tested  |
+| `RISK-pkg-styles-31` | medium | test-integrity | tested  |
+| `RISK-pkg-styles-32` | medium | test-integrity | tested  |
+| `RISK-pkg-styles-33` | medium | render         | tested  |
+| `RISK-pkg-styles-34` | medium | render         | partial |
+| `RISK-pkg-styles-35` | medium | render         | tested  |
+| `RISK-pkg-styles-36` | medium | editor         | tested  |
+| `RISK-pkg-styles-37` | medium | editor         | tested  |
+| `RISK-pkg-styles-38` | medium | model          | tested  |
+| `RISK-pkg-styles-39` | medium | model          | tested  |
+| `RISK-pkg-styles-40` | medium | editor         | tested  |
+| `RISK-pkg-styles-41` | medium | model          | tested  |
+| `RISK-pkg-styles-42` | medium | model          | tested  |
+| `RISK-pkg-styles-43` | medium | model          | tested  |
+| `RISK-pkg-styles-44` | medium | model          | tested  |
+| `RISK-pkg-styles-45` | medium | model          | tested  |
+| `RISK-pkg-styles-46` | medium | a11y           | tested  |
+| `RISK-pkg-styles-47` | medium | model          | tested  |
+| `RISK-pkg-styles-48` | medium | model          | tested  |
+| `RISK-pkg-styles-49` | medium | model          | tested  |
+| `RISK-pkg-styles-50` | medium | model          | tested  |
+| `RISK-pkg-styles-51` | medium | render         | tested  |
+| `RISK-pkg-styles-52` | medium | render         | tested  |
+| `RISK-pkg-styles-53` | medium | render         | tested  |
+| `RISK-pkg-styles-54` | medium | render         | partial |
+| `RISK-pkg-styles-55` | medium | render         | tested  |
+| `RISK-pkg-styles-56` | medium | render         | tested  |
+| `RISK-pkg-styles-57` | medium | render         | tested  |
+| `RISK-pkg-styles-58` | medium | render         | tested  |
+| `RISK-pkg-styles-59` | medium | render         | tested  |
+| `RISK-pkg-styles-60` | medium | test-integrity | tested  |
 
 ### RISK-pkg-styles-01 — A stored opacity outside the shared bounds is painted as-is
 
@@ -673,18 +673,18 @@ stays at impact 4 (the task affected is the primary action) unless the owner re-
 
 ### RISK-pkg-styles-33 — The sheet is painted below its viewBox
 
-| Field        | Value                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                       |
-| Failure      | The sheet loses its intrinsic width and is painted scaled below its viewBox, so the on-screen text and rules no longer match the 1:1 export. |
-| Impact       | 3 (Moderate): the canvas stops being WYSIWYG; the export stays correct, and widening the window or reloading restores the 1:1 view.          |
-| Likelihood   | 2 (Unlikely): only a `max-width` reintroduction in an app's sheet reaches it.                                                                |
-| Tier         | medium                                                                                                                                       |
-| Requirements | `REQ-08`                                                                                                                                     |
-| Red if       | At a narrow viewport the rendered SVG width drops below its viewBox while the suite is green.                                                |
-| Mutation     | Add `max-width: 100%` to `#pyramid-container svg` in `apps/test-pyramid/src/styles.css`.                                                     |
-| Verified     | read, 2026-12-11                                                                                                                             |
-| Status       | tested                                                                                                                                       |
+| Field        | Value                                                                                                                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                                                        |
+| Failure      | The sheet loses its intrinsic width and is painted scaled below its viewBox, so the on-screen text and rules no longer match the 1:1 export.                                                                                                                                  |
+| Impact       | 3 (Moderate): the canvas stops being WYSIWYG; the export stays correct, and widening the window or reloading restores the 1:1 view.                                                                                                                                           |
+| Likelihood   | 2 (Unlikely): only a `max-width` reintroduction in an app's sheet reaches it.                                                                                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                                        |
+| Requirements | `REQ-08`                                                                                                                                                                                                                                                                      |
+| Red if       | At a narrow viewport the rendered SVG width drops below its viewBox while the suite is green.                                                                                                                                                                                 |
+| Mutation     | Replace `max-width: none` with `max-width: 100vw` on `#pyramid-container svg` in `apps/test-pyramid/src/styles.css`; at the 600 px viewport the rendered width caps to 600 while the viewBox width is 1100, so the case reds at `Math.abs(size.rendered - size.viewBox) < 1`. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                                        |
 
 **Tests**
 
@@ -708,8 +708,8 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 | Requirements | `REQ-pkg-styles-04`                                                                                                                                                                            |
 | Red if       | `patternTile('diag45', 10, 2)` no longer returns the documented path.                                                                                                                          |
 | Mutation     | Alter the `d45` path string in `patternTile` (`packages/styles/src/core/fills.ts`).                                                                                                            |
-| Verified     | read, 2026-12-11                                                                                                                                                                               |
-| Status       | tested                                                                                                                                                                                         |
+| Verified     | read, 2026-12-30                                                                                                                                                                               |
+| Status       | partial                                                                                                                                                                                        |
 
 **Tests**
 
@@ -748,13 +748,13 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 | Requirements | `REQ-pkg-styles-05`                                                                                                                                                        |
 | Red if       | The stop chips the Gradient tab shows differ from the stops the press writes.                                                                                              |
 | Mutation     | Resolve `customStops` from `styleGradientAt(context.fills, 0)` instead of `shownGradient` in `fillChipsFor`.                                                               |
-| Verified     | read, 2026-12-11                                                                                                                                                           |
+| Verified     | read, 2026-12-30                                                                                                                                                           |
 | Status       | tested                                                                                                                                                                     |
 
 **Tests**
 
 - unit — `packages/styles/tests/unit/fill-options.test.ts` — "fillChipsFor gradient seed > shows the
-  colour-plus-shade seed when a solid policy carries unapplied gradients"
+  style gradient at the shape index when the style is gradient-filled"
 
 ### RISK-pkg-styles-37 — Re-pressing Custom gradient replaces the shape's own stops
 
@@ -773,8 +773,8 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 
 **Tests**
 
-- unit — `packages/styles/tests/unit/fill-options.test.ts` — "applyFillChoiceToShape keeps own stops
-    > keeps the own stops and angle of a solid policy shape when Custom gradient is re-pressed"
+- unit — `packages/styles/tests/unit/fill-options.test.ts` — "applyFillChoiceToShape keeps own
+  stops > keeps the own stops and angle of a solid policy shape when Custom gradient is re-pressed"
 
 ### RISK-pkg-styles-38 — getStyle resolves a known id to the wrong style
 
@@ -1108,8 +1108,8 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 | Requirements | `REQ-pkg-styles-03`                                                                                                                         |
 | Red if       | `stylePatternAt(PATTERN_FILLS, 4, INK)` returns the first entry instead of the wrapped one.                                                 |
 | Mutation     | In `stylePatternAt`, read `fills.patterns[0]` instead of `fills.patterns[index % fills.patterns.length]`.                                   |
-| Verified     | read, 2026-12-11                                                                                                                            |
-| Status       | tested                                                                                                                                      |
+| Verified     | read, 2026-12-30                                                                                                                            |
+| Status       | partial                                                                                                                                     |
 
 **Tests**
 

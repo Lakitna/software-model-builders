@@ -10,35 +10,36 @@ rework makes the gate product-free: the member list reads a package GUI suite fr
 `test:e2e` script, the shared harness config paths are the only refused member prefixes, and the
 product-owned checks run through their root scripts.
 
-Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 19 tested · 7 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk                   | Tier   | Kind           | Status |
-| ---------------------- | ------ | -------------- | ------ |
-| `RISK-harness-gate-01` | high   | test-integrity | tested |
-| `RISK-harness-gate-02` | high   | test-integrity | tested |
-| `RISK-harness-gate-03` | high   | test-integrity | tested |
-| `RISK-harness-gate-04` | high   | test-integrity | tested |
-| `RISK-harness-gate-05` | medium | test-integrity | tested |
-| `RISK-harness-gate-17` | high   | test-integrity | tested |
-| `RISK-harness-gate-19` | high   | test-integrity | tested |
-| `RISK-harness-gate-20` | medium | test-integrity | tested |
-| `RISK-harness-gate-21` | medium | test-integrity | tested |
-| `RISK-harness-gate-22` | high   | test-integrity | tested |
-| `RISK-harness-gate-23` | high   | test-integrity | tested |
-| `RISK-harness-gate-24` | medium | test-integrity | tested |
-| `RISK-harness-gate-25` | high   | test-integrity | tested |
-| `RISK-harness-gate-26` | medium | test-integrity | tested |
-| `RISK-harness-gate-27` | high   | test-integrity | tested |
-| `RISK-harness-gate-28` | medium | test-integrity | tested |
-| `RISK-harness-gate-29` | medium | test-integrity | tested |
-| `RISK-harness-gate-30` | medium | test-integrity | tested |
-| `RISK-harness-gate-31` | medium | test-integrity | tested |
-| `RISK-harness-gate-32` | medium | test-integrity | tested |
-| `RISK-harness-gate-33` | medium | test-integrity | tested |
-| `RISK-harness-gate-34` | high   | test-integrity | tested |
-| `RISK-harness-gate-35` | high   | test-integrity | tested |
-| `RISK-harness-gate-36` | high   | test-integrity | tested |
-| `RISK-harness-gate-37` | high   | test-integrity | tested |
+| Risk                   | Tier   | Kind           | Status  |
+| ---------------------- | ------ | -------------- | ------- |
+| `RISK-harness-gate-01` | high   | test-integrity | tested  |
+| `RISK-harness-gate-02` | high   | test-integrity | tested  |
+| `RISK-harness-gate-03` | high   | test-integrity | partial |
+| `RISK-harness-gate-04` | high   | test-integrity | partial |
+| `RISK-harness-gate-05` | medium | test-integrity | partial |
+| `RISK-harness-gate-17` | high   | test-integrity | tested  |
+| `RISK-harness-gate-19` | high   | test-integrity | tested  |
+| `RISK-harness-gate-20` | medium | test-integrity | tested  |
+| `RISK-harness-gate-21` | medium | test-integrity | tested  |
+| `RISK-harness-gate-22` | high   | test-integrity | partial |
+| `RISK-harness-gate-23` | high   | test-integrity | partial |
+| `RISK-harness-gate-24` | medium | test-integrity | tested  |
+| `RISK-harness-gate-25` | high   | test-integrity | tested  |
+| `RISK-harness-gate-26` | medium | test-integrity | tested  |
+| `RISK-harness-gate-27` | high   | test-integrity | tested  |
+| `RISK-harness-gate-28` | medium | test-integrity | tested  |
+| `RISK-harness-gate-29` | medium | test-integrity | tested  |
+| `RISK-harness-gate-30` | medium | test-integrity | tested  |
+| `RISK-harness-gate-31` | medium | test-integrity | tested  |
+| `RISK-harness-gate-32` | medium | test-integrity | partial |
+| `RISK-harness-gate-33` | medium | test-integrity | tested  |
+| `RISK-harness-gate-34` | high   | test-integrity | partial |
+| `RISK-harness-gate-35` | high   | test-integrity | tested  |
+| `RISK-harness-gate-36` | high   | test-integrity | tested  |
+| `RISK-harness-gate-37` | high   | test-integrity | tested  |
+| `RISK-harness-gate-39` | medium | test-integrity | tested  |
 
 ### RISK-harness-gate-01 — The checkout lock lets two gates share a tree or wedges the next gate
 
@@ -113,8 +114,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-harness-gate-03`                                                                                                                                               |
 | Red if       | A changed file carrying U+FFFD or the cp1252 mojibake passes `scanEncoding`.                                                                                        |
 | Mutation     | Drop the `REPLACEMENT` check from `scanEncoding` (`harness/gate/src/verify-encoding.ts`), or drop the `MOJIBAKE_EM_DASH` pattern.                                   |
-| Verified     | read, 2026-12-21                                                                                                                                                    |
-| Status       | tested                                                                                                                                                              |
+| Verified     | read, 2026-12-30                                                                                                                                                    |
+| Status       | partial                                                                                                                                                             |
 
 **Tests**
 
@@ -135,8 +136,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-harness-gate-04`                                                                                                                                                                                    |
 | Red if       | A stale `analyzer.md step 6`, an anchor the target no longer carries, a stale child segment, an out-of-range or missing `path:line` target, or an empty scan passes the reference lint.                  |
 | Mutation     | Drop the `document.steps.has` check in the reference resolver (`harness/gate/src/references/resolve.ts`), so `flags a stale analyzer.md step 6` reds.                                                    |
-| Verified     | read, 2026-12-16                                                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                                                   |
+| Verified     | read, 2026-12-30                                                                                                                                                                                         |
+| Status       | partial                                                                                                                                                                                                  |
 
 **Tests**
 
@@ -163,8 +164,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-harness-gate-05`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Red if       | A valid fixture does not return `{ blocking: 0 }`; a missing `## Result` section, a missing or foreign record, ticket-path or added-file drift, a claimed-but-unchanged or unclaimed file, an unresolved citation, an undeclared `RISK` or `REQ`, an unanswered or short checklist, a docs-only mismatch, a record whose exit is not zero, or a failing log the collector reads is not Blocking; sibling drift or the coarse `tree` mismatch it causes is Blocking; or a passing task that prints is reported as blocking.                                                                            |
 | Mutation     | Return `[]` from `analyseResult` (`harness/gate/src/check-result/analyse.ts`), so `blocks a missing gate record` reds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Tests**
 
@@ -237,18 +238,18 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-harness-gate-19 — A verification check rejects a valid tree and blocks every gate
 
-| Field        | Value                                                                                                                                                                                                                                                                         |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                |
-| Failure      | A verification check's reader tightens and reports a valid step, anchor or `path:line`, a valid ledger row, a faithful Result or a passing task log as a problem, so `verify` exits non-zero on a clean change and no ticket can close until the parser is fixed.             |
-| Impact       | 4 (Major): the gate is the only path to a record, so every run blocks until the reader is fixed; a reader fix and a re-run recover.                                                                                                                                           |
-| Likelihood   | 2 (Unlikely): the trigger is a parser edit, not an input variation; every valid shape that would be misread is pinned by a case below.                                                                                                                                        |
-| Tier         | high                                                                                                                                                                                                                                                                          |
-| Requirements | `REQ-harness-gate-03`, `REQ-harness-gate-04`, `REQ-harness-gate-05`                                                                                                                                                                                                           |
-| Red if       | A valid step, anchor or `path:line`, a ledger row, a faithful Result or a passing task log is reported as a problem, so the check exits non-zero on a clean tree.                                                                                                             |
-| Mutation     | Tighten one reader so a valid shape reds: compare an anchor heading by full equality in `harness/gate/src/references/resolve.ts` so the valid `§ Analysis › Write the spec` case reports a finding, or the same one-line tightening in another check reds its own valid case. |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                                                              |
-| Status       | tested                                                                                                                                                                                                                                                                        |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Failure      | A verification check's reader tightens and reports a valid step, anchor or `path:line`, a valid ledger row, a faithful Result or a passing task log as a problem, so `verify` exits non-zero on a clean change and no ticket can close until the parser is fixed.                                                                                                                                                                                                                 |
+| Impact       | 4 (Major): the gate is the only path to a record, so every run blocks until the reader is fixed; a reader fix and a re-run recover.                                                                                                                                                                                                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): the trigger is a parser edit, not an input variation; every valid shape that would be misread is pinned by a case below.                                                                                                                                                                                                                                                                                                                                            |
+| Tier         | high                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Requirements | `REQ-harness-gate-03`, `REQ-harness-gate-04`, `REQ-harness-gate-05`                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Red if       | A valid step, anchor or `path:line`, a ledger row, a faithful Result or a passing task log is reported as a problem, so the check exits non-zero on a clean tree.                                                                                                                                                                                                                                                                                                                 |
+| Mutation     | Drop the › segment split in `isAnchorResolved` (`harness/gate/src/references/resolve.ts:199-219`) so the whole "Analysis › Write the spec" anchor matches no heading and the valid `§` case reports a finding; or compare headings by full equality in `isHeadingMatch` (`resolve.ts:240-242`), redding `resolves a quoted anchor wrapped over two lines`; or the equivalent one-line tightening in `verify-risks.ts`/`check-result`/`verify-encoding` reds its cited valid case. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Tests**
 
@@ -288,6 +289,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `harness/gate/tests/unit/check-result.test.ts` — "does not read a URL authority and port as
   a citation"
 - unit - `harness/gate/tests/unit/verify-encoding.test.ts` - "passes a clean file"
+- unit — `harness/gate/tests/unit/verify-references.test.ts` — "resolves a quoted anchor wrapped
+  over two lines"
 
 ### RISK-harness-gate-20 — The gate record drops the untracked map, or its reader requires it
 
@@ -394,8 +397,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-harness-gate-06`, `REQ-harness-gate-07`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Red if       | An app change omits `test:site`, a shared-package change omits `test:packages`/`test:site` or the dependent fan-out, a test-only change pulls in dependents, a package GUI-suite test change omits `test:packages`, a ledger/docs-only delta runs a suite, a testless member delta reports a selection instead of refusing, a root manifest, lockfile or test config, a shared harness config or build factory, a gate selection/closure core file, or an unknown path is scoped instead of refused, an empty or member-less delta reports a selection, the member filter is not directory-scoped, the two-phase member command omits the `!./apps/*` guard from its concurrent phase or a non-app tier guard from its serial app phase, or the ticket's declared `## Work` delta does not scope the selection input so a sibling refused path or sibling member outside it forces the full suite or widens the recorded scope.                                                                                                                                                                                                           |
 | Mutation     | Drop `test:site` from `addSuites` in `harness/gate/src/change-scope.ts`, so `selects an app and the site suite for an app-local code change` reds; or drop the testless-member refusal in `selectTestScope` (`!hasRunnableMember`), so `refuses a member delta whose test script is missing` reds; or drop the concurrent phase's `--filter "!./apps/*"` or the app phase's `--filter "!./packages/*"`, redding the exact-command cases `selects a package and excludes the root package from its dependent fan-out`, `runs the member alone for a test-only change` and `scopes the member run, excludes the root and appends the root suites`; or make `ticketScopedChanged` return the whole changed set unchanged (`harness/gate/src/ticket-scope.ts`), so `scopes the changed input to the ticket Work delta`, `scopes the start plan to the ticket Work delta`, `excludes a ## Read first path from the ticket delta` and `returns only the changed paths inside the resolved Work set` red; or have `ticketScopedChanged` return `[]` when `## Work` resolves no path, so `returns the whole changed set when Work is empty` reds. |
-| Verified     | read, 2026-12-23                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 **Tests**
 
@@ -481,8 +484,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                                                                                   |
 | Red if       | A run whose `checks` phase holds one task that exits 1 beside tasks that exit 0 leaves `process.exitCode` 0, stops no later phase outside `--keep-going`, or prints a summary that does not count the failed task, so the record's `exit` reads 0 for a tree with a red task.                                                                       |
 | Mutation     | Return `failureCount - 1` from `countFailures` (`harness/gate/src/verify-runner.ts`), set `process.exitCode = 0` unconditionally after the summary, or break the phase loop before the failed phase records its stop; the record written for a run with a failed task then reads green.                                                             |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                                                    |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                              |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                                    |
+| Status       | partial                                                                                                                                                                                                                                                                                                                                             |
 
 **Tests**
 
@@ -733,8 +736,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-harness-gate-05`                                                                                                                                                                                                                                      |
 | Red if       | A red record renders as `exit 0`, a test total is fabricated or includes the `Test Files` count, a `tree`/`duration`/record path names another run, a section is pre-filled, or a present record is dropped.                                               |
 | Mutation     | Emit `exit 0` for `record.exit` in `renderScaffold` (`harness/gate/src/scaffold-result.ts`), so `quotes a red record non-zero exit instead of turning it green` reds.                                                                                      |
-| Verified     | read, 2026-12-16                                                                                                                                                                                                                                           |
-| Status       | tested                                                                                                                                                                                                                                                     |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                           |
+| Status       | partial                                                                                                                                                                                                                                                    |
 
 **Tests**
 
@@ -800,8 +803,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-harness-gate-06`, `REQ-harness-gate-07`                                                                                                                                                                                                                                               |
 | Red if       | A `test` run's record does not carry its `scope`, a full fallback's record does not carry `{kind: "full", reason}`, the CLI still accepts a scope flag, or `planTestRun` takes a caller-chosen scope.                                                                                      |
 | Mutation     | Omit `scope` from `initialGateRecord` (`harness/gate/src/gate-record.ts`), so `writes the scope a changed run applied` reds.                                                                                                                                                               |
-| Verified     | read, 2026-12-16                                                                                                                                                                                                                                                                           |
-| Status       | tested                                                                                                                                                                                                                                                                                     |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                           |
+| Status       | partial                                                                                                                                                                                                                                                                                    |
 
 **Tests**
 
@@ -812,6 +815,8 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   ledger-only delta"
 - unit — `harness/gate/tests/unit/gate-record.test.ts` — "writes the scope a changed run applied"
 - unit — `harness/gate/tests/unit/gate-record.test.ts` — "omits the scope when a run has none"
+- unit — `harness/gate/tests/unit/gate.test.ts` — "rejects --full as an unknown argument"
+- unit — `harness/gate/tests/unit/gate.test.ts` — "rejects --changed as an unknown argument"
 
 ### RISK-harness-gate-35 — `check-result` accepts a scoped record that does not cover the delta
 
@@ -939,3 +944,27 @@ Medium+ totals: 25 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `harness/gate/tests/unit/change-scope.test.ts` — "testCommand (RISK-harness-gate-22) > runs
   the app phase for an app test-only change"
+
+### RISK-harness-gate-39 — The risk gate mis-splits a ledger field row's pipes
+
+| Field        | Value                                                                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                      |
+| Failure      | `verify:risks` stops flagging an unescaped `                                                                                                                                                                                                                                                                        | ` in a ledger field row or splits escaped pipes/backslashes wrongly, so a field row yields the wrong cells (a Requirements row can lose REQ ids) and a malformed ledger passes clean, or an escaped pipe fails a valid ledger. |
+| Impact       | 3 (Moderate): a malformed ledger or lost requirement mapping passes the gate; a valid ledger is rejected until the row is fixed.                                                                                                                                                                                    |
+| Likelihood   | 2 (Unlikely): the splitter is one loop over the row; an edit to the boundary or backslash parity reaches it.                                                                                                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                                                                                                              |
+| Requirements | `REQ-harness-gate-04`                                                                                                                                                                                                                                                                                               |
+| Red if       | An unescaped pipe row yields no problem, or an escaped pipe/escaped backslash is mis-split.                                                                                                                                                                                                                         |
+| Mutation     | Drop the `pipes !== headerPipes` problem in `collectRiskedRequirements` (`harness/gate/src/verify-risks-ledger.ts:187-196`), redding `an unescaped pipe in a field row fails, the escaped form passes`; or break the backslash parity count in `splitCells` (`:116-137`), redding the escaped-pipe/backslash cases. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `harness/gate/tests/unit/verify-risks.test.ts` — "an unescaped pipe in a field row fails,
+  the escaped form passes"
+- unit — `harness/gate/tests/unit/verify-risks.test.ts` — "a Requirements value with an escaped pipe
+  keeps every REQ after it"
+- unit — `harness/gate/tests/unit/verify-risks.test.ts` — "an escaped backslash leaves the pipe a
+  boundary, an escaped pipe does not"

@@ -4,35 +4,35 @@ The app's own model, renderer, editor and export. Shell and package contracts ar
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-tam-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status   |
 | ----------------- | ------ | ------- | -------- |
 | `RISK-app-tam-01` | medium | model   | tested   |
 | `RISK-app-tam-02` | medium | model   | tested   |
-| `RISK-app-tam-03` | medium | model   | tested   |
+| `RISK-app-tam-03` | medium | model   | partial  |
 | `RISK-app-tam-04` | medium | model   | tested   |
-| `RISK-app-tam-05` | medium | storage | tested   |
+| `RISK-app-tam-05` | medium | storage | partial  |
 | `RISK-app-tam-06` | medium | render  | tested   |
 | `RISK-app-tam-07` | medium | render  | tested   |
 | `RISK-app-tam-08` | medium | render  | tested   |
-| `RISK-app-tam-09` | medium | render  | tested   |
+| `RISK-app-tam-09` | medium | render  | partial  |
 | `RISK-app-tam-10` | medium | render  | tested   |
 | `RISK-app-tam-11` | medium | render  | tested   |
-| `RISK-app-tam-12` | medium | render  | tested   |
+| `RISK-app-tam-12` | medium | render  | partial  |
 | `RISK-app-tam-13` | medium | editor  | tested   |
 | `RISK-app-tam-14` | medium | editor  | tested   |
 | `RISK-app-tam-15` | medium | render  | tested   |
 | `RISK-app-tam-16` | medium | render  | tested   |
 | `RISK-app-tam-17` | medium | render  | tested   |
-| `RISK-app-tam-18` | medium | editor  | tested   |
+| `RISK-app-tam-18` | medium | editor  | partial  |
 | `RISK-app-tam-19` | medium | a11y    | tested   |
 | `RISK-app-tam-20` | medium | a11y    | tested   |
-| `RISK-app-tam-21` | high   | export  | tested   |
+| `RISK-app-tam-21` | high   | export  | partial  |
 | `RISK-app-tam-22` | medium | export  | tested   |
 | `RISK-app-tam-23` | medium | export  | tested   |
 | `RISK-app-tam-24` | medium | export  | tested   |
-| `RISK-app-tam-25` | high   | export  | tested   |
+| `RISK-app-tam-25` | high   | export  | partial  |
 | `RISK-app-tam-26` | medium | export  | tested   |
 | `RISK-app-tam-27` | medium | export  | tested   |
 | `RISK-app-tam-28` | medium | editor  | tested   |
@@ -53,16 +53,16 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-tam-44` | medium | render  | tested   |
 | `RISK-app-tam-45` | medium | render  | tested   |
 | `RISK-app-tam-46` | medium | model   | tested   |
-| `RISK-app-tam-47` | medium | a11y    | tested   |
-| `RISK-app-tam-48` | medium | render  | tested   |
+| `RISK-app-tam-47` | medium | a11y    | partial  |
+| `RISK-app-tam-48` | medium | render  | partial  |
 | `RISK-app-tam-49` | medium | render  | tested   |
 | `RISK-app-tam-50` | medium | render  | tested   |
 | `RISK-app-tam-51` | medium | render  | tested   |
-| `RISK-app-tam-52` | medium | editor  | tested   |
-| `RISK-app-tam-53` | medium | editor  | tested   |
+| `RISK-app-tam-52` | medium | editor  | partial  |
+| `RISK-app-tam-53` | medium | editor  | partial  |
 | `RISK-app-tam-54` | medium | visual  | tested   |
 | `RISK-app-tam-55` | medium | render  | tested   |
-| `RISK-app-tam-56` | medium | editor  | tested   |
+| `RISK-app-tam-56` | medium | editor  | partial  |
 | `RISK-app-tam-57` | medium | model   | tested   |
 | `RISK-app-tam-58` | medium | render  | tested   |
 | `RISK-app-tam-59` | medium | render  | tested   |
@@ -85,18 +85,18 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-tam-76` | medium | model   | tested   |
 | `RISK-app-tam-77` | medium | a11y    | tested   |
 | `RISK-app-tam-78` | medium | storage | tested   |
-| `RISK-app-tam-79` | medium | editor  | tested   |
-| `RISK-app-tam-80` | medium | a11y    | tested   |
-| `RISK-app-tam-81` | medium | a11y    | tested   |
-| `RISK-app-tam-82` | medium | a11y    | tested   |
+| `RISK-app-tam-79` | medium | editor  | gap      |
+| `RISK-app-tam-80` | medium | a11y    | partial  |
+| `RISK-app-tam-81` | medium | a11y    | partial  |
+| `RISK-app-tam-82` | medium | a11y    | partial  |
 | `RISK-app-tam-83` | medium | a11y    | tested   |
-| `RISK-app-tam-84` | medium | a11y    | tested   |
+| `RISK-app-tam-84` | medium | a11y    | partial  |
 | `RISK-app-tam-85` | medium | visual  | tested   |
 | `RISK-app-tam-86` | medium | render  | tested   |
 | `RISK-app-tam-87` | medium | render  | tested   |
-| `RISK-app-tam-88` | medium | model   | tested   |
+| `RISK-app-tam-88` | medium | model   | partial  |
 | `RISK-app-tam-89` | medium | model   | tested   |
-| `RISK-app-tam-90` | high   | storage | tested   |
+| `RISK-app-tam-90` | high   | storage | partial  |
 
 ### RISK-app-tam-01 — A malformed shared fill field is kept instead of rejecting the payload whole
 
@@ -160,8 +160,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-14`                                                                                                                                                          |
 | Red if       | `view: { avoidZones: true }` (or a non-boolean flag) is accepted with the missing flag defaulted.                                                                         |
 | Mutation     | Make `parseView` fill a missing flag from `DEFAULT_VIEW` instead of returning `undefined`.                                                                                |
-| Verified     | read, 2026-12-01                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                    |
+| Verified     | read, 2026-12-30                                                                                                                                                          |
+| Status       | partial                                                                                                                                                                   |
 
 **Tests**
 
@@ -200,8 +200,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-02`                                                                                                                                                                                                                                                                                                                 |
 | Red if       | A valid `#p=` or `parseModel` fill does not come back in its normalised stored form: a colour stays upper-case, a density is not clamped or elided at 1, a default gradient direction is kept, or a valid present opacity is dropped.                                                                                            |
 | Mutation     | In `parseShapeFill` (`apps/test-automation-mindsets/src/model/parse.ts`), store `color: value.color` without `.toLowerCase()`, so the normalised stored form keeps upper-case colours; the three cited normalisation cases red at their expected colour.                                                                         |
-| Verified     | read, 2026-12-22                                                                                                                                                                                                                                                                                                                 |
-| Status       | tested                                                                                                                                                                                                                                                                                                                           |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                 |
+| Status       | partial                                                                                                                                                                                                                                                                                                                          |
 
 **Tests**
 
@@ -284,8 +284,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-11`                                                                                                                                                   |
 | Red if       | A style's title ink top is not 28 px below the frame, or the y-name blank is below 28 px.                                                                          |
 | Mutation     | Replace `titleBaseline`'s `band * TITLE_INK_TOP + size * INK_ASCENT` with a fixed baseline.                                                                        |
-| Verified     | read, 2026-12-01                                                                                                                                                   |
-| Status       | tested                                                                                                                                                             |
+| Verified     | read, 2026-12-30                                                                                                                                                   |
+| Status       | partial                                                                                                                                                            |
 
 **Tests**
 
@@ -348,8 +348,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-19`                                                                                                                  |
 | Red if       | A region with stored `opacity: 0.4` paints at `fill-opacity` other than `0.4`, or its `stroke`/`stroke-width` changes.            |
 | Mutation     | Apply the opacity to `stroke-opacity` in `appendRegions` instead of `fill-opacity`.                                               |
-| Verified     | read, 2026-12-01                                                                                                                  |
-| Status       | tested                                                                                                                            |
+| Verified     | read, 2026-12-30                                                                                                                  |
+| Status       | partial                                                                                                                           |
 
 **Tests**
 
@@ -472,8 +472,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-10`, `REQ-app-tam-19`                                                                                                                      |
 | Red if       | The marker picker shows a Pattern tab, or a colour picked on a marker with a stored `fillPattern` leaves the plate on the hatch.                        |
 | Mutation     | Make `markerPickerFills` return the style's pattern chips, or make `markerDraft` keep `fillPattern`.                                                    |
-| Verified     | read, 2026-12-19                                                                                                                                        |
-| Status       | tested                                                                                                                                                  |
+| Verified     | read, 2026-12-30                                                                                                                                        |
+| Status       | partial                                                                                                                                                 |
 
 **Tests**
 
@@ -540,8 +540,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-04`, `REQ-app-tam-10`, `REQ-app-tam-16`                                                                                                                                                                 |
 | Red if       | A downloaded SVG contains `data-selection`, `data-marker-arrow-arm`, `data-marker-leader-grip`, `class="editable-text` or an editing hint, or the standalone root is missing.                                        |
 | Mutation     | Pass `selected: state.selected` from the export path (or clone the live canvas instead of calling `renderSheet`), or add `isEditing: true` to the app's `exportSheet.render` call.                                   |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                               |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                     |
+| Status       | partial                                                                                                                                                                                                              |
 
 **Tests**
 
@@ -622,8 +622,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-24`                                                                                                                                    |
 | Red if       | A hidden title or description still appears in the downloaded file, or the sheet keeps its height.                                                  |
 | Mutation     | Make `layoutSheet` ignore `shouldIncludeTitle` (or `shouldIncludeDescription`).                                                                     |
-| Verified     | read, 2026-12-01                                                                                                                                    |
-| Status       | tested                                                                                                                                              |
+| Verified     | read, 2026-12-30                                                                                                                                    |
+| Status       | partial                                                                                                                                             |
 
 **Tests**
 
@@ -1053,8 +1053,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-17`                                                                                                                                        |
 | Red if       | The canvas SVG has no `img` role or no accessible name.                                                                                                 |
 | Mutation     | Change the SVG's `aria-label` to a fixed `'Sheet'` in `renderSheet`.                                                                                    |
-| Verified     | read, 2026-12-03                                                                                                                                        |
-| Status       | tested                                                                                                                                                  |
+| Verified     | read, 2026-12-30                                                                                                                                        |
+| Status       | partial                                                                                                                                                 |
 
 **Tests**
 
@@ -1073,8 +1073,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-18`                                                                                                                                                                                                                             |
 | Red if       | An empty description has no band while editing, or a multi-line description is not split at its newlines.                                                                                                                                    |
 | Mutation     | Two halves: remove the `options.isEditing` alternative from `hasDescriptor` in `layoutSheet`, or collapse the explicit breaks by passing `descriptor.replace(/\s+/gu, ' ')` to `wrapToWidth`, so a multi-line description wraps as one line. |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                             |
-| Status       | tested                                                                                                                                                                                                                                       |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                             |
+| Status       | partial                                                                                                                                                                                                                                      |
 
 **Tests**
 
@@ -1141,7 +1141,7 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/column-width.test.ts` — "RISK-app-tam-51 the
-  canvas column width"
+  canvas column width > pins --canvas-column-width to the drawing plus the card chrome"
 
 ### RISK-app-tam-52 — A marker cannot be placed, selected, edited or dragged from the sheet
 
@@ -1155,8 +1155,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                                                                        |
 | Red if       | A double-click on the plane leaves no marker at the press point, or a press on a marker leaves it unselected or its inline field unopened.                                                                                                                                              |
 | Mutation     | Two halves: make `placeMarker` return before `current.markers.push(marker)` in `src/editor/pointer.ts`, or make the marker's double-press branch skip `dependencies.inlineEditor.start(element)` in `pressMarker` (`src/editor/pointer.ts:198`), so a press on a marker opens no field. |
-| Verified     | read, 2026-12-22                                                                                                                                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                                                                                  |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                        |
+| Status       | partial                                                                                                                                                                                                                                                                                 |
 
 **Tests**
 
@@ -1195,8 +1195,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                                     |
 | Red if       | A band drag from a selected marker leaves no `[data-marker-leader]` line, or right-clicking an arrow handle leaves the leader in place.                                                                                                              |
 | Mutation     | Two halves: drop the `layout.leader !== undefined` branch from `appendMarker` in `src/render/markers.ts`, or return from `onContextMenu` before `marker.target = undefined` in `src/editor/pointer.ts`, so a right-click leaves the leader in place. |
-| Verified     | read, 2026-12-10                                                                                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                                                               |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                     |
+| Status       | partial                                                                                                                                                                                                                                              |
 
 **Tests**
 
@@ -1293,8 +1293,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-14`                                                                                                                                                                                |
 | Red if       | Undo/redo is not the first toolbar group, or one of the two is missing.                                                                                                                         |
 | Mutation     | Two halves: in `packages/ui/src/toolbar.ts`, move the divider/preset append before `element.append(controls.undo, controls.redo)` (order), or drop `redo` from that append (a missing control). |
-| Verified     | read, 2026-12-11                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                          |
+| Verified     | read, 2026-12-30                                                                                                                                                                                |
+| Status       | partial                                                                                                                                                                                         |
 
 **Tests**
 
@@ -1505,18 +1505,18 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-app-tam-67 — A region with no fill override does not paint the style's ramp
 
-| Field        | Value                                                                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | render                                                                                                                                                                   |
-| Failure      | A region with no stored fill paints something other than the style's ramp at its index — an undefined colour or another slot — so an untouched region is visibly wrong.  |
-| Impact       | 3 (Moderate): The region is painted the wrong colour; re-picking a fill recovers but the default sheet is wrong.                                                         |
-| Likelihood   | 2 (Unlikely): Needs a `regionShape`/`regionPaint` edit; every unoverridden region uses the ramp today.                                                                   |
-| Tier         | medium                                                                                                                                                                   |
-| Requirements | `REQ-app-tam-19`                                                                                                                                                         |
-| Red if       | A region with no stored fill is not painted the style's ramp colour at its index.                                                                                        |
-| Mutation     | In `regionShape`'s fallback (src/render/paint.ts), call `regionColor(style, Math.min(index, 0), isDark)` instead of `regionColor(style, index, isDark)` (always slot 0). |
-| Verified     | read, 2026-12-05                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                   |
+| Field        | Value                                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | render                                                                                                                                                                                                       |
+| Failure      | A region with no stored fill paints something other than the style's ramp at its index — an undefined colour or another slot — so an untouched region is visibly wrong.                                      |
+| Impact       | 3 (Moderate): The region is painted the wrong colour; re-picking a fill recovers but the default sheet is wrong.                                                                                             |
+| Likelihood   | 2 (Unlikely): Needs a `regionShape`/`regionPaint` edit; every unoverridden region uses the ramp today.                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                       |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                                                             |
+| Red if       | A region with no stored fill is not painted the style's ramp colour at its index.                                                                                                                            |
+| Mutation     | In `regionPaint` (`src/render/paint.ts:75-82`), pass `index: 0` to `fillForShape` instead of `index`, so an unoverridden region paints ramp slot 0 and the cited case (index 2) reds at its expected colour. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                             |
+| Status       | tested                                                                                                                                                                                                       |
 
 **Tests**
 
@@ -1757,13 +1757,10 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                                |
 | Red if       | After a style or theme switch with an authored draft in flight, the reopened picker does not show the colour the author typed.                                                                                                                                  |
 | Mutation     | In `syncChrome` (`src/editor/draft.ts:78`, fed `colorPicker.isOpen()` by `src/editor/selection.ts:143-145`), remove the `if (isDraftDirty \|\| isPickerOpen) { return; }` guard (`:86`), so the dirty in-flight draft is reseeded from the new style.           |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                                                                                          |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                |
+| Status       | gap                                                                                                                                                                                                                                                             |
 
 **Tests**
-
-- gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
-  `RISK-app-tam-40 a style switch keeps an in-flight region draft`
 
 ### RISK-app-tam-80 — The hidden inventory goes silent
 
@@ -1777,8 +1774,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-17`                                                                                                                                                                                       |
 | Red if       | The `[data-marker-summary]` inventory omits a suite, a region name, or the shown avoid zones.                                                                                                          |
 | Mutation     | Two halves: in `sheetInventory` (`src/editor/render.ts`), return before the `Test suites` block, or return the wrapper before the region/avoid lists.                                                  |
-| Verified     | read, 2026-12-11                                                                                                                                                                                       |
-| Status       | tested                                                                                                                                                                                                 |
+| Verified     | read, 2026-12-30                                                                                                                                                                                       |
+| Status       | partial                                                                                                                                                                                                |
 
 **Tests**
 
@@ -1799,8 +1796,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-17`                                                                                                                                                                                |
 | Red if       | Any toolbar control no longer exposes its role or its name.                                                                                                                                     |
 | Mutation     | In `createToolbarSection` (`src/editor/toolbar.ts`), drop the `label` from the placement or removal button's `makeElement` call (or the text from a view toggle).                               |
-| Verified     | read, 2026-12-11                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                          |
+| Verified     | read, 2026-12-30                                                                                                                                                                                |
+| Status       | partial                                                                                                                                                                                         |
 
 **Tests**
 
@@ -1819,8 +1816,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-20`                                                                                                                                                                                            |
 | Red if       | A region label has no drawn icon, or a `plain-halo` label draws a seat circle.                                                                                                                              |
 | Mutation     | Two halves: in `appendIconLabel` (`src/render/labels.ts`), skip the `appendIcon` calls, or draw the seat circle even when `seat === undefined`.                                                             |
-| Verified     | read, 2026-12-11                                                                                                                                                                                            |
-| Status       | tested                                                                                                                                                                                                      |
+| Verified     | read, 2026-12-30                                                                                                                                                                                            |
+| Status       | partial                                                                                                                                                                                                     |
 
 **Tests**
 
@@ -1861,8 +1858,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-20`, `REQ-app-tam-22`                                                                                                                                                             |
 | Red if       | An avoid label's words are below 4.5:1 on their ground, or the unseated glyph is below 3:1 on the plane, in any style or theme.                                                                |
 | Mutation     | Two halves: in `avoidTextColor` (`src/render/labels.ts`), return `palette.avoid` for the boxed treatments, or set `avoid` to the background in `mindsetsCanvas` (`src/vocabulary.ts`).         |
-| Verified     | read, 2026-12-11                                                                                                                                                                               |
-| Status       | tested                                                                                                                                                                                         |
+| Verified     | read, 2026-12-30                                                                                                                                                                               |
+| Status       | partial                                                                                                                                                                                        |
 
 **Tests**
 
@@ -1943,8 +1940,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-03`                                                                                                                                                                                                                                                                                      |
 | Red if       | A payload with one non-object region, a duplicate region id, a degenerate polygon, a non-finite coordinate or too many markers is handed back as a model with that entry dropped instead of rejected whole.                                                                                           |
 | Mutation     | In `parseRegions`, `continue` instead of `return undefined` when `parseRegion` rejects an entry, so a degenerate or non-finite region is skipped and `parseModel` returns a model.                                                                                                                    |
-| Verified     | read, 2026-12-22                                                                                                                                                                                                                                                                                      |
-| Status       | tested                                                                                                                                                                                                                                                                                                |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                      |
+| Status       | partial                                                                                                                                                                                                                                                                                               |
 
 **Tests**
 
@@ -1991,8 +1988,8 @@ Medium+ totals: 88 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-tam-02`                                                                                                                                                          |
 | Red if       | A valid `#p=` link comes back missing a marker `target`, `arrow` or `fill` it carried, or with non-ASCII text mangled.                                                    |
 | Mutation     | Drop `marker.arrow = value.arrow` from `parseMarker`, so the leader colour is lost on parse and `round-trips markers, a leader, a fill override and non-ASCII text` reds. |
-| Verified     | read, 2026-12-22                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                    |
+| Verified     | read, 2026-12-30                                                                                                                                                          |
+| Status       | partial                                                                                                                                                                   |
 
 **Tests**
 

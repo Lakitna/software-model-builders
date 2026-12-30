@@ -3,7 +3,7 @@
 The font manifest, the files it names, and the two paths that read them: the page loader and the
 export embedder. A style's face list is app data; this file owns whether that list can be resolved.
 
-Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 14 tested · 0 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                | Tier   | Kind   | Status   |
 | ------------------- | ------ | ------ | -------- |
@@ -16,12 +16,13 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-fonts-08` | high   | export | tested   |
 | `RISK-pkg-fonts-09` | medium | export | tested   |
 | `RISK-pkg-fonts-11` | high   | export | tested   |
-| `RISK-pkg-fonts-12` | medium | export | tested   |
 | `RISK-pkg-fonts-13` | medium | export | tested   |
 | `RISK-pkg-fonts-14` | high   | export | tested   |
 | `RISK-pkg-fonts-15` | medium | export | tested   |
 | `RISK-pkg-fonts-16` | medium | export | tested   |
 | `RISK-pkg-fonts-17` | high   | export | tested   |
+| `RISK-pkg-fonts-18` | medium | export | tested   |
+| `RISK-pkg-fonts-19` | medium | export | gap      |
 
 ### RISK-pkg-fonts-01 — A manifest entry names a file that is not on disk
 
@@ -122,18 +123,18 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-fonts-07 — A declared face's URL no longer encodes its identity
 
-| Field        | Value                                                                                                                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                                                                    |
-| Failure      | A declared face's URL no longer matches `<family-slug>-latin-<weight>-<hash>.woff2` under `../fonts/`, or its slug or weight differs from its entry, so the page or export asks for the wrong file and content-based caching cannot work. |
-| Impact       | 3 (Moderate): the wrong typeface paints or a face request 404s; regenerating the manifest recovers.                                                                                                                                       |
-| Likelihood   | 2 (Unlikely): `build:fonts` derives the name from family, weight and the file bytes; a hand edit reaches it.                                                                                                                              |
-| Tier         | medium                                                                                                                                                                                                                                    |
-| Requirements | `REQ-pkg-fonts-01`                                                                                                                                                                                                                        |
-| Red if       | A declared face's URL fails the `<family-slug>-latin-<weight>-<10-hex-hash>.woff2` shape under `../fonts/`, or its slug or weight differs from the entry's family and weight.                                                             |
-| Mutation     | Change one `url` in `FONT_FACES` from `../fonts/…` to `./fonts/…`.                                                                                                                                                                        |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                                                                                    |
+| Field        | Value                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                           |
+| Failure      | A declared face's URL no longer matches `<family-slug>-latin-<weight>-<hash>.woff2` under `../fonts/`, so the page or export asks for a missing or non-content-addressable path. |
+| Impact       | 3 (Moderate): the wrong typeface paints or a face request 404s; regenerating the manifest recovers.                                                                              |
+| Likelihood   | 2 (Unlikely): `build:fonts` derives the name from family, weight and the file bytes; a hand edit reaches it.                                                                     |
+| Tier         | medium                                                                                                                                                                           |
+| Requirements | `REQ-pkg-fonts-01`                                                                                                                                                               |
+| Red if       | A declared face's URL fails the `<family-slug>-latin-<weight>-<10-hex-hash>.woff2` shape under `../fonts/`.                                                                      |
+| Mutation     | Change one `url` in `FONT_FACES` from `../fonts/…` to `./fonts/…`, so the shape assertion reds.                                                                                  |
+| Verified     | read, 2026-12-30                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                           |
 
 **Tests**
 
@@ -200,25 +201,6 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `packages/fonts/tests/unit/fonts.test.ts` — "RISK-pkg-fonts-11 non-ok fetch > rejects the
   export instead of embedding a non-ok error body"
 
-### RISK-pkg-fonts-12 — A shipped bundle stops referencing `../fonts/`
-
-| Field        | Value                                                                                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                                      |
-| Failure      | A shipped bundle no longer references `../fonts/`, so every face request resolves against the builder's own directory instead of the shared `dist/fonts/` and 404s, and the page paints the fallback stack. |
-| Impact       | 3 (Moderate): every style's type is wrong on the assembled site; rebuilding with the manifest regenerated recovers.                                                                                         |
-| Likelihood   | 2 (Unlikely): `build:fonts` hardcodes the prefix; an edit to the generator or the bundle reaches it.                                                                                                        |
-| Tier         | medium                                                                                                                                                                                                      |
-| Requirements | `REQ-pkg-fonts-02`                                                                                                                                                                                          |
-| Red if       | A shipped bundle does not contain `../fonts/`.                                                                                                                                                              |
-| Mutation     | In `packages/fonts/scripts/build-font.ts:56` (`url:` literal in the `face` literal), change the emitted `url` prefix from `../fonts/` to `fonts/`.                                                          |
-| Verified     | probe (node tmp/probe-fonts/tools/dist/verify-build.js, red "does not reference the shared ../fonts/ folder"), 2026-12-11                                                                                   |
-| Status       | tested                                                                                                                                                                                                      |
-
-**Tests**
-
-- gate — `pnpm verify:dist` — "a bundle that does not reference ../fonts/"
-
 ### RISK-pkg-fonts-13 — A failed fetch caches its rejection for the session
 
 | Field        | Value                                                                                                                                                                                |
@@ -261,18 +243,18 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-fonts-15 — A stale content hash keeps cached users on the old face
 
-| Field        | Value                                                                                                                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | export                                                                                                                                                                                                                   |
-| Failure      | A `.woff2`'s name carries a stale content hash (its bytes changed under the old name), so browsers keep serving the old cached face after an update, and the page paints an outdated typeface long after the fix ships.  |
-| Impact       | 3 (Moderate): cached users keep the wrong typeface; renaming with a fresh hash recovers.                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): `build:fonts` hashes the file bytes; a hand edit replacing a file in place, or a generator regression, reaches it.                                                                                         |
-| Tier         | medium                                                                                                                                                                                                                   |
-| Requirements | `REQ-pkg-fonts-01`                                                                                                                                                                                                       |
-| Red if       | A declared face's file-name hash is not the first 10 hex characters of the file's SHA-256.                                                                                                                               |
-| Mutation     | In `packages/fonts/scripts/build-font.ts:53` (`hash` from `createHash`), hash a constant instead of the file bytes — `createHash('sha256').update('stale')` — so every emitted name carries a hash that matches no file. |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                                                                   |
+| Field        | Value                                                                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                  |
+| Failure      | A `.woff2`'s name carries a stale content hash (its bytes changed under the old name), so browsers keep serving the old cached face after an update, and the page paints an outdated typeface long after the fix ships. |
+| Impact       | 3 (Moderate): cached users keep the wrong typeface; renaming with a fresh hash recovers.                                                                                                                                |
+| Likelihood   | 2 (Unlikely): `build:fonts` hashes the file bytes; a hand edit replacing a file in place, or a generator regression, reaches it.                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                  |
+| Requirements | `REQ-pkg-fonts-01`                                                                                                                                                                                                      |
+| Red if       | A declared face's file-name hash is not the first 10 hex characters of the file's SHA-256.                                                                                                                              |
+| Mutation     | Overwrite one `.woff2` in `src/fonts/` in place (for example append one byte to `atkinson-hyperlegible-latin-400-d64ba838ef.woff2`) without renaming it, so its file-name hash no longer matches the file's SHA-256.    |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                                                  |
 
 **Tests**
 
@@ -281,22 +263,22 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-fonts-16 — The assembled site ships no font folder
 
-| Field        | Value                                                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                          |
-| Failure      | The assembler ships no `dist/fonts/` folder (or an empty one), so every face request on the site 404s and every page paints the fallback stack. |
-| Impact       | 3 (Moderate): every style's type is wrong on the assembled site; rebuilding recovers.                                                           |
-| Likelihood   | 2 (Unlikely): the assembler copies the folder once; an edit to that copy step reaches it.                                                       |
-| Tier         | medium                                                                                                                                          |
-| Requirements | `REQ-pkg-fonts-02`                                                                                                                              |
-| Red if       | `dist/fonts/` is missing or empty.                                                                                                              |
-| Mutation     | Remove the `cp` of `packages/fonts/src/fonts` in `tools/site-build/src/assemble-site.ts:52-58`.                                                 |
-| Verified     | probe (node tmp/probe-fonts/tools/dist/verify-build.js, red "dist/fonts/ is missing"), 2026-12-11                                               |
-| Status       | tested                                                                                                                                          |
+| Field        | Value                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                        |
+| Failure      | The assembler ships no `dist/fonts/` folder, so every face request on the site 404s and every page paints the fallback stack.                 |
+| Impact       | 3 (Moderate): every style's type is wrong on the assembled site; rebuilding recovers.                                                         |
+| Likelihood   | 2 (Unlikely): the assembler copies the folder once; an edit to that copy step reaches it.                                                     |
+| Tier         | medium                                                                                                                                        |
+| Requirements | `REQ-pkg-fonts-02`                                                                                                                            |
+| Red if       | `dist/fonts/` is missing.                                                                                                                     |
+| Mutation     | Remove the `cp` of `packages/fonts/src/fonts` in `tools/site-build/src/assemble-site.ts:53-59`.                                               |
+| Verified     | probe (node tmp/probe-site-build/matrix.mjs on copied fixtures; missing-fonts fixture exit 1 with "dist/fonts/ is missing.", red), 2026-12-29 |
+| Status       | tested                                                                                                                                        |
 
 **Tests**
 
-- gate — `pnpm verify:dist` — "dist/fonts/ is missing or empty"
+- gate — `pnpm verify:dist` — "dist/fonts/ is missing"
 
 ### RISK-pkg-fonts-17 — A manifest family or URL with a quote or backslash emits invalid TypeScript
 
@@ -319,3 +301,40 @@ Medium+ totals: 14 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   backslashes"
 - unit — `packages/fonts/tests/unit/format-face.test.ts` — "formatFace > escapes an apostrophe in
   family and a quote and backslash in url"
+
+### RISK-pkg-fonts-18 — A declared face's URL slug or weight disagrees with its entry
+
+| Field        | Value                                                                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                                                                                                        |
+| Failure      | A declared face's URL names a slug or weight that differs from its entry's `family` and `weight`, so the page or export requests a file for another face while the manifest describes this one, and content-based caching and CSS weight selection are wrong. |
+| Impact       | 3 (Moderate): the wrong typeface or weight paints or a face request 404s; regenerating the manifest recovers.                                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): `build:fonts` derives the name from family, weight and file bytes; a hand edit reaches it.                                                                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                                                                        |
+| Requirements | `REQ-pkg-fonts-01`                                                                                                                                                                                                                                            |
+| Red if       | A declared face's URL slug differs from its family's slug, or its URL weight differs from the entry's weight.                                                                                                                                                 |
+| Mutation     | Change one `url` in `FONT_FACES` from `jost-latin-400-f94cffda16.woff2` to `jost-latin-500-98dce4f076.woff2` on the Jost 400 entry, so the weight assertion reds.                                                                                             |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `packages/fonts/tests/unit/fonts.test.ts` — "RISK-pkg-fonts-01 / RISK-pkg-fonts-02 font
+  manifest > names every face with its family, weight and a content hash"
+
+### RISK-pkg-fonts-19 — An exported data URI carries corrupted font bytes
+
+| Field        | Value                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | export                                                                                                                                                                                                                               |
+| Failure      | The export embeds the fetched face as a data URI whose decoded bytes are not the fetched file (a base64 encoding or chunking defect), so the exported SVG/PNG contains a face the viewer cannot parse and paints its fallback stack. |
+| Impact       | 4 (Major): the downloaded file's typeface is wrong on inspection; a fresh export after a fix is needed.                                                                                                                              |
+| Likelihood   | 1 (Remote): a developer regression in `bytesToBase64` reaches it; no ordinary user input reaches it.                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                               |
+| Requirements | —                                                                                                                                                                                                                                    |
+| Red if       | Decoding the `@font-face` data URI in the export does not yield the exact bytes `fetch` returned for the face.                                                                                                                       |
+| Mutation     | In `bytesToBase64` (`packages/fonts/src/fonts.ts:69-76`), encode a constant (`btoa('x')`) instead of `binary`, so every embedded data URI decodes to different bytes.                                                                |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                     |
+| Status       | gap                                                                                                                                                                                                                                  |
+
+**Tests**

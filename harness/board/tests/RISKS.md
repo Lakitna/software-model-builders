@@ -41,7 +41,7 @@ its two-owner `## Wontfix` clause moves to `RISK-harness-board-51` (`low_risk`),
 `RISK-harness-board-18` and `RISK-harness-board-20` refresh their `model.test.ts` line references to
 the shifted assertions.
 
-Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 46 tested · 1 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status   |
 | ----------------------- | ------ | -------------- | -------- |
@@ -80,7 +80,7 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-harness-board-41` | medium | model          | tested   |
 | `RISK-harness-board-42` | medium | test-integrity | tested   |
 | `RISK-harness-board-43` | high   | model          | tested   |
-| `RISK-harness-board-44` | high   | export         | tested   |
+| `RISK-harness-board-44` | high   | export         | partial  |
 | `RISK-harness-board-45` | medium | model          | tested   |
 | `RISK-harness-board-46` | medium | model          | tested   |
 | `RISK-harness-board-47` | medium | model          | tested   |
@@ -89,6 +89,11 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-harness-board-50` | medium | model          | tested   |
 | `RISK-harness-board-51` | low    | test-integrity | low_risk |
 | `RISK-harness-board-52` | medium | model          | tested   |
+| `RISK-harness-board-53` | medium | test-integrity | tested   |
+| `RISK-harness-board-54` | medium | model          | tested   |
+| `RISK-harness-board-55` | medium | model          | tested   |
+| `RISK-harness-board-56` | high   | model          | tested   |
+| `RISK-harness-board-57` | medium | model          | tested   |
 
 ### RISK-harness-board-07 — The archived-done audit mistakes a valid close for the pre-rule exception
 
@@ -297,23 +302,21 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-harness-board-16 — A registered command is not reachable through the registry's surface
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                               |
-| Failure      | A command module the registry names is not reachable through the dispatcher (an entry missing from `COMMANDS`), so `pnpm board <command>` exits 2 for a command the board ships; or `--help` omits a registered command (a dropped `commandSummaries()` line), so a shipped command is undiscoverable. Both observables are one claim: a registered command is not surfaced. |
-| Impact       | 3 (Moderate): a shipped command is unavailable or invisible — the dispatcher exits 2 and names a real command it cannot reach, so the caller sees the failure; or `--help` silently omits it, so the caller cannot discover it and gets no cue but the missing row; a registry or usage edit fixes it.                                                                       |
-| Likelihood   | 2 (Unlikely): the registry is a small table; the trigger is a missing entry or a dropped summary line.                                                                                                                                                                                                                                                                       |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                       |
-| Requirements | `REQ-harness-board-04`                                                                                                                                                                                                                                                                                                                                                       |
-| Red if       | (a) a command module the registry names does not dispatch — `runCli(['list', …])` exits 2; (b) `--help` does not list a registered command — the output lacks `list` (the `--help` case reds only the `commandSummaries()` drop; under the `COMMANDS` removal it stays green because `lint-checklist` still contains `list`).                                                |
-| Mutation     | One per observable: (a) remove `listCommand` from `COMMANDS` (`harness/board/src/registry.ts`; reds the dispatcher case); (b) drop the `commandSummaries()` line from `globalUsage` (`harness/board/src/cli.ts`; reds the `--help` case).                                                                                                                                    |
-| Verified     | read, 2026-12-13; probed (`pnpm exec vitest run --root tmp/probe-board -t "reaches the list command through the dispatcher"` and `-t "exits 0 for --help and lists the registered commands"`, red at the respective exit and listing assertions), 2026-12-13                                                                                                                 |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                       |
+| Field        | Value                                                                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                         |
+| Failure      | A command module the registry names is not reachable through the dispatcher (an entry missing from `COMMANDS`), so `pnpm board <command>` exits 2 for a command the board ships.                                                                                                                       |
+| Impact       | 3 (Moderate): a shipped command is unavailable or invisible — the dispatcher exits 2 and names a real command it cannot reach, so the caller sees the failure; or `--help` silently omits it, so the caller cannot discover it and gets no cue but the missing row; a registry or usage edit fixes it. |
+| Likelihood   | 2 (Unlikely): the registry is a small table; the trigger is a missing entry or a dropped summary line.                                                                                                                                                                                                 |
+| Tier         | medium                                                                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-harness-board-04`                                                                                                                                                                                                                                                                                 |
+| Red if       | A command module the registry names does not dispatch — `runCli(['list', …])` exits 2.                                                                                                                                                                                                                 |
+| Mutation     | Remove `listCommand` from `COMMANDS` in `harness/board/src/registry.ts`; the dispatcher case reds.                                                                                                                                                                                                     |
+| Verified     | read, 2026-12-13; probed (`pnpm exec vitest run --root tmp/probe-board -t "reaches the list command through the dispatcher"` and `-t "exits 0 for --help and lists the registered commands"`, red at the respective exit and listing assertions), 2026-12-13                                           |
+| Status       | tested                                                                                                                                                                                                                                                                                                 |
 
 **Tests**
 
-- unit — `harness/board/tests/unit/registry.test.ts` — "exits 0 for --help and lists the registered
-  commands"
 - unit — `harness/board/tests/unit/registry.test.ts` — "reaches the list command through the
   dispatcher"
 
@@ -876,8 +879,8 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-harness-board-04`                                                                                                                                                                                                                                                                                                   |
 | Red if       | The board config omits the shared `HARNESS_OUT_DIR` (`../../harness/dist`) outDir, sets `clean: true`, declares a second entry, names `dist-wait`, or the board manifest declares a build script other than `build:cli`.                                                                                                 |
 | Mutation     | Set `clean: true` in `harness/board/tsdown.config.ts`, so the board-script case `the board config targets harness/dist without a clean` and the tool-dist case `the board config emits to harness/dist without a clean` red.                                                                                             |
-| Verified     | read, 2026-12-21                                                                                                                                                                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                                                                                                                                                                   |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                         |
+| Status       | partial                                                                                                                                                                                                                                                                                                                  |
 
 **Tests**
 
@@ -898,15 +901,13 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-harness-board-05`                                                                                                                                                                                                                                                                                                                         |
 | Red if       | a second open on a ticket with an open coverage handoff exits 0.                                                                                                                                                                                                                                                                               |
 | Mutation     | Drop the already-open refusal from `openCoverageHandoff` in `harness/board/src/commands/coverage-handoff.ts`.                                                                                                                                                                                                                                  |
-| Verified     | probed 2026-12-16 (`pnpm --filter @repo/harness-board exec vitest run tests/unit/kanban-coverage-handoff.test.ts -t "refuses a second open coverage handoff"`, red at `expect(second.exit).toBe(1)` at `kanban-coverage-handoff.test.ts:208`, expected 1 received 0)                                                                           |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                               |
 | Status       | tested                                                                                                                                                                                                                                                                                                                                         |
 
 **Tests**
 
 - unit — `harness/board/tests/unit/kanban-coverage-handoff.test.ts` — "refuses a second open
   coverage handoff, a missing field and an unknown ticket"
-- unit — `harness/board/tests/unit/kanban-coverage-handoff.test.ts` — "leaves the origin ticket path
-  unchanged and refuses a non-canonical ticket without relocating it"
 
 ### RISK-harness-board-46 — The audit reports an abandoned `## Wontfix` ticket instead of skipping it
 
@@ -1054,20 +1055,8 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   (RISK-harness-board-52) > refuses a move into to-plan with dep-review and no dep-signoff
   (RISK-harness-board-52)"
 - unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
-  (RISK-harness-board-52) > moves into to-plan when move --labels adds dep-signoff
-  (RISK-harness-board-52)"
-- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
   (RISK-harness-board-52) > refuses new --status to-plan with dep-review and no dep-signoff, writing
   nothing (RISK-harness-board-52)"
-- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
-  (RISK-harness-board-52) > accepts new --status to-plan with both dep-review and dep-signoff
-  (RISK-harness-board-52)"
-- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
-  (RISK-harness-board-52) > leaves a to-plan move with neither dependency label unaffected
-  (RISK-harness-board-52)"
-- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
-  (RISK-harness-board-52) > leaves a to-plan move carrying both dep-review and dep-signoff
-  unaffected (RISK-harness-board-52)"
 - unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
   (RISK-harness-board-52) > refuses a merge with an unsigned dep-review member, leaving the board
   bytes unchanged (RISK-harness-board-52)"
@@ -1083,12 +1072,118 @@ Medium+ totals: 42 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 - unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit dependency sign-off
   bypass (RISK-harness-board-52) > fails a todo ticket carrying dep-review without dep-signoff,
   naming the ticket (RISK-harness-board-52)"
+
+### RISK-harness-board-53 — `--help` omits a registered command
+
+| Field        | Value                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                   |
+| Failure      | `--help` omits a registered command because a `commandSummaries()` line is dropped from `globalUsage`, so a shipped command is undiscoverable.   |
+| Impact       | 3 (Moderate): a shipped command is unavailable to the caller, who cannot discover it and gets no cue but the missing row; a usage edit fixes it. |
+| Likelihood   | 2 (Unlikely): the usage table is one expression over the registry; a dropped summary line reaches it.                                            |
+| Tier         | medium                                                                                                                                           |
+| Requirements | `REQ-harness-board-04`                                                                                                                           |
+| Red if       | `--help` does not list a registered command — the output lacks `list`.                                                                           |
+| Mutation     | Drop the `...commandSummaries()` line from `globalUsage` (`harness/board/src/cli.ts`); the `--help` case reds.                                   |
+| Verified     | read, 2026-12-30                                                                                                                                 |
+| Status       | tested                                                                                                                                           |
+
+**Tests**
+
+- unit — `harness/board/tests/unit/registry.test.ts` — "exits 0 for --help and lists the registered
+  commands"
+
+### RISK-harness-board-54 — A coverage-handoff write relocates a non-canonical origin ticket
+
+| Field        | Value                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                        |
+| Failure      | `open` or `resolve` writes a non-canonical ticket at its canonical path instead of refusing, moving archived history into `done/`.                           |
+| Impact       | 3 (Moderate): history moves out of `archived/` on a hand-off write; a hand move back recovers.                                                               |
+| Likelihood   | 2 (Unlikely): the canonical-origin guard is one check in each write path; a regression removes it.                                                           |
+| Tier         | medium                                                                                                                                                       |
+| Requirements | `REQ-harness-board-05`                                                                                                                                       |
+| Red if       | `open` or `resolve` on an archived ticket exits 0 or writes its canonical path.                                                                              |
+| Mutation     | Make `assertCanonicalOrigin` return before its check (`harness/board/src/commands/coverage-handoff.ts:160-172`), or drop its two calls at `:224` and `:305`. |
+| Verified     | read, 2026-12-30                                                                                                                                             |
+| Status       | tested                                                                                                                                                       |
+
+**Tests**
+
+- unit — `harness/board/tests/unit/kanban-coverage-handoff.test.ts` — "leaves the origin ticket path
+  unchanged and refuses a non-canonical ticket without relocating it"
+
+### RISK-harness-board-55 — A signed `dep-review` ticket is refused or excluded
+
+| Field        | Value                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                       |
+| Failure      | `isUnsignedDependency` treats a `dep-review` ticket with `dep-signoff` as unsigned, so `move`, `new`, `merge` and the advisory exclude a signed ticket.     |
+| Impact       | 3 (Moderate): a signed dependency ticket cannot be planned or merged; removing the bad predicate and retrying recovers.                                     |
+| Likelihood   | 2 (Unlikely): the label check is one predicate shared by all call sites; a regression edits it.                                                             |
+| Tier         | medium                                                                                                                                                      |
+| Requirements | `REQ-harness-board-07`                                                                                                                                      |
+| Red if       | A `to-plan` move, `new`, or merge of a ticket carrying both `dep-review` and `dep-signoff` is refused or excluded.                                          |
+| Mutation     | `isUnsignedDependency` returns `labels.includes('dep-review')` (ignores `dep-signoff`) in `harness/board/src/model/policy.ts`; the signed-ticket cases red. |
+| Verified     | read, 2026-12-30                                                                                                                                            |
+| Status       | tested                                                                                                                                                      |
+
+**Tests**
+
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > moves into to-plan when move --labels adds dep-signoff
+  (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > accepts new --status to-plan with both dep-review and dep-signoff
+  (RISK-harness-board-52)"
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > leaves a to-plan move carrying both dep-review and dep-signoff
+  unaffected (RISK-harness-board-52)"
 - unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit dependency sign-off
   bypass (RISK-harness-board-52) > passes a to-plan ticket carrying both dep-review and dep-signoff
+  (RISK-harness-board-52)"
+
+### RISK-harness-board-56 — An ordinary ticket is refused as unsigned
+
+| Field        | Value                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                        |
+| Failure      | `isUnsignedDependency` treats a ticket with neither dependency label as unsigned, so every ordinary `to-plan` move or new is refused and the audit flags it. |
+| Impact       | 4 (Major): all ordinary planning moves are blocked; reverting the predicate recovers.                                                                        |
+| Likelihood   | 2 (Unlikely): the label check is one predicate shared by all call sites; a regression edits it.                                                              |
+| Tier         | high                                                                                                                                                         |
+| Requirements | `REQ-harness-board-07`                                                                                                                                       |
+| Red if       | A `to-plan` move of a ticket carrying neither `dep-review` nor `dep-signoff` is refused, or the audit fails it.                                              |
+| Mutation     | `isUnsignedDependency` returns `!labels.includes('dep-signoff')` in `harness/board/src/model/policy.ts`; the plain-ticket cases red.                         |
+| Verified     | read, 2026-12-30                                                                                                                                             |
+| Status       | tested                                                                                                                                                       |
+
+**Tests**
+
+- unit — `harness/board/tests/unit/kanban-write.test.ts` — "pnpm board dependency sign-off guards
+  (RISK-harness-board-52) > leaves a to-plan move with neither dependency label unaffected
   (RISK-harness-board-52)"
 - unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit dependency sign-off
   bypass (RISK-harness-board-52) > passes a to-plan ticket carrying neither dependency label
   (RISK-harness-board-52)"
+
+### RISK-harness-board-57 — The audit flags a done ticket for unsigned dependency review
+
+| Field        | Value                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                   |
+| Failure      | The audit's unsigned-dependency check extends to `done/` tickets, so a delivered ticket carrying `dep-review` without `dep-signoff` is reported as a bypass.            |
+| Impact       | 3 (Moderate): a closed ticket is reported as a live bypass; skipping the finding or re-delivering recovers.                                                             |
+| Likelihood   | 2 (Unlikely): the audit scopes the check to live columns; an edit drops the scope.                                                                                      |
+| Tier         | medium                                                                                                                                                                  |
+| Requirements | `REQ-harness-board-07`                                                                                                                                                  |
+| Red if       | `pnpm board audit` fails a `done/` ticket carrying `dep-review` without `dep-signoff`.                                                                                  |
+| Mutation     | Drop the `status === 'to-plan'` / `status === 'todo'` scoping in the audit's unsigned check (`harness/board/src/commands/audit.ts:138-146`); the done-ticket case reds. |
+| Verified     | read, 2026-12-30                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                  |
+
+**Tests**
+
 - unit — `harness/board/tests/unit/kanban-audit.test.ts` — "pnpm board audit dependency sign-off
   bypass (RISK-harness-board-52) > does not check a done ticket carrying dep-review without
   dep-signoff (RISK-harness-board-52)"

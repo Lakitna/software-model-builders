@@ -4,59 +4,59 @@ The graph's own model, renderer, editor and export. Shell and package contracts 
 restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-slr-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 31 tested · 17 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk              | Tier   | Kind    | Status   |
 | ----------------- | ------ | ------- | -------- |
 | `RISK-app-slr-01` | high   | storage | tested   |
-| `RISK-app-slr-02` | medium | storage | tested   |
+| `RISK-app-slr-02` | medium | storage | partial  |
 | `RISK-app-slr-04` | medium | render  | tested   |
 | `RISK-app-slr-05` | medium | render  | tested   |
-| `RISK-app-slr-06` | medium | render  | tested   |
+| `RISK-app-slr-06` | medium | render  | partial  |
 | `RISK-app-slr-07` | medium | render  | tested   |
 | `RISK-app-slr-08` | medium | editor  | tested   |
 | `RISK-app-slr-09` | medium | editor  | tested   |
 | `RISK-app-slr-10` | medium | editor  | tested   |
-| `RISK-app-slr-11` | medium | editor  | tested   |
-| `RISK-app-slr-12` | medium | editor  | tested   |
+| `RISK-app-slr-11` | medium | editor  | partial  |
+| `RISK-app-slr-12` | medium | editor  | partial  |
 | `RISK-app-slr-13` | medium | editor  | tested   |
 | `RISK-app-slr-14` | medium | editor  | tested   |
 | `RISK-app-slr-15` | medium | editor  | tested   |
 | `RISK-app-slr-16` | medium | editor  | tested   |
 | `RISK-app-slr-17` | medium | editor  | tested   |
-| `RISK-app-slr-18` | medium | editor  | tested   |
-| `RISK-app-slr-19` | medium | editor  | tested   |
-| `RISK-app-slr-20` | medium | editor  | tested   |
+| `RISK-app-slr-18` | medium | editor  | partial  |
+| `RISK-app-slr-19` | medium | editor  | partial  |
+| `RISK-app-slr-20` | medium | editor  | partial  |
 | `RISK-app-slr-21` | medium | editor  | tested   |
 | `RISK-app-slr-22` | medium | editor  | tested   |
 | `RISK-app-slr-23` | medium | editor  | tested   |
 | `RISK-app-slr-24` | medium | render  | tested   |
 | `RISK-app-slr-25` | high   | export  | tested   |
 | `RISK-app-slr-26` | high   | export  | tested   |
-| `RISK-app-slr-27` | medium | export  | tested   |
-| `RISK-app-slr-28` | medium | export  | tested   |
+| `RISK-app-slr-27` | medium | export  | partial  |
+| `RISK-app-slr-28` | medium | export  | partial  |
 | `RISK-app-slr-29` | medium | export  | tested   |
-| `RISK-app-slr-30` | medium | export  | tested   |
-| `RISK-app-slr-31` | medium | render  | tested   |
-| `RISK-app-slr-32` | medium | editor  | tested   |
+| `RISK-app-slr-30` | medium | export  | partial  |
+| `RISK-app-slr-31` | medium | render  | partial  |
+| `RISK-app-slr-32` | medium | editor  | partial  |
 | `RISK-app-slr-33` | medium | a11y    | tested   |
 | `RISK-app-slr-34` | medium | visual  | tested   |
 | `RISK-app-slr-35` | medium | export  | tested   |
 | `RISK-app-slr-36` | low    | editor  | low_risk |
-| `RISK-app-slr-37` | medium | a11y    | tested   |
+| `RISK-app-slr-37` | medium | a11y    | partial  |
 | `RISK-app-slr-39` | medium | render  | tested   |
 | `RISK-app-slr-41` | high   | storage | tested   |
-| `RISK-app-slr-44` | medium | model   | tested   |
-| `RISK-app-slr-46` | medium | model   | tested   |
+| `RISK-app-slr-44` | medium | model   | partial  |
+| `RISK-app-slr-46` | medium | model   | partial  |
 | `RISK-app-slr-47` | medium | render  | tested   |
 | `RISK-app-slr-48` | medium | render  | tested   |
-| `RISK-app-slr-49` | medium | render  | tested   |
+| `RISK-app-slr-49` | medium | render  | partial  |
 | `RISK-app-slr-50` | medium | render  | tested   |
 | `RISK-app-slr-51` | medium | render  | tested   |
 | `RISK-app-slr-52` | medium | render  | tested   |
 | `RISK-app-slr-53` | medium | render  | tested   |
 | `RISK-app-slr-54` | medium | storage | tested   |
-| `RISK-app-slr-55` | medium | model   | tested   |
+| `RISK-app-slr-55` | medium | model   | partial  |
 
 ### RISK-app-slr-01 — A valid `#p=` link loses part of the model
 
@@ -69,8 +69,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | high                                                                                                                                                                                        |
 | Requirements | `REQ-app-slr-01`                                                                                                                                                                            |
 | Red if       | A valid `#p=` link comes back missing any field it carried.                                                                                                                                 |
-| Mutation     | Drop `...shapeFillOverrides(fills)` in `parseCurve`, or `opacity`/`notes` in `fromWire`.                                                                                                    |
-| Verified     | read, 2026-12-01                                                                                                                                                                            |
+| Mutation     | Drop `shapeFillOverrides(fills)` from `parseCurve` (`src/model/parse.ts:88`).                                                                                                               |
+| Verified     | read, 2026-12-30                                                                                                                                                                            |
 | Status       | tested                                                                                                                                                                                      |
 
 **Tests**
@@ -81,7 +81,6 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   `a gradient can be given more stops and a direction`
 - gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
   `a hatch scale changes the tile size and travels in the URL`
-- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` — `a hand-picked hatch travels in the URL`
 
 ### RISK-app-slr-02 — An invalid `#p=` shows no banner or half-applies the model
 
@@ -95,8 +94,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-01`                                                                                                                                         |
 | Red if       | An invalid `#p=` opens with no banner, or with anything other than the Schematic default.                                                                |
 | Mutation     | Return a partially sanitized model from `decodeModel`, or remove the builder's `invalidHashMessage`.                                                     |
-| Verified     | read, 2026-12-01                                                                                                                                         |
-| Status       | tested                                                                                                                                                   |
+| Verified     | read, 2026-12-30                                                                                                                                         |
+| Status       | partial                                                                                                                                                  |
 
 **Tests**
 
@@ -159,8 +158,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-03`                                                                                                                                                          |
 | Red if       | The area path's first/last point is not `baselineY`, or a smooth path contains no `C`/a straight path contains `C`.                                                       |
 | Mutation     | Close `curveAreaPath` to `plotY0`; make `topLineCommands` ignore `curve.smooth`.                                                                                          |
-| Verified     | read, 2026-12-01                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                    |
+| Verified     | read, 2026-12-30                                                                                                                                                          |
+| Status       | partial                                                                                                                                                                   |
 
 **Tests**
 
@@ -263,8 +262,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-03`                                                                                                                                   |
 | Red if       | Delete removes the curve while a point is selected, or removes a point other than the selected one.                                                |
 | Mutation     | Make `deleteSelected` always fall through to `didRemoveCurve`.                                                                                     |
-| Verified     | read, 2026-12-01                                                                                                                                   |
-| Status       | tested                                                                                                                                             |
+| Verified     | read, 2026-12-30                                                                                                                                   |
+| Status       | partial                                                                                                                                            |
 
 **Tests**
 
@@ -283,8 +282,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-03`, `REQ-app-slr-04`                                                                                           |
 | Red if       | The last curve or phase can be removed.                                                                                      |
 | Mutation     | Remove the `canRemoveCurve`/`canRemovePhase` guard.                                                                          |
-| Verified     | read, 2026-12-01                                                                                                             |
-| Status       | tested                                                                                                                       |
+| Verified     | read, 2026-12-30                                                                                                             |
+| Status       | partial                                                                                                                      |
 
 **Tests**
 
@@ -405,9 +404,9 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Tier         | medium                                                                                                                                                |
 | Requirements | `REQ-app-slr-03`                                                                                                                                      |
 | Red if       | The alpha row leaves `fill-opacity` unchanged, or a `range` input exists in the toolbar.                                                              |
-| Mutation     | Remove the `updateCurveOpacity` call from `fill-controls.ts`'s `opacity` patch.                                                                       |
-| Verified     | read, 2026-12-01                                                                                                                                      |
-| Status       | tested                                                                                                                                                |
+| Mutation     | Delete `shape.opacity = clampOpacity(alpha, host.defaultOpacity);` in `packages/ui/src/fill-controls.ts:285`.                                         |
+| Verified     | read, 2026-12-30                                                                                                                                      |
+| Status       | partial                                                                                                                                               |
 
 **Tests**
 
@@ -426,8 +425,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-03`                                                                                                                                                        |
 | Red if       | A tinted hatch's `fill` is a solid hex, or the top edge keeps the pre-tint colour in a style with no ink outline.                                                       |
 | Mutation     | Make `updateCurvePattern` set the solid fill instead of the pattern stroke.                                                                                             |
-| Verified     | read, 2026-12-01                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                  |
+| Verified     | read, 2026-12-30                                                                                                                                                        |
+| Status       | partial                                                                                                                                                                 |
 
 **Tests**
 
@@ -448,8 +447,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-03`                                                                                                                                                                                 |
 | Red if       | A stop or angle edit disappears from the canvas or closes the popover.                                                                                                                           |
 | Mutation     | Make `fill-controls.ts`'s `stop` patch a no-op instead of writing the live stop node; or close the picker from the live-edit repaint path (`toolbar.sync`/`onInput` in `src/editor/toolbar.ts`). |
-| Verified     | read, 2026-12-11                                                                                                                                                                                 |
-| Status       | tested                                                                                                                                                                                           |
+| Verified     | read, 2026-12-30                                                                                                                                                                                 |
+| Status       | partial                                                                                                                                                                                          |
 
 **Tests**
 
@@ -598,8 +597,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-06`                                                                                                                                                    |
 | Red if       | A dark file equals the light one, or a transparent file still paints the style's background.                                                                |
 | Mutation     | Pass `isDark: false` or `isTransparentBackground: false` unconditionally from `exportSheet.render`.                                                         |
-| Verified     | read, 2026-12-01                                                                                                                                            |
-| Status       | tested                                                                                                                                                      |
+| Verified     | read, 2026-12-30                                                                                                                                            |
+| Status       | partial                                                                                                                                                     |
 
 **Tests**
 
@@ -618,8 +617,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-06`                                                                                                                                |
 | Red if       | The downloaded SVG contains `editing-ui`, `point-handle` or `insert-handle`.                                                            |
 | Mutation     | Make `exportSheet.render` clone `#graph-container svg` instead of calling `renderGraphSvg`.                                             |
-| Verified     | read, 2026-12-01                                                                                                                        |
-| Status       | tested                                                                                                                                  |
+| Verified     | read, 2026-12-30                                                                                                                        |
+| Status       | partial                                                                                                                                 |
 
 **Tests**
 
@@ -658,8 +657,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-06`, `REQ-app-slr-09`                                                                                                                           |
 | Red if       | The PNG's width or height differs from the size hint.                                                                                                |
 | Mutation     | Make `exportSheet.measure` ignore `shouldIncludeTitle` or `shouldDrawAttribution`.                                                                   |
-| Verified     | read, 2026-12-01                                                                                                                                     |
-| Status       | tested                                                                                                                                               |
+| Verified     | read, 2026-12-30                                                                                                                                     |
+| Status       | partial                                                                                                                                              |
 
 **Tests**
 
@@ -681,8 +680,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-02`                                                                                                                             |
 | Red if       | The numeric toggle leaves the grid count unchanged, or the y title's x is not the measured gutter.                                           |
 | Mutation     | Make `appendNumericAxis` return early; make `yTitleX` return a constant.                                                                     |
-| Verified     | read, 2026-12-01                                                                                                                             |
-| Status       | tested                                                                                                                                       |
+| Verified     | read, 2026-12-30                                                                                                                             |
+| Status       | partial                                                                                                                                      |
 
 **Tests**
 
@@ -703,8 +702,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-07`                                                                                                                                                                                        |
 | Red if       | A committed field remains old, or the editor is not centred on the text it repainted.                                                                                                                   |
 | Mutation     | Make `fieldBinding`'s `write` a no-op; pass the pre-repaint element to `inlineEditor.start`.                                                                                                            |
-| Verified     | read, 2026-12-11                                                                                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                  |
+| Verified     | read, 2026-12-30                                                                                                                                                                                        |
+| Status       | partial                                                                                                                                                                                                 |
 
 **Tests**
 
@@ -813,8 +812,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-07`                                                                                                                                                                                                                            |
 | Red if       | The canvas has no image role or accessible name, a control has no focus/name, or a documented contrast/reflow pass turns red.                                                                                                       |
 | Mutation     | Set `canvasLabel: ''` in `APP_META` (`src/app-meta.ts`) so the canvas has no accessible name; lighten a palette ink in `src/styles/index.ts` below 4.5:1; clear an icon-only button's `aria-label` in `packages/ui/src/toolbar.ts`. |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                                    |
-| Status       | tested                                                                                                                                                                                                                              |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                    |
+| Status       | partial                                                                                                                                                                                                                             |
 
 **Tests**
 
@@ -897,8 +896,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-02`                                                                                                                                                                       |
 | Red if       | The style menu ids or their order differ from the seven public ids, or a swatch is missing.                                                                                    |
 | Mutation     | Reverse the app style registry array in `src/styles/index.ts` (ids/order); or skip the `.style-swatches` append in `renderMenuEntries` (`packages/ui/src/chrome.ts`) (swatch). |
-| Verified     | read, 2026-12-11                                                                                                                                                               |
-| Status       | tested                                                                                                                                                                         |
+| Verified     | read, 2026-12-30                                                                                                                                                               |
+| Status       | partial                                                                                                                                                                        |
 
 **Tests**
 
@@ -919,8 +918,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-01`                                                                                                                                                                                                              |
 | Red if       | A coordinate or opacity outside its bounds survives a helper, a clone shares an array with its source, or a malformed payload is repaired instead of rejected.                                                                |
 | Mutation     | Return the raw value from `clampCoord`; drop the clamp from `clampOpacity`; return nested arrays by reference from `cloneModel`; repair a missing title in `parseModel` instead of rejecting it.                              |
-| Verified     | read, 2026-12-09                                                                                                                                                                                                              |
-| Status       | tested                                                                                                                                                                                                                        |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                              |
+| Status       | partial                                                                                                                                                                                                                       |
 
 **Tests**
 
@@ -984,8 +983,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-09`                                                                                                                                               |
 | Red if       | An untitled export's plot starts below a reserved band, or an untitled editing canvas's plot starts at the margin with no band.                                |
 | Mutation     | Make `hasTitle` in `computeLayout` (`src/render/layout.ts`) treat an empty title as titled: `(model.title ?? '').trim() !== ''` → `model.title !== undefined`. |
-| Verified     | read, 2026-12-05                                                                                                                                               |
-| Status       | tested                                                                                                                                                         |
+| Verified     | read, 2026-12-30                                                                                                                                               |
+| Status       | partial                                                                                                                                                        |
 
 **Tests**
 
@@ -1002,9 +1001,9 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Likelihood   | 2 (Unlikely): only a title-role or baseline edit reaches it.                                                                                                                    |
 | Tier         | medium                                                                                                                                                                          |
 | Requirements | `REQ-app-slr-08`                                                                                                                                                                |
-| Red if       | The title baseline is not the band's ink-top share plus the role's size, or a larger title leaves the plot and sheet unmoved when only the type should move.                    |
+| Red if       | The title baseline is not the band's ink-top share plus the role's size, or a larger title does not lift the baseline by the same share.                                        |
 | Mutation     | Set `INK_ASCENT` (`src/render/layout.ts:23`) to `0`, so the size term drops out of `titleBaseline`.                                                                             |
-| Verified     | read, 2026-12-05                                                                                                                                                                |
+| Verified     | read, 2026-12-30                                                                                                                                                                |
 | Status       | tested                                                                                                                                                                          |
 
 **Tests**
@@ -1106,8 +1105,8 @@ Medium+ totals: 48 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-01`                                                                                                                                                                                |
 | Red if       | A cloned curve is missing a hatch scale or gradient direction its source curve carried.                                                                                                         |
 | Mutation     | Drop the `patternScale` copy block (`if (curve.patternScale !== undefined)`) from `cloneModel` in `src/model/parse.ts`, so the clone never assigns `cloned.patternScale`.                       |
-| Verified     | probe (pnpm exec vitest run --root tmp/probe-clone-fields, red), 2026-12-20                                                                                                                     |
-| Status       | tested                                                                                                                                                                                          |
+| Verified     | read, 2026-12-30                                                                                                                                                                                |
+| Status       | partial                                                                                                                                                                                         |
 
 **Tests**
 

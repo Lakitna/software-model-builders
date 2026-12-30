@@ -4,7 +4,7 @@ The shared chrome contract every builder composes: history, URL state, settings,
 inline editor, the colour picker, the export dialogs and the copy control. App editors and renderers
 live in their app's ledger; this file owns the shared behaviour they all inherit.
 
-Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 40 tested · 2 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk             | Tier   | Kind           | Status   |
 | ---------------- | ------ | -------------- | -------- |
@@ -15,7 +15,7 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-05` | medium | storage        | tested   |
 | `RISK-pkg-ui-06` | medium | render         | tested   |
 | `RISK-pkg-ui-07` | high   | editor         | tested   |
-| `RISK-pkg-ui-08` | medium | editor         | tested   |
+| `RISK-pkg-ui-08` | medium | editor         | partial  |
 | `RISK-pkg-ui-09` | medium | editor         | tested   |
 | `RISK-pkg-ui-10` | medium | editor         | tested   |
 | `RISK-pkg-ui-11` | medium | editor         | tested   |
@@ -52,9 +52,9 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-ui-42` | medium | editor         | tested   |
 | `RISK-pkg-ui-43` | medium | editor         | tested   |
 | `RISK-pkg-ui-44` | medium | editor         | tested   |
-| `RISK-pkg-ui-45` | medium | export         | tested   |
+| `RISK-pkg-ui-45` | medium | export         | partial  |
 | `RISK-pkg-ui-46` | medium | export         | tested   |
-| `RISK-pkg-ui-47` | medium | editor         | tested   |
+| `RISK-pkg-ui-47` | low    | editor         | low_risk |
 | `RISK-pkg-ui-48` | medium | editor         | tested   |
 
 ### RISK-pkg-ui-01 — A junk stored field replaces a valid one when the export dialog opens
@@ -211,8 +211,8 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-04`                                                                                                                                                                                     |
 | Red if       | Ctrl+Z or Delete while a width field is focused, or Delete while a dialog is open, changes the model.                                                                                        |
 | Mutation     | Remove both guard owners: the `isTyping` and `shortcutOptions.isModalOpen` early returns in `bindShortcuts` (`builder-app.ts`) and the `isTypingTarget` guard in `bindKeymap` (`keymap.ts`). |
-| Verified     | read, 2026-12-11                                                                                                                                                                             |
-| Status       | tested                                                                                                                                                                                       |
+| Verified     | read, 2026-12-30                                                                                                                                                                             |
+| Status       | partial                                                                                                                                                                                      |
 
 **Tests**
 
@@ -903,18 +903,18 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-pkg-ui-43 — Adding a stop discards a shape's own stops
 
-| Field        | Value                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                               |
-| Failure      | The Gradient tab seeds an Add from the shown style ramp even when the shape carries its own stops, so a custom ramp is replaced instead of extended. |
-| Impact       | 3 (Moderate): the author's custom ramp disappears; re-picking recovers.                                                                              |
-| Likelihood   | 2 (Unlikely): needs a shape with its own stops; every Add on such a shape takes it.                                                                  |
-| Tier         | medium                                                                                                                                               |
-| Requirements | `REQ-pkg-ui-10`                                                                                                                                      |
-| Red if       | Adding a stop to a shape with its own stops reseeds the list from the style ramp, losing the shape's colours.                                        |
-| Mutation     | In `addStop`, seed from `chipsFor(target).gradientStops` unconditionally, ignoring the shape's stored list.                                          |
-| Verified     | read, 2026-12-11                                                                                                                                     |
-| Status       | tested                                                                                                                                               |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Failure      | The Gradient tab seeds an Add from the shown style ramp even when the shape carries its own stops, so a custom ramp is replaced instead of extended.                                                                                                                                                                                                                                                                                                                                                  |
+| Impact       | 3 (Moderate): the author's custom ramp disappears; re-picking recovers.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): needs a shape with its own stops; every Add on such a shape takes it.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Requirements | `REQ-pkg-ui-10`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Red if       | Adding a stop to a shape with its own stops reseeds the list from the style ramp, losing the shape's colours.                                                                                                                                                                                                                                                                                                                                                                                         |
+| Mutation     | In `addStop` (`packages/ui/src/fill-controls.ts:250-256`), seed from the style ramp regardless of the shape's own stops: compute the base from `chipsFor` on a clone with `gradientColors` removed, e.g. `const base = chipsFor(Object.assign(structuredClone(target), { gradientColors: undefined })).gradientStops.map((chip) => chip.background);` — so `edits a shape that already carries its own stops, leaving the others in place` reds at `expect(added.gradientColors.at(0)).toBe(own[0])`. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 **Tests**
 
@@ -953,8 +953,8 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-pkg-ui-04`                                                                                                                                                                                                           |
 | Red if       | The fitted preview height is not capped at `maxHeight`, is upscaled, or is not rounded to the nearest pixel.                                                                                                              |
 | Mutation     | Drop the `maxHeight` cap in `rasterPreviewHeight` (`packages/ui/src/preview-strip.ts`), so `caps a tall sheet at maxHeight` reds.                                                                                         |
-| Verified     | read, 2026-12-16                                                                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                          |
+| Status       | partial                                                                                                                                                                                                                   |
 
 **Tests**
 
@@ -996,34 +996,20 @@ Medium+ totals: 43 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Kind         | editor                                                                                                                                                                                     |
 | Failure      | `startCaptureDrag` leaves the pointermove, pointerup or pointercancel listener attached after a pointercancel, so a cancelled drag keeps following moves and a later pointerup commits it. |
 | Impact       | 3 (Moderate): a cancelled touch or pen gesture moves the model or commits a stale drag; redoing the edit recovers.                                                                         |
-| Likelihood   | 2 (Unlikely): needs a cancelled touch or pen gesture.                                                                                                                                      |
-| Tier         | medium                                                                                                                                                                                     |
+| Likelihood   | 1 (Remote): no shipped consumer calls `startDrag`; the only caller is the unit test.                                                                                                       |
+| Tier         | low                                                                                                                                                                                        |
 | Requirements | `REQ-pkg-ui-17`                                                                                                                                                                            |
-| Red if       | A pointercancel leaves a listener attached or commits the cancelled drag.                                                                                                                  |
+| Red if       | The capture drag leaves a listener attached after pointerup or pointercancel.                                                                                                              |
 | Mutation     | In `startCaptureDrag`'s `finish`, drop `canvas.removeEventListener('pointercancel', onPointerCancel)`, so the pointercancel detach case reds.                                              |
 | Verified     | read, 2026-12-16                                                                                                                                                                           |
-| Status       | tested                                                                                                                                                                                     |
+| Status       | low_risk                                                                                                                                                                                   |
 
 **Tests**
 
-- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > hands
-  the press to the first matching candidate and stops the list there"
-- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > falls
-  through every non-match to the unhandled empty-canvas action"
-- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > leaves a
-  press inside the inline editor to the browser"
-- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > commits
-  the active inline editor before an outside press is dispatched"
-- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > passes
-  resolveTarget true when the active inline editor was committed first"
-- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > passes
-  resolveTarget false when no inline editor is active"
-- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > ties
-  resolveTarget isCommitted to whether the editor was actually committed"
-- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > detaches
-  the move, up and cancel listeners on pointerup and pointercancel"
-- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "RISK-pkg-ui-47 canvas pointer > commits
-  only on pointerup, never on a move or a cancel"
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "detaches the move, up and cancel
+  listeners on pointerup and pointercancel" → remove
+- unit — `packages/ui/tests/unit/canvas-pointer.test.ts` — "commits only on pointerup, never on a
+  move or a cancel" → remove
 
 ### RISK-pkg-ui-48 — The press-candidate helper's match and consume disagree
 

@@ -8,30 +8,30 @@ gate that reds it; the four bundled rows from the 2026-12-09 seed were split per
 `agent_memory/tests.md`, and `RISK-tool-scaffold-04` flipped from `gap` to `tested` when the
 2026-12-10 landing-card fix and its case landed.
 
-Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 8 tested · 10 partial · 1 gap · 0 stale · 1 suspect · 0 untestable.
 
-| Risk                    | Tier   | Kind           | Status |
-| ----------------------- | ------ | -------------- | ------ |
-| `RISK-tool-scaffold-01` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-02` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-03` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-04` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-05` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-06` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-07` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-08` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-09` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-10` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-11` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-13` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-14` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-15` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-16` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-17` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-18` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-19` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-20` | medium | test-integrity | tested |
-| `RISK-tool-scaffold-21` | medium | test-integrity | tested |
+| Risk                    | Tier   | Kind           | Status  |
+| ----------------------- | ------ | -------------- | ------- |
+| `RISK-tool-scaffold-01` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-02` | medium | test-integrity | tested  |
+| `RISK-tool-scaffold-03` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-04` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-05` | medium | test-integrity | tested  |
+| `RISK-tool-scaffold-06` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-07` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-08` | medium | test-integrity | tested  |
+| `RISK-tool-scaffold-09` | medium | test-integrity | tested  |
+| `RISK-tool-scaffold-10` | medium | test-integrity | tested  |
+| `RISK-tool-scaffold-11` | medium | test-integrity | suspect |
+| `RISK-tool-scaffold-13` | medium | test-integrity | tested  |
+| `RISK-tool-scaffold-14` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-15` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-17` | medium | test-integrity | tested  |
+| `RISK-tool-scaffold-18` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-19` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-20` | medium | test-integrity | tested  |
+| `RISK-tool-scaffold-21` | medium | test-integrity | partial |
+| `RISK-tool-scaffold-22` | medium | test-integrity | gap     |
 
 ### RISK-tool-scaffold-01 — The template's tsconfig chain drifts from the shared preset
 
@@ -45,8 +45,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                                    |
 | Red if       | `tsconfig.json.tmpl` or `tests/tsconfig.json.tmpl` stops extending the preset, or declares `compilerOptions` beyond the pinned `types: ['node']`.                                                                                                         |
 | Mutation     | Re-inline `compilerOptions` in `tools/builder-scaffold/template-builder/tsconfig.json.tmpl` (reds the case's `root.compilerOptions` `toBeUndefined()`; dropping either `extends` reds its `toBe(PRESET)`).                                                |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                          |
+| Status       | partial                                                                                                                                                                                                                                                   |
 
 **Tests**
 
@@ -87,8 +87,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-03`                                                                                                                                                   |
 | Red if       | `pnpm run create builder Bad_Name` writes files or exits 0, or its stderr drops the usage line.                                                                          |
 | Mutation     | Drop the `/^[a-z][a-z\d-]*$/u` test at `tools/builder-scaffold/src/builder-scaffold.ts:35`.                                                                              |
-| Verified     | read, 2026-12-11                                                                                                                                                         |
-| Status       | tested                                                                                                                                                                   |
+| Verified     | read, 2026-12-30                                                                                                                                                         |
+| Status       | partial                                                                                                                                                                  |
 
 **Tests**
 
@@ -107,8 +107,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                                                                                                                                              |
 | Red if       | After a marker-missing (or `site/index.html`-missing) run, `apps/<name>/` exists.                                                                                                                                                                                                                                   |
 | Mutation     | Move the `await readLandingCardSlot(appName)` call at `tools/builder-scaffold/src/builder-scaffold.ts:93` back below the write loop (`:95-98`).                                                                                                                                                                     |
-| Verified     | probe (node tmp/probe-scaffold/order/tools/dist/create-builder.js builder alpha, red), 2026-12-11                                                                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                                                                                                                                                              |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                    |
+| Status       | partial                                                                                                                                                                                                                                                                                                             |
 
 **Tests**
 
@@ -147,8 +147,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                       |
 | Red if       | `src/app-meta.ts.tmpl` is missing, or `src/builder.ts.tmpl` drops `APP_META`/`defineBuilderManifest`.                                                                                                        |
 | Mutation     | Delete `tools/builder-scaffold/template-builder/src/app-meta.ts.tmpl` (reds the case's `existsSync` `toBe(true)`; stripping `APP_META`/`defineBuilderManifest` from `builder.ts.tmpl` reds its `toContain`). |
-| Verified     | read, 2026-12-11                                                                                                                                                                                             |
-| Status       | tested                                                                                                                                                                                                       |
+| Verified     | read, 2026-12-30                                                                                                                                                                                             |
+| Status       | partial                                                                                                                                                                                                      |
 
 **Tests**
 
@@ -167,8 +167,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                                    |
 | Red if       | The rendered `index.ts` does not call `createBuilderEntry`, or the rendered tsdown config does not read `APP_META.canvasId`.                                                                                                                              |
 | Mutation     | Remove `createBuilderEntry(manifest)` from `tools/builder-scaffold/template-builder/src/index.ts.tmpl` (reds the case's `toContain('createBuilderEntry')`; dropping `canvasId: APP_META.canvasId` from `tsdown.config.ts.tmpl` reds its own `toContain`). |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                          |
-| Status       | tested                                                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                          |
+| Status       | partial                                                                                                                                                                                                                                                   |
 
 **Tests**
 
@@ -248,8 +248,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-02`                                                                                                                                                                                                 |
 | Red if       | A template token missing from the script's map is not refused before any write.                                                                                                                                        |
 | Mutation     | Remove `__DATE__` from the `substitutions` map in `tools/builder-scaffold/src/builder-scaffold.ts:54-62`.                                                                                                              |
-| Verified     | probe (node tmp/probe-scaffold/map/tools/dist/create-builder.js builder alpha, red), 2026-12-11                                                                                                                        |
-| Status       | tested                                                                                                                                                                                                                 |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                       |
+| Status       | suspect                                                                                                                                                                                                                |
 
 **Tests**
 
@@ -290,8 +290,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-03`                                                                                 |
 | Red if       | An existing `apps/<name>/` is overwritten (its sentinel file changes), or the run exits 0.             |
 | Mutation     | Drop the `hasPath(appDirectory)` refusal at `tools/builder-scaffold/src/builder-scaffold.ts:46-50`.    |
-| Verified     | read, 2026-12-11                                                                                       |
-| Status       | tested                                                                                                 |
+| Verified     | read, 2026-12-30                                                                                       |
+| Status       | partial                                                                                                |
 
 **Tests**
 
@@ -310,33 +310,13 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                                                                                                                                                                                                                                        |
 | Red if       | A run whose templates do not render fails to print 'does not render cleanly' and exit non-zero, or writes files anyway.                                                                                                                                                                                                                                                                                       |
 | Mutation     | Skip the `if (problems.length > 0)` check at `tools/builder-scaffold/src/builder-scaffold.ts:72-79`. Probe: the run then exits 1 only through the later missing-`site/index.html` ENOENT and prints no refusal, redding the case at its `toContain('does not render cleanly')`; the case's `existsSync` half stays green under this mutation because the fixture's missing site throws before the write loop. |
-| Verified     | probe (node tmp/probe-scaffold/render/tools/dist/create-builder.js builder alpha, red), 2026-12-11                                                                                                                                                                                                                                                                                                            |
-| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                                                                                              |
+| Status       | partial                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 **Tests**
 
 - unit — `tools/builder-scaffold/tests/unit/builder-scaffold.test.ts` — "RISK-tool-scaffold-03 the
   scaffolder refuses a bad input > writes nothing when a template does not render"
-
-### RISK-tool-scaffold-16 — A missing marker splices the landing page
-
-| Field        | Value                                                                                                                                                               |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | test-integrity                                                                                                                                                      |
-| Failure      | The `markerIndex === -1` throw is dropped, so a missing `<!-- builders:end -->` marker splices the card at the wrong line and corrupts `site/index.html`.           |
-| Impact       | 3 (Moderate): the landing page is corrupted; restoring it from git recovers.                                                                                        |
-| Likelihood   | 2 (Unlikely): the throw guards today; an edit that drops it is the trigger.                                                                                         |
-| Tier         | medium                                                                                                                                                              |
-| Requirements | `REQ-tool-scaffold-03`                                                                                                                                              |
-| Red if       | A marker-missing run exits 0 or splices `site/index.html` at the wrong line.                                                                                        |
-| Mutation     | Drop the `markerIndex === -1` throw in `readLandingCardSlot` (`tools/builder-scaffold/src/builder-scaffold.ts:200-203`), returning the slot with `markerIndex: -1`. |
-| Verified     | read, 2026-12-11                                                                                                                                                    |
-| Status       | tested                                                                                                                                                              |
-
-**Tests**
-
-- unit — `tools/builder-scaffold/tests/unit/builder-scaffold.test.ts` — "RISK-tool-scaffold-03 the
-  scaffolder refuses a bad input > throws instead of splicing when the marker is missing"
 
 ### RISK-tool-scaffold-17 — A dry run writes the app it should only preview
 
@@ -370,8 +350,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | —                                                                                                                                                                                                                                                                                  |
 | Red if       | `tools/builder-scaffold/template-builder/package.json.tmpl` does not declare `tsrs` in `devDependencies`, or declares `typescript`.                                                                                                                                                |
 | Mutation     | Remove `"tsrs": "catalog:"` from `devDependencies` in `tools/builder-scaffold/template-builder/package.json.tmpl` (reds `expect(devDependencies.tsrs).toBe('catalog:')`); adding `"typescript": "catalog:"` reds its `toBeUndefined()`.                                            |
-| Verified     | read, 2026-12-22                                                                                                                                                                                                                                                                   |
-| Status       | tested                                                                                                                                                                                                                                                                             |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                   |
+| Status       | partial                                                                                                                                                                                                                                                                            |
 
 **Tests**
 
@@ -390,8 +370,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                          |
 | Red if       | Comment-stripped `src/editor/pointer.ts.tmpl` does not import `createCanvasPointer` from `@repo/ui`, does not call it with an empty candidate list, or hand-builds a `pointerdown` listener.                                    |
 | Mutation     | Remove the `createCanvasPointer` import from `tools/builder-scaffold/template-builder/src/editor/pointer.ts.tmpl`.                                                                                                              |
-| Verified     | read, 2026-12-29                                                                                                                                                                                                                |
-| Status       | tested                                                                                                                                                                                                                          |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                |
+| Status       | partial                                                                                                                                                                                                                         |
 
 **Tests**
 
@@ -430,8 +410,8 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                      |
 | Red if       | The style template hardcodes a hex canvas colour or does not value-import `STYLE_COLORS` from `@repo/styles`.                                                                                                                               |
 | Mutation     | Revert the canvas block in `tools/builder-scaffold/template-builder/src/style.ts.tmpl` to the literal light/dark hex maps and drop `STYLE_COLORS` from the import; the case's value-import, `background:` and hex-literal assertions red.   |
-| Verified     | read, 2026-12-29                                                                                                                                                                                                                            |
-| Status       | tested                                                                                                                                                                                                                                      |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                            |
+| Status       | partial                                                                                                                                                                                                                                     |
 
 **Tests**
 
@@ -441,3 +421,20 @@ Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 This entry cites the case's palette-provenance assertions; the case's factory assertions belong to
 `RISK-tool-scaffold-09`.
+
+### RISK-tool-scaffold-22 — A successful scaffold skips the landing card or memory file
+
+| Field        | Value                                                                                                                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                           |
+| Failure      | A successful non-dry-run `builder-scaffold` run writes the rendered templates but skips the landing-card insertion or `agent_memory/<name>.md` write (or puts the card at the wrong place), so a freshly scaffolded app has no landing card or memory file while the script exits 0.     |
+| Impact       | 3 (Moderate): the scaffolded app is missing its landing card or memory file; re-running after a fix recovers.                                                                                                                                                                            |
+| Likelihood   | 2 (Unlikely): no existing test runs a successful non-dry scaffold; an edit to the write order reaches it.                                                                                                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                                                                   |
+| Requirements | `REQ-tool-scaffold-03`                                                                                                                                                                                                                                                                   |
+| Red if       | After a successful `pnpm run create builder <name>` run (valid marked `site/index.html`, `agent_memory/` present), `site/index.html` lacks the card for `./<name>/` at the `<!-- builders:end -->` marker, `apps/<name>/` lacks a rendered file, or `agent_memory/<name>.md` is missing. |
+| Mutation     | Delete `await addLandingCard(appName, title)` at `builder-scaffold.ts:100` (or `await writeAgentMemory(appName, title, port)` at `:101`); no existing test runs a successful non-dry scaffold, so the suite stays green.                                                                 |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                         |
+| Status       | gap                                                                                                                                                                                                                                                                                      |
+
+**Tests**
