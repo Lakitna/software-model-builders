@@ -306,6 +306,12 @@ portability drift, not a local detail.
   may name plus `agent_memory/process.md`; product facts come from the product memory topic named in
   `agent_memory/index.md` (`agent_memory/skills.md` § "Agent definitions follow the same portability
   rule").
+- `.opencode/commands/*.md` — stays portable under the same condition as `.opencode/agents/*.md`: a
+  command carries role/dispatch mechanics and harness conventions only, with no product name,
+  product facts, builders, style ids, public identifiers, bundle names, product paths, product-tool
+  scripts or product memory section names. It may name the harness conventions a portable skill may
+  name plus `agent_memory/process.md`; product facts come through `agent_memory/index.md`
+  (`agent_memory/skills.md` § "Agent commands follow the same portability rule").
 - `opencode.jsonc` — stays portable while it is only the read-only git permission allowlist. Adding
   repo paths, project commands, or model-builders-specific rules breaks it.
 

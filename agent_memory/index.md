@@ -26,5 +26,5 @@ Each topic file beside this one opens with its own scope. Load a file only if th
 - `licensing.md`: `LICENSE`, the footer, font redistribution, dependency licence obligations and
   waivers.
 - `test-automation-mindsets.md`: the Test Automation Mindsets builder.
-- `skills.md`: `.agents/skills/`, `.opencode/agents/`, a `SKILL.md`, skill frontmatter, or how a
-  skill or agent definition is written.
+- `skills.md`: `.agents/skills/`, `.opencode/agents/`, `.opencode/commands/`, a `SKILL.md`, skill
+  frontmatter, or how a skill, agent definition or command is written.

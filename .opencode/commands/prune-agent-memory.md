@@ -71,8 +71,8 @@ core question.
 ## Non-negotiables
 
 - Owner wording wins, and a later decision supersedes an earlier one.
-- Never delete an unresolved `questions` decision, or anything under
-  `Settled by the shared-package refactor — do not reopen without asking`.
+- Never delete an unresolved `questions` decision, or anything under a settled "do not reopen"
+  section of the product memory.
 - Verify every live path resolves, and no rule is stated twice inside `agent_memory/`.
 - `pnpm format:check` and `pnpm board audit` are green. Report a board record the audit flags; do
   not fix it.
