@@ -27,6 +27,7 @@
     "deadcss": "pnpm run build:tools && node tools/dist/audit-css.js",
     "verify:risks": "pnpm run build:harness && node harness/dist/verify-risks.js",
     "verify:references": "pnpm run build:harness && node harness/dist/verify-references.js",
+    "verify:secrets": "secretlint \"**/*\"",
     "check-result": "pnpm run build:harness && node harness/dist/check-result.js",
     "scaffold-result": "pnpm run build:harness && node harness/dist/scaffold-result.js",
     "typecheck": "pnpm -r typecheck && tsrs -p tsconfig.json",
@@ -52,6 +53,7 @@
     "oxfmt": "catalog:",
     "oxcruise": "catalog:",
     "oxlint": "catalog:",
+    "secretlint": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

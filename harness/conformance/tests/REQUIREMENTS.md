@@ -30,3 +30,10 @@
   and every workspace member invokes `tsrs` and none invokes `tsc`, and the scaffold template's
   typecheck scripts do the same. The installed `typescript` version equals the `typescriptVersion`
   reported by the installed `tsrs`.
+
+### REQ-harness-conformance-05 — The verify gate runs a secret scan
+
+- The root `verify:secrets` script runs `secretlint "**/*"` through `.secretlintrc.json`'s
+  `@secretlint/secretlint-rule-preset-recommend` preset, `harness/gate/src/verify.ts` runs it as the
+  `checks`-phase `verify:secrets` task with command `pnpm verify:secrets`, and the installed CLI
+  fails on a secret-shaped fixture and passes a clean file.

@@ -74,6 +74,11 @@ resolved issue taught us belongs in the matching `agent_memory/` file: the board
 memory is the record, so code comments point here, never at a ticket. A test that pins an
 expected-red defect states the observed value and the `RISK` id it cites.
 
+**A red full `test` gate from a pre-existing failure outside the ticket stalls every code ticket.**
+Land a small fix ticket ahead of the blocked ticket (the Developer files it, the Planner places it
+first, the fix lands), then re-dispatch the blocked ticket only to re-gate; one Developer never
+edits another ticket's file to get green.
+
 **Adjacent defects are a tail, not a queue to drain.** A review can file a low adjacent-defect
 ticket on almost any change (a stale path, a stale title, a backtick tag), and fixing one can
 surface another. The round reports the tail and carries the change forward instead of holding the
@@ -114,6 +119,10 @@ behaviour, scope or design). A purely ticket-body factual claim goes through the
 in-place correction path (`.opencode/agents/developer.md` step 8), not `questions`, at any return.
 No ticket whose Work is "edit another ticket's body" is filed: route the body change directly to the
 Planner (board move) or the Analyzer (spec rewrite).
+
+**Escalate at the bounce, not on a fourth review, and park only a policy disagreement.** A
+recurrence or third return costs more than a split, a narrowed criterion, a trade-off handed to the
+owner or a drop; park when the remaining disagreement is a policy question, not a defect.
 
 ## Coverage handoffs
 
@@ -196,10 +205,28 @@ over it; the count proves nothing the gate does not already prove. An incidental
 omitted unless a gate record or command output requires it or a claim depends on it. The owner's
 rule: "If a file count is a problem, remove the freaking count."
 
+**A claim about the tree needs a `file:line` or a reproducible command's output.** Documents claim
+proofs the tree lacks far more often than code does; a reviewer who cannot reproduce a Result
+sentence sends the card back on the sentence, not the code.
+
 **A false or inaccurate Result sentence is corrected in place.** A review finding about a false or
 inaccurate sentence in an earlier `## Result` is corrected by editing or removing that sentence in
 place; a later Result never contradicts it or leaves it standing. Its review-fix table row cites the
 corrected sentence and its ticket line, and quotes any "now says X" claim verbatim.
+
+**Encoding damage is invisible to the usual check.** A PowerShell text round-trip can turn em dashes
+into a three-character cp1252 sequence while `U+FFFD` is zero and `format:check`/`lint` see nothing
+(neither reads a comment). `verify:encoding` scans every changed file for that sequence and
+`U+FFFD`; read its task log, and prefer edit tools over shell string edits.
+
+**A restore hash is computed after every formatter has run; a line count comes from the gate's
+measure.** A restore hash quoted before `pnpm format` is a false claim; compute it after the last
+formatter. A line count is `read(...).split('\n').length` (the gate's `lineCount()`), not the
+editor's display count, and is re-measured after the edit that moves lines.
+
+**A move or deletion leaves stale claims behind.** Grep the old name as well as the new one; a
+docblock naming a removed symbol or path, or an "every/only/all" phrase, can become false after a
+split or deletion.
 
 **`rg` is absent on the shell PATH; the `grep` tool is unaffected.** `Get-Content` and
 `Select-String` are the shell tools here.
@@ -277,6 +304,10 @@ corrupt its evidence; the lock serialises runs, not board ownership.
 
 Writer facts for changing or running `pnpm board`:
 
+- **`pnpm board` is compiled and its `--json` output starts with the build lines;** parse from the
+  first `[`.
+- **Count tickets by `status` from `pnpm board list --json` (or by `completedAt`), never by the
+  `done/` folder:** a folder count silently changes meaning when records are archived or relocated.
 - `new` refuses a title whose `slug()` id already exists in `readAll()` or at either canonical path
   (`<id>.md`, `done/<id>.md`), because `commit()`'s `existsSync` guard covers relocation only. Never
   add a second guard inside `commit`. Probe existence with `readAll(directory).find(...)`, because
@@ -405,3 +436,23 @@ removed; a module header that is _why_ all the way down is verbose, not redundan
 is a design act rather than a cleanup. A "what" the reader cannot infer stays. **A barrel
 (`src/index.ts`) carries no rationale of its own:** the fact is documented by the module that owns
 it, so a re-export comment only disambiguates a name the export alone does not.
+
+## One owner per fact is tested on every adoption
+
+**Adopting a shared kit duplicates the rule if the caller keeps its own copy:** a selector list
+owned twice between a match predicate and its handler, or a parameter documented "committed" fed
+from "active" across two reads. The review asks for one shared helper or predicate and a single
+read; fix the source, not the comment.
+
+## Scratch plans and target docs are not load-bearing
+
+`PLAN*.md`, `TASKS.md` and a scratch target-architecture doc are **scratch**: nothing load-bearing
+(no test, script, build step, doc or code comment) may read them. Knowledge that must survive goes
+in the matching `agent_memory/` topic or in `ARCHITECTURE.md`; a durable comment may point at
+`ARCHITECTURE.md`, never at a scratch plan or target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in
+`.gitignore`; a target-architecture doc is not, so delete a target doc rather than commit it.
+`useful_tests.md` and `useful_risks.md` are durable procedures in `agent_memory/`; do not recreate
+them at root (owner rule). A new hand-maintained root scratch `.md` needs an entry in both
+`.gitignore` and `.oxfmtrc.json`'s `ignorePatterns`. A plan's ID series is scratch too, except `T`,
+which belongs to `TASKS.md`. **A plan that closes is deleted in the same pass** (owner rule): move
+its durable half into the matching `agent_memory/` topic first, then remove the file.

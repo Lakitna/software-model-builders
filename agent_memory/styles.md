@@ -92,8 +92,12 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
   a fill array or a `background:` literal, or if a tam seed does not value-import the table by name
   (`STYLE_COLORS` from `@repo/styles`, or `classicPalette` from a relative `./classic-palette`). A
   comment naming either reads no table, and neither does an `import type`, `export type`, or an
-  all-`type` brace clause. The provenance gate is per statement and stays that way (wontfix): do not
-  re-file it as a hardening ticket.
+  all-`type` brace clause. The style-colour test also discovers a scaffold's `src/style.ts` seed
+  (one `classic` seed, no `styles/` directory) and requires it to value-import `STYLE_COLORS` from
+  `@repo/styles`; `tools/builder-scaffold/tests/unit/app-template.test.ts` pins the `.tmpl` seed's
+  value import and forbids a hardcoded canvas literal, because the template never lives under
+  `apps/`. The provenance gate is per statement and stays that way (wontfix): do not re-file it as a
+  hardening ticket.
 - **One registry, one assembly.** Every app's `styles/index.ts` is
   `defineStyleRegistry<TStyle>([...styles], fallbackId)` returning
   `{ STYLES, isValidStyleId, getStyle }` (tam passes `classic` as the fallback; its extra

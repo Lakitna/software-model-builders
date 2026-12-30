@@ -10,8 +10,9 @@ A static site, no backend: a landing page and three WYSIWYG SVG builders (pyrami
 graph, test automation mindsets). Each exports PNG and SVG and keeps its model in the URL. The site
 is one origin. Each builder is a subpath, and a share link is the save file.
 
-`dist/` has `index.html`, `404.html`, and one `fonts/`. Each `dist/<app>/` has `index.html`,
-`styles.css`, and one JS bundle. No subdirectories, no font copy. All URLs are relative.
+`dist/` has `index.html`, `404.html`, `licenses.html`, and one `fonts/`. Each `dist/<app>/` has
+`index.html`, `styles.css`, and one JS bundle. No subdirectories, no font copy. All URLs are
+relative.
 
 ## 2. Packages and boundaries
 
@@ -211,11 +212,11 @@ custom properties, never in the payload.
   `vitest/config`). `harness-typescript-config` carries no `@repo/*` dependency; every other harness
   member dev-depends on it. Both prevent cycles.
 - `tools/site-build/src/assemble-site.ts` discovers `apps/*`, copies each `dist/web`, and ships
-  `site/index.html`, `site/404.html`, and one `fonts/`. Bundles request `../fonts/`.
-  `tools/site-build/src/verify-build.ts` enforces the file set and the single font folder;
-  `tools/css-audit/src/audit-css.ts` audits the chrome and app sheets against its package-root
-  declaration list; `tools/baseline-drift/src/verify-baseline-drift.ts` runs the `verify:baselines`
-  baseline-drift check (`agent_memory/tests.md`).
+  `site/index.html`, `site/404.html`, `site/licenses.html`, and one `fonts/`. Bundles request
+  `../fonts/`. `tools/site-build/src/verify-build.ts` enforces the file set and the single font
+  folder; `tools/css-audit/src/audit-css.ts` audits the chrome and app sheets against its
+  package-root declaration list; `tools/baseline-drift/src/verify-baseline-drift.ts` runs the
+  `verify:baselines` baseline-drift check (`agent_memory/tests.md`).
 - `pnpm verify` is the gate. No CI. `pnpm test` is the test suite (unit, GUI, and site);
   `verify:workspace` runs inside `verify`. Details: `agent_memory/build.md`.
 
@@ -299,6 +300,12 @@ portability drift, not a local detail.
   model-builders rules breaks portability; put that in product-side docs. The no-agent-role rule is
   `agent_memory/skills.md` § "Write for any caller"; a board role name in a skill's mechanics prose
   breaks portability.
+- `.opencode/agents/*.md` — stays portable while a definition carries role mechanics and harness
+  conventions only: no product name, product facts, builders, style ids, public identifiers, bundle
+  names, product paths or product-tool scripts. It may name the harness conventions a portable skill
+  may name plus `agent_memory/process.md`; product facts come from the product memory topic named in
+  `agent_memory/index.md` (`agent_memory/skills.md` § "Agent definitions follow the same portability
+  rule").
 - `opencode.jsonc` — stays portable while it is only the read-only git permission allowlist. Adding
   repo paths, project commands, or model-builders-specific rules breaks it.
 

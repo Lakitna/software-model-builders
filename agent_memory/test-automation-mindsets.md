@@ -260,3 +260,12 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
   `applyText`), so `writeDraft`'s `!isDraftDirty` return keeps an untouched commit out of the model.
   Reopening a picker after a dismissing press must wait out `DISMISS_GUARD_MS` (350 ms,
   `packages/ui/src/color-picker/placement.ts`).
+- **A mutation that fails at setup is not a red.** The mutation first tried on `RISK-app-tam-13`
+  removed `syncDraft()` and red `openColorPicker` at a 30 second timeout: the fixture could not run,
+  not the assertion catching the defect. The row's current one-line guarded retarget was the real
+  mutation; a ledger row is `tested` only when the failing line is the assertion it claims.
+- **The canvas-selection case needed the pressed region's own path.**
+  `the canvas still selects after the picker has been used` originally asserted only that a
+  selection existed, so the first region satisfied it and the case stayed green with the second
+  press swallowed; it now reads the pressed region's `d` and requires the selection outline to move
+  to it.

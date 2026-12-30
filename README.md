@@ -11,8 +11,8 @@ never fetched at runtime. Durable working facts for agents live in
 ## Status
 
 **Ready to deploy; deploying is a manual owner step.** The deployable site is `dist/` (landing page,
-`404.html`, every builder), served at the domain root of `https://tools.lakitna.nl`. Every builder's
-"View source" links point at this monorepo.
+`404.html`, `licenses.html`, every builder), served at the domain root of
+`https://tools.lakitna.nl`. Every builder's "View source" links point at this monorepo.
 
 ## Quick start
 
@@ -24,12 +24,12 @@ pnpm build:tools      # builds the product tool CLI entries into tools/dist/
 pnpm test             # unit + per-app e2e (chromium + firefox) + package GUI suites + the site-level e2e
 pnpm test:site        # just the site-level e2e (assembles dist/ first)
 pnpm typecheck        # strict typecheck everywhere: src, configs, tests, and the root tooling
-pnpm lint             # root configs + the one strict flat config, per package
+pnpm lint             # the one root strict oxlint pass (no per-package lint scripts)
 pnpm boundaries       # module-boundary guardrails (oxcruise)
 pnpm verify:dist      # deployable-output contract check on dist/
 pnpm verify:workspace # the root workspace conformance gates (style ids, suites, baselines, size budget)
-pnpm verify           # the whole gate: format, typecheck, lint, deadcode, deadcss, requirements,
-                      # boundaries, workspace tests, build, dist — parallel where it can be
+pnpm verify           # the whole gate: format, typecheck, lint, deadcode, secrets, deadcss,
+                      # requirements, boundaries, workspace tests, build, dist — parallel where it can be
 pnpm run create builder <name>  # scaffold a new builder from tools/builder-scaffold/template-builder
 pnpm dev              # typecheck once, then tsdown watch for every app
 ```
@@ -56,8 +56,11 @@ Two things the host must get right:
    are stable across deploys → they must revalidate, or a redeploy is invisible to returning
    visitors.
 
-`/404.html` ships for hosts that can be pointed at an error page; ignoring it is harmless. The old
-builders' URLs are handled in those repositories (a static host cannot redirect them).
+`/404.html` ships for hosts that can be pointed at an error page; ignoring it is harmless.
+`/licenses.html` names the MIT, CC BY 4.0 and OFL 1.1 licences, links the OFL and lists the
+bundled-font copyright notices; it is linked as `License acknowledgements` from the landing page
+footer. The old builders' URLs are handled in those repositories (a static host cannot redirect
+them).
 
 ## Layout
 
@@ -66,10 +69,11 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   with a barrel, so `./model`, `./render` and `./editor` are imported unchanged: `model/` (wire
   format, parsing, operations), `render/` (geometry + SVG assembly) and `editor/` (toolbar, pointer
   gestures, inline editing). The wiring is one `builder.ts` manifest (descriptor, style handle,
-  editor factory and keymap, sheet exporter, `?validate-styles` audit) that `index.ts` boots in four
-  lines; `vocabulary.ts` states the app's visual language and `styles/<id>.ts` are its seeds. **Size
-  budget, enforced by the workspace gate:** no `src/**/*.ts` file over **400** lines, `editor.ts`
-  within **120** where an app ships one (a fresh scaffold has only the inline view).
+  editor factory and keymap, sheet exporter, `?validate-styles` audit); `index.ts` is the two
+  imports and the call. `vocabulary.ts` states the app's visual language and `styles/<id>.ts` are
+  its seeds. **Size budget, enforced by the workspace gate:** no `src/**/*.ts` file over **400**
+  lines, `editor.ts` within **120** where an app ships one (a fresh scaffold has only the inline
+  view).
 - `harness/serve/` - the zero-dependency static server (`@repo/harness-serve`).
 - `harness/scaffold/` - the generic template renderer and its `scaffold` entry
   (`@repo/harness-scaffold`, built to `harness/dist/scaffold.js`).
@@ -108,7 +112,8 @@ builders' URLs are handled in those repositories (a static host cannot redirect 
   rendering stay per app. Each package explains itself in its own `README.md`.
 - `tools/builder-scaffold/template-builder/` - the `pnpm run create builder` template (`.tmpl` files
   with placeholders).
-- `site/` — the landing page (`index.html`, self-contained).
+- `site/` — the landing page (`index.html`), the license page (`licenses.html`) and the 404 page,
+  self-contained.
 - `tools/` - the product-layer workspace tier (`builder-scaffold`, `web-build`, `app-test-config`,
   `site-build`, `css-audit`, `baseline-drift`, `e2e-support`): its four CLI members (`site-build`,
   `css-audit`, `baseline-drift`, `builder-scaffold`) build to `tools/dist/`, while `web-build` and
@@ -128,8 +133,9 @@ storage, real blobs).
   machine and the debounced URL writer. The one DOM call the renderer makes (canvas text metrics) is
   stubbed by `apps/*/tests/unit/setup.ts`, which is what keeps the layout numbers exact.
 - **GUI tier** (`apps/*/tests/e2e`, `packages/{ui,svg}/tests/e2e`, `tools/e2e-support/tests/e2e`,
-  Playwright, Chromium + Firefox): interaction, painting, the export dialogs and the visual
-  baselines.
+  Playwright, Chromium; Firefox runs only `crossEngineSpecs`, the default `visual.spec.ts` plus
+  per-app opt-ins): interaction, painting, the export dialogs and the visual baselines. Package and
+  site suites are Chromium-only.
 - **Site tier** (`tests/site`): the assembled deployable site — landing page, every builder,
   relative URLs.
 - **Workspace tier** (`tests/workspace`, `harness/conformance/tests`, root Vitest, `node`): the

@@ -20,35 +20,52 @@ import { STYLE_COLORS } from '../../src/index';
 const ROOT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../..');
 
 /**
-Every builder's style directory, discovered — a scaffolded builder is checked without editing this.
+Every app directory, discovered — a scaffolded builder is checked without editing this.
 */
-const STYLE_DIRS = readdirSync(path.join(ROOT, 'apps'), { withFileTypes: true })
+const APP_DIRS = readdirSync(path.join(ROOT, 'apps'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map((entry) => `apps/${entry.name}/src/styles`)
-    .filter((directory) => existsSync(path.join(ROOT, directory)))
+    .map((entry) => `apps/${entry.name}`)
     .toSorted((left, right) => left.localeCompare(right));
+
+/**
+Every builder's style directory: the full registry shape.
+*/
+const STYLE_DIRS = APP_DIRS.map((app) => `${app}/src/styles`).filter((directory) =>
+    existsSync(path.join(ROOT, directory))
+);
+
+/**
+The scaffold shape: one `classic` seed in `src/style.ts` and no `src/styles/` directory yet.
+*/
+const SCAFFOLD_STYLE_FILES = APP_DIRS.filter(
+    (app) =>
+        !STYLE_DIRS.includes(`${app}/src/styles`) &&
+        existsSync(path.join(ROOT, app, 'src/style.ts'))
+).map((app) => `${app}/src/style.ts`);
 
 const PALETTE_STYLES = ['bartosz', 'contrast', 'de-stijl', 'draftsman', 'toon', 'unicorn'] as const;
 const ALL_STYLE_IDS = [...PALETTE_STYLES, 'classic'] as const;
 
-const readStyleDirectory = (directory: string) => {
-    const absolute = path.join(ROOT, directory);
-    return readdirSync(absolute)
+const readStyleFile = (relative: string) => ({
+    name: relative,
+    text: readFileSync(path.join(ROOT, relative), 'utf8'),
+});
+
+const readStyleDirectory = (directory: string) =>
+    readdirSync(path.join(ROOT, directory))
         .filter((name) => name.endsWith('.ts'))
-        .map((name) => ({
-            name: `${directory}/${name}`,
-            text: readFileSync(path.join(absolute, name), 'utf8'),
-        }));
-};
+        .map((name) => readStyleFile(`${directory}/${name}`));
 
 const styleFiles = STYLE_DIRS.flatMap((directory) => readStyleDirectory(directory));
 
 /**
-The seed files only: `types.ts`, `index.ts` and the mindsets' `classic-palette.ts` are not a look.
+The seed files only: `types.ts`, `index.ts` and the mindsets' `classic-palette.ts` are not a look;
+a scaffold's single `src/style.ts` seed is one, even though it carries no style id in its filename.
 */
-const seedFiles = styleFiles.filter((file) =>
-    ALL_STYLE_IDS.some((id) => file.name.endsWith(`/${id}.ts`))
-);
+const seedFiles = [
+    ...styleFiles.filter((file) => ALL_STYLE_IDS.some((id) => file.name.endsWith(`/${id}.ts`))),
+    ...SCAFFOLD_STYLE_FILES.map((file) => readStyleFile(file)),
+].toSorted((left, right) => left.name.localeCompare(right.name));
 
 /**
 The source text with block and line comments blanked out, quotes tracked so a `//` inside a string
@@ -227,10 +244,12 @@ describe('RISK-pkg-styles-13 STYLE_COLORS', () => {
     });
 
     it('no builder hardcodes canvas colours', () => {
-        // `classic` is in: its canvas lives in `STYLE_COLORS.classic.canvas`.
+        // `classic` is in: its canvas lives in `STYLE_COLORS.classic.canvas`. A full-registry app
+        // contributes every style id, a scaffold app its one `src/style.ts` seed.
         expect(seedFiles.length, 'builder style files found').toBe(
-            ALL_STYLE_IDS.length * STYLE_DIRS.length
+            ALL_STYLE_IDS.length * STYLE_DIRS.length + SCAFFOLD_STYLE_FILES.length
         );
+        expect(seedFiles.length, 'builder seeds discovered').toBeGreaterThan(0);
         for (const file of seedFiles) {
             expect(
                 file.text,
@@ -269,6 +288,32 @@ describe('RISK-pkg-styles-13 STYLE_COLORS', () => {
             expect(
                 hasSharedTableImport || hasAppPaletteImport,
                 `${file.name} must value-import a shared colour table (shared arm: STYLE_COLORS from '@repo/styles' — ${hasSharedTableImport ? 'met' : 'missing'}; app arm: classicPalette from './classic-palette' — ${hasAppPaletteImport ? 'met' : 'missing'}); a comment or a type-only import naming one reads no table. Found: ${found}`
+            ).toBe(true);
+        }
+    });
+
+    it('a scaffold seed value-imports STYLE_COLORS from @repo/styles', () => {
+        const scaffoldSeeds = seedFiles.filter((candidate) =>
+            SCAFFOLD_STYLE_FILES.includes(candidate.name)
+        );
+        expect(scaffoldSeeds.length, 'scaffold style seeds found').toBe(
+            SCAFFOLD_STYLE_FILES.length
+        );
+        for (const file of scaffoldSeeds) {
+            const imports = moduleImports(file.text);
+            const hasSharedTableImport = imports.some(
+                (entry) =>
+                    !entry.typeOnly &&
+                    entry.specifier === '@repo/styles' &&
+                    entry.bindings.includes('STYLE_COLORS')
+            );
+            const found =
+                imports
+                    .map((entry) => `${entry.specifier}${entry.typeOnly ? ' (type-only)' : ''}`)
+                    .join(', ') || 'no imports';
+            expect(
+                hasSharedTableImport,
+                `${file.name} must value-import STYLE_COLORS from '@repo/styles'; a comment or a type-only import naming it reads no table. Found: ${found}`
             ).toBe(true);
         }
     });

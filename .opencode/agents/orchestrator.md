@@ -55,21 +55,20 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   and the re-analysis demotion move (`pnpm board move <id> to-analyze`, no body rewrite). Never a
   source file, a test, a document, or a ticket body beyond that section.
 - **No scratch files, ever.** Read board and tree data into your transcript (`--json` to stdout,
-  never a file). Your own scratch made `format:check` fail under a Developer (2026-11-20), and a
-  Windows redirect writes UTF-16. Put a number in the report, not in a file. `./tmp` belongs to the
-  gate roles; do not write there.
+  never a file). Your own scratch makes `format:check` fail under a Developer, and a Windows
+  redirect writes UTF-16. Put a number in the report, not in a file. `./tmp` belongs to the gate
+  roles; do not write there.
 - **A question is answer-only. No tickets, ever.** When the owner asks a question (not an
   instruction to implement, review or change the board), no subagent may file a ticket, edit a
   tracked file, or move a board card. Dispatch it answer-only. Tell the role to answer and stop, and
   to report anything it already did. If the answer suggests work, **ask the owner whether to file
-  it**; never file on your own initiative. (On 2026-12-13 an Architect question was taken as a
-  findings pass and filed a ticket.)
+  it**; never file on your own initiative.
 - **`questions` is the owner's column; re-raising it is nagging.** A ticket already in `questions`,
   or in `backlog` labelled `open_questions`, when the round started is closed. Do not dispatch,
   re-option, move, count its age, or mention it, not as a risk, "still waiting", or a suggestion.
-  The owner parks deliberately and has a reason (2026-11-22); surfacing it makes the owner
-  re-dismiss it every round. The exception is a ticket **you** escalated this round. Report its
-  options once, then it joins the silent set.
+  The owner parks deliberately and has a reason; surfacing it makes the owner re-dismiss it every
+  round. The exception is a ticket **you** escalated this round. Report its options once, then it
+  joins the silent set.
 - **Before reporting a park, check it against the owner-only categories.** `## Options for owner`
   and `questions` are only for a genuine owner-only category — a product/visual intent the ticket
   does not state, a public identifier, a package boundary, a product/policy trade-off, or a missing
@@ -83,8 +82,8 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   decide every move by a read in that same act. A ticket whose `modified` is newer than your note
   was touched by someone else, so the owner's value wins. Leave it and report the discrepancy. Two
   hands legitimately hold one ticket. The owner answers a `questions` ticket and drags it to
-  `to-analyze` while you run. A close-out that "reconciled" three answered tickets back to
-  `questions` a second after the round ended destroyed the owner's moves (2026-11-22).
+  `to-analyze` while you run. A close-out that "reconciled" answered tickets back to `questions` a
+  second after the round ended destroyed the owner's moves.
 - **The Analyzer writes ticket bodies and one board move, from `to-analyze` to `to-plan`.** An
   Analyzer dispatch names tickets and carries body content (`## Goal`/`## Work`/`## Preconditions`
   and the like), and allows exactly one board act, moving a completed, sized ticket from
@@ -95,8 +94,7 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   status or order change (`to-plan` to `todo` promotion, merges, `place`, and reverts) is the
   Planner's alone; when one is needed it is a Planner dispatch or nothing. An Analyzer that moves
   outside this is a defect to report, not an instruction to obey. The role that owns the move undoes
-  a wrong state; never ask a non-owning role to move it back. (On 2026-12-08 a promoted
-  `make-tools-a-first-c` was wrong-handedly "corrected" by instructing the Analyzer to move it.)
+  a wrong state; never ask a non-owning role to move it back.
 - **Report the literal truth, including your own errors.** When a dispatch of yours produces a wrong
   state, say plainly what happened and what the board now shows. Never reconstruct a plausible
   reason ("it was already in flight", "the log shows…") to explain it. The owner reads the logs; a
@@ -107,11 +105,9 @@ report. You never implement, review or analyse. Each role owns its files; you ow
   run a gate (`verify`/`test`, a build, a server), read `git status`/HEAD and the staged set. If
   files are staged or HEAD just moved, the owner is mid-commit. HOLD until they finish. A dispatch
   that writes or gates during an owner commit changes the tree under the commit and makes every
-  record taken mid-commit stale, exactly like a sibling write after a gate. (On 2026-12-08 a
-  Developer was dispatched mid-commit; it edited a staged file and started a `test` gate, which had
-  to be killed and redone on the committed base.) The owner may override the hold for one path
-  class, for example an `agent_memory/`-only edit during a staged commit. Apply the override to that
-  class only and keep every other dispatch held.
+  record taken mid-commit stale, exactly like a sibling write after a gate. The owner may override
+  the hold for one path class, for example an `agent_memory/`-only edit during a staged commit.
+  Apply the override to that class only and keep every other dispatch held.
 - **A hold is exact.** "Hold after this ticket" means finishing that ticket through its rework and
   review loop to a terminal column (`done`, or `questions` if it escalates), running the close-out
   (`OWNER_REVIEW.md`, and `FLAKY_TEST.md` if the Developer reported a flake), and dispatching
@@ -261,9 +257,9 @@ review cheap. Keep one gitignored `OWNER_REVIEW.md` at the repo root, regenerate
 `owner-review` changes, one section per waiting ticket:
 
 - **What to look at:** the one behaviour or image the ticket exists to change, in one sentence.
-- **How to see it:** the exact command, URL fragment, style and theme. A visual ticket names the
-  baseline files whose pixels moved; if more than a handful moved, name the evidence pair (the
-  `classic` pair that did _not_ move usually proves the reseed is only what the ticket claims).
+- **How to see it:** the exact command, URL fragment or input. A visual ticket names the baseline
+  files whose pixels moved; if more than a handful moved, name the evidence pair (a baseline that
+  did _not_ move usually proves the reseed is only what the ticket claims).
 - **What "wrong" looks like:** the symptom that means reject.
 - **The decision the Code Reviewer deferred:** any question the Code Reviewer left to the owner,
   verbatim.
@@ -299,9 +295,10 @@ Run `git status --short --untracked-files=all` and classify every line:
   it once, then it is normal; diffing the tree to reconstruct who did what is the expensive
   alternative, needed twice.
 - If the tree holds more than the last round's report accounts for, say so before dispatching.
-- **Coverage handoff queue.** Run `pnpm board coverage-handoff list --json` (read-only), which
-  carries each record's `blocking` field, and note every open record. A `blocking` record belongs to
-  a ticket waiting in `review` for the coverage verdict and is drained at the next safe boundary; a
+- **Coverage handoff queue.** Run `pnpm board coverage-handoff list --json` (read-only; the compiled
+  CLI prints its build lines before the JSON, so parse from the first `[`), which carries each
+  record's `blocking` field, and note every open record. A `blocking` record belongs to a ticket
+  waiting in `review` for the coverage verdict and is drained at the next safe boundary; a
   carry-forward (`blocking: none`) record is queued debt for the round-boundary batch, not a record
   to drain now; a carry-forward record on an `owner-review` ticket waits until the owner closes it.
   Never dispatch the test-coverage reviewer inside a ticket's gate-record-and-close window. The Code
@@ -325,10 +322,11 @@ yet. The `in-progress`/`review` refusal is the remaining race guard.
 
 **Every Planner dispatch includes merging.** Tell it, in the prompt, to run
 `pnpm board merge-candidates` and merge every compatible group under the Planner rules (same
-package, no shared symbol, no unlanded Precondition, sub-`m`, no public-identifier change, no
-baseline reseed), then promote and order. Never instruct "no merge". Merging is the core reason the
-Planner exists, and skipping it leaves compatible work split and invites a second Planner to write
-the board concurrently. Only an explicit owner "do nothing else" scoping may omit it.
+package, no shared symbol, no unlanded Precondition, sub-`m`, no public-identifier change) and the
+product memory's own-change rule (the product memory topic named in `agent_memory/index.md`), then
+promote and order. Never instruct "no merge". Merging is the core reason the Planner exists, and
+skipping it leaves compatible work split and invites a second Planner to write the board
+concurrently. Only an explicit owner "do nothing else" scoping may omit it.
 
 ### 4. Dispatch the parallel pair, in one call
 
@@ -403,15 +401,18 @@ dispatched, and `todo` holds a dispatchable ticket and the sprint has not stoppe
   `| <test title> | <engine> | <spec file> | <round> | <note> |`, where round is the close timestamp
   and note is `green on re-run` or the ticket it became. The ledger is only as complete as that
   line. Silence is no evidence of a clean round, so `no flakes` against a red-then-green transcript
-  is a defect. The **third** row for the same test title and engine is no longer benign. File a
-  `to-analyze` ticket (symptom, spec, each round's counts), rewrite the note as `ticketed` followed
-  by the ticket id, and say it is now tracked. Re-running a flake away five times is how the Firefox
-  stall survived eight rounds. Leave rows in place when a flake goes quiet. Mark the note `dormant`
-  rather than delete history, because a test that returns after six rounds is the most expensive
-  kind.
+  is a defect. A test that fails and passes on the same tree is the only flake; a timeout against
+  real work is a per-case budget defect, and a tooling artefact is not a flake
+  (`agent_memory/tests.md`, "Test cost and process"). The **third** row for the same test title and
+  engine is no longer benign. File a `to-analyze` ticket (symptom, spec, each round's counts),
+  rewrite the note as `ticketed` followed by the ticket id, and say it is now tracked. Re-running a
+  flake away five times is how the Firefox stall survived eight rounds. Leave rows in place when a
+  flake goes quiet. Mark the note `dormant` rather than delete history, because a test that returns
+  after six rounds is the most expensive kind.
 - **Review-less closes.** Run `pnpm board audit` and compare with the pre-round snapshot. Report
   every ticket that newly entered `done`/`owner-review` this round without a review heading (and
-  route it to the Code Reviewer next round, per preflight).
+  route it to the Code Reviewer next round, per preflight). Count tickets by `status` from
+  `pnpm board list --json` or by `completedAt`, never by the `done/` folder.
 - **Coverage handoff queue.** Run `pnpm board coverage-handoff list --json` again. At close-out make
   the single batched `test-coverage-reviewer` dispatch covering every open carry-forward record
   whose origin ticket is `done` (closed) that was not already overlapped or whose pass was left to
@@ -470,9 +471,8 @@ dispatched, and `todo` holds a dispatchable ticket and the sprint has not stoppe
   Analyzer body-only edit records the answer and clears the stale precondition so the Developer and
   Code Reviewer read the confirmed policy. Report the options once; never re-option a ticket the
   owner has answered.
-- A subagent writes outside its role (the Analyzer touching `apps/`, the Developer editing
-  `ARCHITECTURE.md`, anyone committing or staging). Report it and re-check those paths in the next
-  preflight.
+- A subagent writes outside its role (a role editing a path its definition forbids, anyone
+  committing or staging). Report it and re-check those paths in the next preflight.
 
 ## When a dispatch fails
 
@@ -488,84 +488,6 @@ nothing durable is lost, but no subagent can run either.
   `pnpm board audit`) **before** any new dispatch, and treat an `in-progress` ticket with a
   half-applied change as the orphan it is. Hand it back to the Developer to resume, or to the Code
   Reviewer if the Result is complete.
-
-## What the 2026-12-01 to 2026-12-03 cycle taught
-
-Each line cost a bounce, re-run or wrong report; none is a rule the definitions above do not imply.
-It is where they were broken.
-
-- **Documents claim proofs the tree lacks far more often than code does.** Most returns that cycle
-  were prose: a `## Goal` claiming it closed a `RISK-NN` that had to stay `partial`, "no `RISKS.md`
-  exists" when fifteen were tracked, a restore hash that did not reproduce. A green gate cannot see
-  any of them. When a Result claims something about the tree (`closes`, `tested`, `unmodified`,
-  `exists`, `matches`, `only`, `no caller`), it needs a `file:line` or a command's output, and a
-  Code Reviewer who cannot reproduce it sends the card back on the sentence, not the code.
-- **A mutation that fails at setup is not a red.** `RISK-app-tam-13`'s stored mutation removed
-  `syncDraft()` and red `openColorPicker` at a 30 second timeout: "the fixture could not run", not
-  "the assertion caught the defect". A one-line guarded retarget was the real mutation. A ledger row
-  is only `tested` when the failing line is the assertion it claims.
-- **A test that passes for a neighbouring reason is not coverage.**
-  `the canvas still selects after the picker has been used` asserted only that a selection existed;
-  the first region already satisfied it, so the case stayed green with the second press swallowed.
-  Ask what _else_ satisfies the assertion.
-- **Encoding damage is invisible to the usual check.** A PowerShell text round-trip turned em dashes
-  into a three-character cp1252 sequence twice; `U+FFFD` was zero both times and
-  `format:check`/`lint` cannot see a comment. `verify:encoding` now scans every changed file for
-  that sequence and `U+FFFD`. Read its task log, and prefer edit tools over shell string edits.
-- **A sibling writing a tracked file after a gate makes the record stale.** A coverage pass applying
-  a ledger during a ticket's `test` gate moved the tree past the record. The fix is a re-run; the
-  cheapest ordering is the ledger writer finishing _before_ the gate starts. Per-file mtime shows
-  the code is proven, but the record's `tree` still fails the identity check.
-- **A record's identity is its `ticket` field.** An identical tree under another ticket's record is
-  not evidence; that cost a probe-only ticket a return after it had deliberately skipped the gate.
-- **Three things get logged as flakes; only one is one.** A test that fails and passes on the same
-  tree is a flake. A 5 second timeout against 2.86 seconds of real work is a budget defect. The fix
-  is a per-case budget, never a retry and never a tier default. A piped `Select-Object` reporting
-  exit 1 beside "91 passed", or `wait-for-gate` reporting `PENDING` at its own 100 second window, is
-  a tool artefact. File the first, budget the second, keep the third out.
-- **`done/` is not a reliable column.** A subagent archived 66 completed records mid-cycle; nothing
-  in the tooling does that. So a count from that folder silently changes meaning. Count by `status`
-  from `pnpm board list --json` or by `completedAt`.
-- **Escalation works; use it at the bounce, not the fourth review.** The one card parked on a third
-  return came back answered and closed in a single round. Park when the remaining disagreement is a
-  policy question, not a defect.
-- **Gate cost grows with the tree.** `verify` and `test` ran about 3 minutes 20 seconds at the
-  cycle's start and about 6 minutes by the end. Per-ticket records never prove the combined tree, so
-  a stretch of work needs one combined run before anyone commits it.
-
-## What the 2026-12-13 to 2026-12-16 cycle taught
-
-- **A red full `test` gate from a pre-existing failure outside the ticket stalls every code
-  ticket.** When a Developer returns a ticket to `todo` citing a failing test in another ticket's
-  file, the ticket's own change is done. Land a small fix ticket ahead of the blocked ticket
-  (Developer files it, Planner places it first, fix lands), then re-dispatch the blocked ticket only
-  to re-gate. One Developer never edits another ticket's file to get green.
-- **Hashes after the formatter; line counts by the gate's measure.** A restore hash quoted before
-  `pnpm format` is a false claim. Compute it after every formatter has run. A line count is
-  `read(...).split('\n').length` (the gate's `lineCount()`), not the editor's display count;
-  re-measure after the edit that moves lines. A Code Reviewer sends the card back on a wrong number
-  as on wrong code.
-- **A move or deletion leaves stale claims behind.** A module docblock still names a removed symbol
-  or the old path, a file called "no longer on disk" still exists with other symbols, and an
-  "every/only/all" phrase became false after a split or deletion ("the five cases" after one is
-  removed; "all root-parameterised primitives"). Grep the old name, not only the new one.
-- **A split row is evidence only when its own single mutation reds its cited assertion.** A
-  plausible mutation can leave the case green (a padding that keeps the control over the size
-  threshold; a predicate matching a path the git pathspec never excluded). Require the failing
-  assertion line, not the intent.
-- **One owner per fact is tested on every adoption.** Adopting a shared kit duplicates the rule if
-  the caller keeps its own copy: a selector list owned twice between a candidate's `match` and its
-  handler, or a parameter documented "committed" fed from "active" across two reads. The review asks
-  for one shared helper or predicate and a single read; fix the source, not the comment.
-- **The test gate decides its own scope.** No `--changed` or `--full` flag exists.
-  `pnpm gate test --ticket <id>` runs the changed selection only when the delta maps and a green
-  full `test` record at the same `head` covers the tree, otherwise the full suite; after a commit
-  the first code ticket pays the full run. A ticket's own scoped record is never its baseline, and
-  `agent_memory/**` is outside the fingerprint (`isFingerprintExcluded`), so a memory write does not
-  stale a record.
-- **`pnpm board` is compiled and its `--json` output starts with the build lines.** Parse from the
-  first `[`. `pnpm board normalize` no longer exists. The `<id>-1.md` sibling-duplicate workaround
-  and its mentions were removed.
 
 ## Output format
 

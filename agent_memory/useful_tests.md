@@ -40,6 +40,9 @@ test", it is not a keep.
   describe that holds the entry's survivor.
 - **A case's title is not its fixture.** Read the body. Judge what the fixture builds, not what the
   title promises.
+- **Ask what _else_ satisfies the assertion.** A test that passes for a neighbouring reason is not
+  coverage: an assertion that a selection exists is satisfied by the first selection, so the case
+  stays green with the second press swallowed. Pin the observable the failure changes.
 - **A guard with two owners reds both cases only when both are removed.** Removing one owner leaves
   the other case green, so do not cite it as proof of the pair.
 - **A bundled entry is `partial` for its `Mutation` row.** One mutation cannot name several clauses.

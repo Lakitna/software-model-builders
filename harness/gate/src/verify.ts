@@ -8,8 +8,8 @@ independent and run together:
 
     typecheck, lint, deadcode,       read `src/`, the manifests, the changed set and `git status`;
     verify:risks, verify:references, they never touch the assembled site; `pnpm verify` and
-    verify:encoding, boundaries,     `pnpm gate` build the harness tier once before spawning
-    verify:workspace                 the harness entries
+    verify:encoding, verify:secrets, `pnpm gate` build the harness tier once before spawning
+    boundaries, verify:workspace     the harness entries
 
     deadcss -> verify:baselines      serial: both root scripts build the product entries, so they
                                      must not write the same `dist/` at once
@@ -97,6 +97,7 @@ const PHASES: readonly Phase[] = [
             { name: 'verify:risks', command: 'node harness/dist/verify-risks.js' },
             { name: 'verify:references', command: 'node harness/dist/verify-references.js' },
             { name: 'verify:encoding', command: 'node harness/dist/verify-encoding.js' },
+            { name: 'verify:secrets', command: 'pnpm verify:secrets' },
             { name: 'boundaries', command: 'pnpm boundaries' },
             { name: 'verify:workspace', command: 'pnpm verify:workspace' },
         ],

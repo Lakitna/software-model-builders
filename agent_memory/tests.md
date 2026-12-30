@@ -304,6 +304,11 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
   outcome) and `useful_risks.md` (default retire; retirement needs an evidence clause; never retire
   a real medium-plus risk to close a gap) are the operative pair. Run the risk pass, then the test
   pass, then reconcile: a deleted test becomes a `gap` and a ticket, not a risk retirement.
+- **Only a fail-then-pass on the same tree is a flake; a budget and a tooling artefact are not.** A
+  test that fails and passes on the same tree is a flake. A timeout against real work is a budget
+  defect: set a per-case budget, never a retry or a tier default. A piped `Select-Object` reporting
+  exit 1 beside passing counts, or `gate:wait` reporting `PENDING` at its own timeout, is a tooling
+  artefact.
 
 ## App specifics
 
@@ -323,7 +328,12 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
 - **The site suite discovers its builders from the assembled landing page.** `landingCards()` reads
   every `<a class="card" href="./<path>/">` from `dist/index.html` and throws when the page yields
   no cards. `CANVAS_SELECTOR` is the per-path canvas map; builder coverage asserts set equality both
-  ways, so a fourth app needs only its `CANVAS_SELECTOR` entry.
+  ways, so a fourth app needs only its `CANVAS_SELECTOR` entry. A builder's declared style ids come
+  from `declaredStyleIds(path)` (shipped registry or scaffold `src/style.ts`); `builders()` throws
+  naming the path when it declares none. The URL-style case uses one style that builder ships (its
+  first non-default, or `classic` for a one-style scaffold). The stored-style carry case picks its
+  style from a builder that ships a non-default style and expects the chosen style only on builders
+  that ship it and the `classic` fallback on a builder that does not.
 - **A write proof reads the stored record, not a state the markup default also produces.** Checking
   a box and reopening the dialog does not prove the write when the box is checked by its markup.
   Seed a differing value, act, then assert `localStorage` contains it.

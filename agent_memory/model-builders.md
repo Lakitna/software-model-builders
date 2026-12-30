@@ -1,19 +1,11 @@
 # model-builders: agent memory
 
+Index: `index.md`; rules: `process.md`, `model-builders.md`.
+
 Standing rules, deliberate exceptions and durable facts for this repo: a family of WYSIWYG model
 builders (test pyramid, shift-left-right graph, test automation mindsets, more added as data)
 shipped as one static site from one pnpm workspace. Each builder is its own `apps/` package (model,
 render, editor, styles) built from the shared packages; shared code is bundled at build time.
-
-`PLAN*.md`, `TASKS.md` and a scratch target-architecture doc are **scratch**: nothing load-bearing
-(no test, script, build step, doc or code comment) may read them. Knowledge that must survive goes
-here or in `ARCHITECTURE.md`; a durable comment may point at `ARCHITECTURE.md`, never at a scratch
-plan or target. `PLAN*.md`, `TASKS.md` and `ISSUES.md` are in `.gitignore`; a target-architecture
-doc is not, so delete a target doc rather than commit it. `useful_tests.md` and `useful_risks.md`
-are durable procedures here; do not recreate them at root (owner rule). A new hand-maintained root
-scratch `.md` needs an entry in both `.gitignore` and `.oxfmtrc.json`'s `ignorePatterns`. A plan's
-ID series is scratch too, except `T`, which belongs to `TASKS.md`. **A plan that closes is deleted
-in the same pass** (owner rule): move its durable half here first, then remove the file.
 
 ## Deliberate exceptions (not bugs; do not "fix")
 
@@ -41,6 +33,12 @@ in the same pass** (owner rule): move its durable half here first, then remove t
   **visual baseline is only reseeded for an intentional visual change**, in its own change — and
   **the developer does that reseed** when the ticket calls for it (owner, 2026-11-14: the owner
   reviews the pixels in Git, so leaving the suite red for a later hand-off is not deferred work).
+  The `verify:baselines` task reports baseline drift in
+  `tmp/gate/<id>/verify-parallel/verify-baselines.log`, and an intentional reseed is signalled only
+  by `GATE_BASELINE_RESEED=1` on the gate run, after which the drift task lists the moved paths and
+  passes.
+- **The `classic` light/dark visual baselines are the control pair for a reseed:** a `classic` pair
+  that did not move usually proves the reseed is only what the ticket claims.
 - `packages/builder/src/payload.ts` (not `hash.ts`) is the `#p=` envelope; the FNV-1a seed hash in
   `@repo/svg` is the other one.
 - **The payoff of plumbing work is one implementation, not fewer lines.**

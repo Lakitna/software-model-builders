@@ -11,7 +11,7 @@ restate those rows.
 The workspace and site gates have no declared `REQ` id in `REQUIREMENTS.md`; those entries carry
 `—`. `ARCHITECTURE.md` §6 calls a claim with no requirement, or a requirement with no test, debt.
 
-Medium+ totals: 56 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 59 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk       | Tier   | Kind           | Status   |
 | ---------- | ------ | -------------- | -------- |
@@ -79,6 +79,9 @@ Medium+ totals: 56 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-100` | medium | test-integrity | tested   |
 | `RISK-103` | medium | model          | tested   |
 | `RISK-110` | low    | test-integrity | low_risk |
+| `RISK-111` | medium | test-integrity | tested   |
+| `RISK-112` | medium | render         | tested   |
+| `RISK-113` | medium | render         | tested   |
 
 ### RISK-01 — A style × theme × engine loses its baseline
 
@@ -601,18 +604,18 @@ Medium+ totals: 56 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 ### RISK-44 — A style chosen in one builder does not carry to the next
 
-| Field        | Value                                                                                                                                                                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                                                                                                                                                                              |
-| Failure      | A style picked through the menu in one builder is not read by the next builder's boot, so the viewer's chosen look resets to `classic` on every cross-builder navigation; the package tests prove the stored value is written and read in one app, not that a sibling app reads the same shared key. |
-| Impact       | 3 (Moderate): the next builder opens in the wrong look; picking the style again recovers.                                                                                                                                                                                                            |
-| Likelihood   | 3 (Possible): every cross-builder navigation reads the shared key, and a read edit reaches all of them.                                                                                                                                                                                              |
-| Tier         | medium                                                                                                                                                                                                                                                                                               |
-| Requirements | —                                                                                                                                                                                                                                                                                                    |
-| Red if       | A style chosen in one builder is not the style on another builder's page.                                                                                                                                                                                                                            |
-| Mutation     | Return `undefined` from `readStoredStyleId` in `packages/ui/src/style-state.ts`, so each builder boots on the default style and the second page reds `data-style`.                                                                                                                                   |
-| Verified     | read, 2026-12-06                                                                                                                                                                                                                                                                                     |
-| Status       | tested                                                                                                                                                                                                                                                                                               |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                                                                                                                                                                                               |
+| Failure      | A style picked through the menu in one builder is not read by the next builder's boot, so the viewer's chosen look resets to `classic` on the next builder that ships it; the package tests prove the stored value is written and read in one app, not that a sibling app reads the same shared key. A builder that does not ship the chosen style falls back to `classic` by design. |
+| Impact       | 3 (Moderate): the next builder opens in the wrong look; picking the style again recovers.                                                                                                                                                                                                                                                                                             |
+| Likelihood   | 3 (Possible): every cross-builder navigation reads the shared key, and a read edit reaches all of them.                                                                                                                                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                     |
+| Red if       | A style chosen in one builder is not the style on another builder's page that ships it.                                                                                                                                                                                                                                                                                               |
+| Mutation     | Return `undefined` from `readStoredStyleId` in `packages/ui/src/style-state.ts`, so each builder boots on the default style and the page for the source builder that ships the chosen style reds `data-style`.                                                                                                                                                                        |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                |
 
 **Tests**
 
@@ -1548,3 +1551,66 @@ Medium+ totals: 56 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Status       | low_risk                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 **Tests**
+
+### RISK-111 — A portable agent or skill definition names product knowledge
+
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                                                                                                   |
+| Failure      | A `.opencode/agents/*.md` or `.agents/skills/*/SKILL.md` definition names product knowledge (the product name, style ids, `#p=`/`#s=`, `model-builders:*` keys, app names, `@repo/*` product packages or root scripts), so the portable definition stops being reusable outside this workspace and `ARCHITECTURE.md` § 7's portability condition is broken while `verify:workspace` stays green. |
+| Impact       | 3 (Moderate): product knowledge leaks into a harness-owned definition; removing the token restores portability.                                                                                                                                                                                                                                                                                  |
+| Likelihood   | 2 (Unlikely): the definitions are clean today and the guard fails the change that introduces a token.                                                                                                                                                                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                                                                                                                                                           |
+| Requirements | —                                                                                                                                                                                                                                                                                                                                                                                                |
+| Red if       | A product token appears in a scanned agent or skill definition and the guard is green.                                                                                                                                                                                                                                                                                                           |
+| Mutation     | Add `@repo/ui` to an agent definition (`.opencode/agents/developer.md`), or make the discovery set empty.                                                                                                                                                                                                                                                                                        |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                                                                                                                                           |
+
+**Tests**
+
+- unit - `tests/workspace/portable-definitions.test.ts` - "RISK-111 portable agent and skill
+  definitions name no product knowledge > scans every agent and skill definition in the tree clean"
+
+### RISK-112 — The landing page footer does not lead to the license page
+
+| Field        | Value                                                                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                                                                                                              |
+| Failure      | The landing page footer has no link to the license acknowledgements page, or the link does not resolve on the assembled site, so a visitor cannot reach the licence acknowledgements and the bundled-font copyright notices; `verify:dist` reads the link text, while the browser click is what this case observes. |
+| Impact       | 3 (Moderate): the licence page becomes unreachable from the site; restoring the footer link recovers.                                                                                                                                                                                                               |
+| Likelihood   | 2 (Unlikely): the link is static markup in `site/index.html`; a footer edit reaches it.                                                                                                                                                                                                                             |
+| Tier         | medium                                                                                                                                                                                                                                                                                                              |
+| Requirements | -                                                                                                                                                                                                                                                                                                                   |
+| Red if       | Clicking the footer's `License acknowledgements` link does not open a page with the `License acknowledgements` heading and the `SIL Open Font License, Version 1.1` link text.                                                                                                                                      |
+| Mutation     | Remove the `<a href="./licenses.html">License acknowledgements</a>` link from the `site/index.html` footer, so the site case's link click fails.                                                                                                                                                                    |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                                                                                                                                                              |
+
+**Tests**
+
+- gui - `tests/site/site.spec.ts` - "the footer links to the license acknowledgements page"
+
+### RISK-113 — A bundled font family is missing from the license page
+
+| Field        | Value                                                                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                                                          |
+| Failure      | A family listed in `FONT_FACES` has no short copyright notice on `site/licenses.html`, so the shipped woff2 files for that family are redistributed without the OFL attribution they require while both test suites stay green. |
+| Impact       | 3 (Moderate): one bundled family ships without its notice; adding its heading and copyright statement recovers.                                                                                                                 |
+| Likelihood   | 2 (Unlikely): the font manifest and the license page are edited by hand in step and the gate reads both today.                                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                                          |
+| Requirements | -                                                                                                                                                                                                                               |
+| Red if       | A family name from `FONT_FACES` or its copyright notice is absent from `site/licenses.html`.                                                                                                                                    |
+| Mutation     | Remove the `Atkinson Hyperlegible` heading from `site/licenses.html`, so the workspace case reds.                                                                                                                               |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                |
+| Status       | tested                                                                                                                                                                                                                          |
+
+**Tests**
+
+- unit - `tests/workspace/contract/license-page.test.ts` - "RISK-113 a bundled font family is
+  missing from the license page > names every bundled font family and its copyright notice"
+- unit - `tests/workspace/contract/license-page.test.ts` - "RISK-113 a bundled font family is
+  missing from the license page > names the three licence regimes and links the OFL"
+- unit - `tests/workspace/contract/license-page.test.ts` - "RISK-113 a bundled font family is
+  missing from the license page > carries the back link and the landing footer link"

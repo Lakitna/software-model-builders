@@ -3,7 +3,7 @@
 The fill rule, colour maths, contrast audit, hatch tile and style registry every builder reads. App
 style seeds and renderers live in their app's ledger; this file owns the shared contract they cite.
 
-Medium+ totals: 57 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 58 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                 | Tier   | Kind           | Status |
 | -------------------- | ------ | -------------- | ------ |
@@ -64,6 +64,7 @@ Medium+ totals: 57 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-pkg-styles-57` | medium | render         | tested |
 | `RISK-pkg-styles-58` | medium | render         | tested |
 | `RISK-pkg-styles-59` | medium | render         | tested |
+| `RISK-pkg-styles-60` | medium | test-integrity | tested |
 
 ### RISK-pkg-styles-01 — A stored opacity outside the shared bounds is painted as-is
 
@@ -602,7 +603,7 @@ stays at impact 4 (the task affected is the primary action) unless the owner re-
 | Requirements | `REQ-pkg-styles-11`                                                                                                                         |
 | Red if       | A builder seed types a `background:` hex literal.                                                                                           |
 | Mutation     | Type `background: '#ffffff'` into a builder seed's canvas block.                                                                            |
-| Verified     | read, 2026-12-11                                                                                                                            |
+| Verified     | read, 2026-12-29                                                                                                                            |
 | Status       | tested                                                                                                                                      |
 
 **Tests**
@@ -1214,3 +1215,23 @@ scrolling while the sheet stays 1:1) re-rated to impact 2 and was retired with t
 
 - unit — `packages/styles/tests/unit/title-size.test.ts` — "RISK-pkg-styles-57 STYLE_TITLE_SIZES >
   every app file that declares a title role value-imports STYLE_TITLE_SIZES from @repo/styles"
+
+### RISK-pkg-styles-60 — A scaffold seed stops value-importing the shared colour table
+
+| Field        | Value                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | test-integrity                                                                                                                                                                                                                                         |
+| Failure      | A scaffold-shaped builder's `src/style.ts` seed stops value-importing `STYLE_COLORS` from `@repo/styles` (a comment or type-only import reads no table), so that builder keeps a private copy of the classic palette and drifts from the shared table. |
+| Impact       | 3 (Moderate): a scaffolded builder paints a different palette than the shared classic; a code fix and rebuild recover.                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): only a scaffold seed edit reaches it; no scaffold-shaped app is committed today, and the case discovers every one in `apps/` on each run.                                                                                                |
+| Tier         | medium                                                                                                                                                                                                                                                 |
+| Requirements | `REQ-pkg-styles-11`                                                                                                                                                                                                                                    |
+| Red if       | A scaffold `src/style.ts` seed does not value-import `STYLE_COLORS` from `@repo/styles`.                                                                                                                                                               |
+| Mutation     | Add a scaffold-shaped `apps/zz-probe/src/style.ts` seed whose only mention of `STYLE_COLORS` is a comment, so the case discovers it and its value-import assertion reds.                                                                               |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `packages/styles/tests/unit/style-colors.test.ts` — "RISK-pkg-styles-13 STYLE_COLORS > a
+  scaffold seed value-imports STYLE_COLORS from @repo/styles"

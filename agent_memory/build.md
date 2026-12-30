@@ -118,9 +118,9 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   disable the rule globally. `.vscode/` is oxfmt-managed like the rest of the repo.
 - **`oxfmt --check .` reads `.gitignore` and the config's `ignorePatterns` by default.** A root
   scratch file matching either is outside `format:check` and one matching neither is inside; the
-  both-entries rule is `model-builders.md`'s. An unparseable stray reddens `format` and
-  `format:check` with exit 2 on a clean repository. `.agents/` is in the same scope, so a skill
-  script is oxfmt-managed source.
+  both-entries rule is `process.md`'s. An unparseable stray reddens `format` and `format:check` with
+  exit 2 on a clean repository. `.agents/` is in the same scope, so a skill script is oxfmt-managed
+  source.
 - **A repo-wide `pnpm format` in a shared tree reflows another session's uncommitted edits.** While
   a sibling session is live, format only the paths you own with `pnpm exec oxfmt <paths>`.
 - **Dead code and dead CSS are gates.** `pnpm deadcode` is `knip`, with suppressions in
@@ -172,14 +172,20 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   gate. `check-result/collect.ts` imports from `../verify-risks`, so `verify-risks` keeps its
   `path.basename(process.argv[1])` in `ENTRY_NAMES` guard. Use the entry-name guard for any CLI
   entry another entry imports.
-- **`verify:encoding` is a read-only `checks`-phase task; `verify:baselines` runs in the serial
-  `product-checks` phase.** `verify-encoding.ts` scans the changed set (`changedFiles()`: tracked
-  edits against `HEAD` plus untracked non-ignored files, including `agent_memory/**`) for U+FFFD or
-  the cp1252 mojibake of an em dash, naming `path:line`; a file containing NUL is binary and
-  skipped. `tools/baseline-drift/src/verify-baseline-drift.ts` runs `tests.md`'s one pathspec and
-  exits 1 on a moved baseline after the `verify:baselines` root script builds `build:tools`, unless
-  `GATE_BASELINE_RESEED=1`, the only reseed signal, passed through `gate`'s whole-environment spawn,
-  lists the moved paths and passes. Read these task logs instead of running them by hand.
+- **`verify:encoding` and `verify:secrets` are read-only `checks`-phase tasks; `verify:baselines`
+  runs in the serial `product-checks` phase.** `verify-encoding.ts` scans the changed set
+  (`changedFiles()`: tracked edits against `HEAD` plus untracked non-ignored files, including
+  `agent_memory/**`) for U+FFFD or the cp1252 mojibake of an em dash, naming `path:line`; a file
+  containing NUL is binary and skipped. `verify:secrets` is the root script `pnpm verify:secrets`
+  (`secretlint "**/*"`), scanning the whole non-gitignored tree through `.secretlintrc.json`, unlike
+  `verify:encoding`'s changed set. The preset id `@secretlint/secretlint-rule-preset-recommend` in
+  `.secretlintrc.json` resolves from `secretlint` 15's built-in recommended rules in
+  `@secretlint/core` (`resolveBuiltinRule` in `@secretlint/config-loader`), so no separate preset
+  package is installed. `tools/baseline-drift/src/verify-baseline-drift.ts` runs `tests.md`'s one
+  pathspec and exits 1 on a moved baseline after the `verify:baselines` root script builds
+  `build:tools`, unless `GATE_BASELINE_RESEED=1`, the only reseed signal, passed through `gate`'s
+  whole-environment spawn, lists the moved paths and passes. Read these task logs instead of running
+  them by hand.
 - **`verify.ts` spawns the built harness entries directly and invokes the product-owned checks
   through their root scripts.** `pnpm verify` and `pnpm gate` build `build:harness` and
   `build:tools` once at the top; the `verify:risks`, `verify:references` and `verify:encoding` tasks
@@ -284,7 +290,11 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   are documented on it), writes nothing, takes no lock, and is not a `GATES` name.
 - **When a record's `tree` has drifted because a sibling wrote, adjudicate by file mtime:** the run
   as a whole still needs a matching `tree`, but a particular file can be adjudicated by comparing
-  its mtime with the record's `startedAt`.
+  its mtime with the record's `startedAt`. A sibling write after a gate stales the record and the
+  fix is a re-run; the cheapest ordering is for the writer (a ledger edit included) to finish before
+  the gate starts.
+- **Per-ticket records never prove the combined tree.** Gate cost grows with the tree, so a stretch
+  of work needs one combined `verify` and `test` run before anyone commits it.
 - **Test configs cannot live in `@repo/web-build`** (tsdown's config loader imports that package and
   breaks if the graph pulls `vitest/config`), and the `@repo/harness-test-config` and
   `@repo/app-test-config` entries must each be one self-contained file: vitest and Playwright load

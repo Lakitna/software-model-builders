@@ -45,6 +45,36 @@ const isKitImport = (source: string): boolean => {
     return false;
 };
 
+const valueImportsFrom = (source: string, specifier: string, binding: string): boolean => {
+    for (const statement of commentStripped(source).matchAll(IMPORT_STATEMENT)) {
+        const { groups } = statement;
+        if (groups === undefined || groups.specifier !== specifier) {
+            continue;
+        }
+        if (/^\s*import\s+type\b/u.test(statement[0])) {
+            continue;
+        }
+        const open = statement[0].indexOf('{');
+        const close = statement[0].lastIndexOf('}');
+        if (open === -1 || close <= open) {
+            continue;
+        }
+        const entries = statement[0]
+            .slice(open + 1, close)
+            .split(',')
+            .map((entry) => entry.trim())
+            .filter((entry) => entry.length > 0);
+        const bindsValue = entries.some(
+            (entry) => !/^type\s+/u.test(entry) && entry.split(/\s+as\s+/u, 1)[0].trim() === binding
+        );
+        if (bindsValue) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
 const hasHandBuiltPressDispatch = (source: string): boolean =>
     /addEventListener\s*\(\s*['"]pointerdown['"]/u.test(commentStripped(source));
 
@@ -123,6 +153,17 @@ describe('RISK-82 the scaffold follows the current app pattern', () => {
         expect(style).toContain('CanvasTokens');
         expect(style).toContain('defineStyleRegistry');
         expect(style).toContain('requireStyleValidator');
+        expect(
+            valueImportsFrom(style, '@repo/styles', 'STYLE_COLORS'),
+            'src/style.ts.tmpl does not value-import STYLE_COLORS from @repo/styles'
+        ).toBe(true);
+        expect(style, 'src/style.ts.tmpl hardcodes a canvas colour').not.toMatch(
+            /\bbackground:\s*['"]#/u
+        );
+        expect(
+            commentStripped(style),
+            'src/style.ts.tmpl hardcodes a hex palette literal'
+        ).not.toMatch(/#[0-9a-f]{3,8}\b/iu);
         // The factory owns the assembly order; a seed that calls the assembler has bypassed it.
         expect(style).not.toContain('assembleStyle');
     });

@@ -104,7 +104,9 @@ proves.
   (`__screenshots__/<browser>/<spec>/`), and are re-seeded only in a deliberate, reviewed commit —
   never inside a refactor.
 - The visual suite runs on **both** engines, which is what makes its cross-engine comparison
-  meaningful; every other spec runs on Chromium alone (`crossEngineSpecs` in
+  meaningful; Firefox additionally runs only the app's `crossEngineSpecs` opt-ins where the engine
+  is the subject (`apps/test-pyramid` `downloads.spec.ts`, `apps/shift-left-right`
+  `export.spec.ts`), and every other spec runs on Chromium alone (`crossEngineSpecs` in
   `@repo/app-test-config`), because engine-agnostic behaviour does not need a second browser and the
   GUI budget is absolute.
 - Which states are captured is the app's, and its own `REQUIREMENTS.md` says so.

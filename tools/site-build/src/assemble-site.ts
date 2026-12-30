@@ -2,6 +2,7 @@
 Assemble the deployable site (single origin):
 
     dist/index.html          ← site/index.html (the landing page)
+    dist/licenses.html       ← site/licenses.html (the license information page)
     dist/404.html            ← site/404.html (if present; served by the dev server and any host)
     dist/fonts/              ← packages/fonts/src/fonts, ONCE for the whole site
     dist/<app>/              ← apps/<app>/dist/web, for every app under apps/, minus its fonts
@@ -65,12 +66,13 @@ for (const app of APPS) {
     });
 }
 await cp(path.join(root, 'site', 'index.html'), path.join(outputDirectory, 'index.html'));
+await cp(path.join(root, 'site', 'licenses.html'), path.join(outputDirectory, 'licenses.html'));
 if (await doesPathExist(path.join(root, 'site', '404.html'))) {
     await cp(path.join(root, 'site', '404.html'), path.join(outputDirectory, '404.html'));
 }
 
 console.log(
-    `Assembled ${path.relative(process.cwd(), outputDirectory) || 'dist'}: index.html, 404.html, ${APPS.map((app) => `${app}/`).join(', ')}`
+    `Assembled ${path.relative(process.cwd(), outputDirectory) || 'dist'}: index.html, licenses.html, 404.html, ${APPS.map((app) => `${app}/`).join(', ')}`
 );
 
 async function doesPathExist(target: string): Promise<boolean> {

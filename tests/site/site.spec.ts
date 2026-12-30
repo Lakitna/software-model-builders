@@ -14,6 +14,8 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { declaredStyleIds } from '../workspace/helpers';
+
 /**
  * The canvas selector is the one app-specific fact a landing card does not carry. Keyed by builder
  * path; a discovered card with no entry fails rather than being skipped (`builder coverage`).
@@ -31,6 +33,7 @@ interface LandingCard {
 
 interface Builder extends LandingCard {
     canvas: string;
+    styles: readonly string[];
 }
 
 /**
@@ -87,7 +90,14 @@ function builders(): Builder[] {
             );
         }
 
-        return { path, card, canvas };
+        const styles = declaredStyleIds(path);
+        if (styles.length === 0) {
+            throw new Error(
+                `the landing page lists "${path}" but its app declares no styles in apps/${path}/src/styles/index.ts or apps/${path}/src/style.ts`
+            );
+        }
+
+        return { path, card, canvas, styles };
     });
 }
 
@@ -136,6 +146,17 @@ test.describe('landing page', () => {
             await expect(page).toHaveURL(/\/$/u);
         }
     });
+
+    test('the footer links to the license acknowledgements page', async ({ page }) => {
+        await page.goto('/');
+        await page.getByRole('link', { name: 'License acknowledgements' }).click();
+        await expect(page).toHaveURL(/\/licenses\.html$/u);
+        await expect(
+            page.getByRole('heading', { level: 1, name: 'License acknowledgements' })
+        ).toBeVisible();
+        await expect(page).toHaveTitle('License acknowledgements');
+        await expect(page.getByText('SIL Open Font License, Version 1.1')).toBeVisible();
+    });
 });
 
 test.describe('deep links on the assembled site', () => {
@@ -158,8 +179,9 @@ test.describe('deep links on the assembled site', () => {
 
     test('a style in the URL wins on a cold load in every builder', async ({ page }) => {
         for (const builder of builders()) {
-            await page.goto(`/${builder.path}/#s=toon`);
-            await expect(page.locator('html')).toHaveAttribute('data-style', 'toon');
+            const style = builder.styles.find((id) => id !== 'classic') ?? 'classic';
+            await page.goto(`/${builder.path}/#s=${style}`);
+            await expect(page.locator('html')).toHaveAttribute('data-style', style);
         }
     });
 });
@@ -183,14 +205,29 @@ test.describe('site-wide preferences', () => {
     test('the style choice carries across every builder', async ({ page }) => {
         // A style chosen through the menu is the viewer's preference and persists (a style in the
         // URL deliberately does not overwrite it — that is the documented precedence).
-        await page.goto(`/${builders()[0].path}/`);
+        const source = builders().find((builder) => builder.styles.some((id) => id !== 'classic'));
+        if (source === undefined) {
+            throw new Error(
+                'no builder on the assembled landing page ships a non-default style, so the stored-style carry case cannot run'
+            );
+        }
+        const style = source.styles.find((id) => id !== 'classic');
+        if (style === undefined) {
+            throw new Error(`the source builder "${source.path}" ships no non-default style`);
+        }
+        const index = source.styles.indexOf(style);
+        await page.goto(`/${source.path}/`);
         await page.locator('#btn-style').click();
-        await page.locator('#style-menu button', { hasText: /unicorn/iu }).click();
-        await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
+        await page.locator('#style-menu button').nth(index).click();
+        await expect(page.locator('html')).toHaveAttribute('data-style', style);
 
         for (const builder of builders()) {
             await page.goto(`/${builder.path}/`);
-            await expect(page.locator('html')).toHaveAttribute('data-style', 'unicorn');
+            // A stored style the builder does not ship is dropped by `readStoredStyleId`, so it falls back to `classic`.
+            await expect(page.locator('html')).toHaveAttribute(
+                'data-style',
+                builder.styles.includes(style) ? style : 'classic'
+            );
         }
     });
 });

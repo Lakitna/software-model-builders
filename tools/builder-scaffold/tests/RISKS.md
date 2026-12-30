@@ -8,7 +8,7 @@ gate that reds it; the four bundled rows from the 2026-12-09 seed were split per
 `agent_memory/tests.md`, and `RISK-tool-scaffold-04` flipped from `gap` to `tested` when the
 2026-12-10 landing-card fix and its case landed.
 
-Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 20 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                    | Tier   | Kind           | Status |
 | ----------------------- | ------ | -------------- | ------ |
@@ -31,6 +31,7 @@ Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-tool-scaffold-18` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-19` | medium | test-integrity | tested |
 | `RISK-tool-scaffold-20` | medium | test-integrity | tested |
+| `RISK-tool-scaffold-21` | medium | test-integrity | tested |
 
 ### RISK-tool-scaffold-01 — The template's tsconfig chain drifts from the shared preset
 
@@ -206,7 +207,7 @@ Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                                                                                              |
 | Red if       | The style template does not seed through `defineStyle(` or calls `assembleStyle`.                                                                                                                                                                                                                                   |
 | Mutation     | Seed through `assembleStyle` instead of `defineStyle(` in `tools/builder-scaffold/template-builder/src/style.ts.tmpl` (reds the case's `not.toContain('assembleStyle')`; the case's `CanvasTokens` check is satisfied by a comment in that template, so the factory proof rests on `defineStyle(`/`assembleStyle`). |
-| Verified     | read, 2026-12-11                                                                                                                                                                                                                                                                                                    |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                                                                                                    |
 | Status       | tested                                                                                                                                                                                                                                                                                                              |
 
 **Tests**
@@ -416,3 +417,27 @@ Medium+ totals: 19 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 
 - unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
   the current app pattern > annotates the playwright config so declaration emit stays local"
+
+### RISK-tool-scaffold-21 — The template's style seed hardcodes its canvas palette
+
+| Field        | Value                                                                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                              |
+| Failure      | `src/style.ts.tmpl` stops value-importing `STYLE_COLORS` from `@repo/styles` or hardcodes its classic canvas colours as hex literals, so a freshly scaffolded builder starts with a private palette copy that drifts from the shared table. |
+| Impact       | 3 (Moderate): the next builder starts with its own palette copy; a template edit and a re-scaffold recover.                                                                                                                                 |
+| Likelihood   | 2 (Unlikely): a template edit is the only path in; the package test reads the template on every run.                                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                                                                      |
+| Requirements | `REQ-tool-scaffold-01`                                                                                                                                                                                                                      |
+| Red if       | The style template hardcodes a hex canvas colour or does not value-import `STYLE_COLORS` from `@repo/styles`.                                                                                                                               |
+| Mutation     | Revert the canvas block in `tools/builder-scaffold/template-builder/src/style.ts.tmpl` to the literal light/dark hex maps and drop `STYLE_COLORS` from the import; the case's value-import, `background:` and hex-literal assertions red.   |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `tools/builder-scaffold/tests/unit/app-template.test.ts` — "RISK-82 the scaffold follows
+  the current app pattern > states the visual language in a vocabulary and seeds through the
+  factory"
+
+This entry cites the case's palette-provenance assertions; the case's factory assertions belong to
+`RISK-tool-scaffold-09`.

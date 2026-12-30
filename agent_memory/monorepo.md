@@ -142,26 +142,25 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`. Site-wide.
   cycles and no path into `node_modules`. The `forbid` rules are `no-app-to-app`,
   `no-package-to-app`, `no-tool-to-app`, `no-package-to-tool`, `no-tool-to-tool`,
   `no-harness-to-product`, `no-src-into-e2e-support`, the deep-import rules (allowing only the
-  public entries `src/index.ts`, `src/theme.ts`, `src/fonts.ts`, `src/tsdown.ts`,
-  `src/chrome/sheets.ts` for packages, the harness `src/index.ts` entries for `node-tool-build`,
-  `oxlint-config`, `scaffold`, `test-config` and `workspace-state`, and the tool public entries
-  `tools/web-build/src/tsdown.ts`, `tools/app-test-config/src/index.ts` and
-  `tools/e2e-support/src/index.ts` — the TS entries actually in each `package.json` `exports`) and
-  `no-path-into-node-modules`. Every `forbid` rule sets `to.typeOnly: false`, which matches only
-  non-type-only dependencies, so an `import type` edge is not a boundary violation and does not
-  count. Of the six `correctness` rules, only `circular-dependencies` stays `error`; the other five
-  are `off` because only cycles and boundaries run and Knip owns unused code.
-  `circular-dependencies` is runtime-only: oxcruise keeps `import type` edges as `type-only` kinds
-  and the rule ignores them by default, so two modules may reference each other through types only.
-  `categories: { suspicious: "off" }` because Knip stays the dead-code gate. `ignorePatterns` covers
-  `**/dist/**`, `**/node_modules/.pnpm/**` and `**/.baseline/**` rather than all of `node_modules`,
-  so a literal path into `node_modules` outside `.pnpm` stays visible to the forbid rule;
-  `doNotFollow` covers `**/node_modules/**`. Oxcruise always extracts
-  `new URL(..., import.meta.url)`, and with `unresolved-dependencies` off those fixture-root
-  directory specifiers do not report; rules see only resolvable imports. A new package or harness
-  source entry name is an `oxcruise.config.ts` deep-import `forbid` edit. `pnpm boundaries` warns
-  that `no-path-into-node-modules` matched no module on a clean tree because no non-`.pnpm`
-  `node_modules` module exists until one is seeded.
+  public entries `src/index.ts`, `src/theme.ts`, `src/fonts.ts`, `src/chrome/sheets.ts` for
+  packages, the harness `src/index.ts` entries for `node-tool-build`, `oxlint-config`, `scaffold`,
+  `test-config` and `workspace-state`, and the tool public entries `tools/web-build/src/tsdown.ts`,
+  `tools/app-test-config/src/index.ts` and `tools/e2e-support/src/index.ts` — the TS entries
+  actually in each `package.json` `exports`) and `no-path-into-node-modules`. Every `forbid` rule
+  sets `to.typeOnly: false`, which matches only non-type-only dependencies, so an `import type` edge
+  is not a boundary violation and does not count. Of the six `correctness` rules, only
+  `circular-dependencies` stays `error`; the other five are `off` because only cycles and boundaries
+  run and Knip owns unused code. `circular-dependencies` is runtime-only: oxcruise keeps
+  `import type` edges as `type-only` kinds and the rule ignores them by default, so two modules may
+  reference each other through types only. `categories: { suspicious: "off" }` because Knip stays
+  the dead-code gate. `ignorePatterns` covers `**/dist/**`, `**/node_modules/.pnpm/**` and
+  `**/.baseline/**` rather than all of `node_modules`, so a literal path into `node_modules` outside
+  `.pnpm` stays visible to the forbid rule; `doNotFollow` covers `**/node_modules/**`. Oxcruise
+  always extracts `new URL(..., import.meta.url)`, and with `unresolved-dependencies` off those
+  fixture-root directory specifiers do not report; rules see only resolvable imports. A new package
+  or harness source entry name is an `oxcruise.config.ts` deep-import `forbid` edit.
+  `pnpm boundaries` warns that `no-path-into-node-modules` matched no module on a clean tree because
+  no non-`.pnpm` `node_modules` module exists until one is seeded.
 - **Package size is not itself a boundary defect (owner rule).** A large package is fine while its
   scope is clear and its internal modules have clear boundaries; a new package needs a distinct
   scope and dependency direction, not a line count. `@repo/ui`'s internal modules follow the folder

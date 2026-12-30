@@ -28,6 +28,19 @@ are the opinionated harness's contract; a portable skill may name them. The prod
 builders, style ids, output shape and brand rules belong only in product-side docs, never in a
 portable skill (`process.md` § "What belongs to the harness and what belongs to the product").
 
+## Agent definitions follow the same portability rule
+
+`.opencode/agents/*.md` is harness-owned and portable, carrying role mechanics and harness
+conventions only. A product identifier, product fact, product path or product example in a
+definition is portability drift. Product facts load through `agent_memory/index.md`; process
+conventions come from `agent_memory/process.md`.
+
+`verify:workspace` enforces the portability rule with `tests/workspace/portable-definitions.test.ts`
+(`RISK-111`): its `PRODUCT_TOKENS` list scans `.opencode/agents/*.md` and
+`.agents/skills/*/SKILL.md` and fails naming the file and 1-based line of the first product token;
+an empty discovery set fails closed. A new product identifier, package, app path or root script adds
+a token entry there in the same change.
+
 ## A stale pointer is a lint, not a hand fix
 
 `pnpm verify:references` (`harness/gate/src/verify-references.ts`) scans

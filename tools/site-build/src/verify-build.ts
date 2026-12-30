@@ -1,7 +1,9 @@
 /**
 Enforce the deployable-output contract on the assembled site:
 
-- `dist/index.html` exists and links to every builder at its site path;
+- `dist/index.html` exists and links to every builder at its site path and to the license page
+  (`./licenses.html`);
+- `dist/licenses.html` exists (assembled from `site/licenses.html`);
 - every builder is exactly `index.html`, `styles.css` and one JS bundle — no extra files, no
   folders of its own;
 - the bundled font set ships ONCE, at `dist/fonts/`, and every builder points at it (`../fonts/`);
@@ -83,6 +85,12 @@ async function verifyLandingPage(): Promise<void> {
     // The artifact ships a 404 page for hosts that can be pointed at one — keep it assembled.
     if ((await readIfExists(path.join(outputDirectory, '404.html'))) === undefined) {
         fail('dist/404.html is missing — site/404.html was not assembled.');
+    }
+    if ((await readIfExists(path.join(outputDirectory, 'licenses.html'))) === undefined) {
+        fail('dist/licenses.html is missing — site/licenses.html was not assembled.');
+    }
+    if (!landing.includes('./licenses.html')) {
+        fail('dist/index.html does not link to ./licenses.html');
     }
     for (const app of APPS) {
         if (!landing.includes(`./${app}/`) && !landing.includes(`"${app}/`)) {

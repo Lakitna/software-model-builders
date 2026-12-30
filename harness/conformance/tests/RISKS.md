@@ -2,10 +2,10 @@
 
 The repo-wide checks of harness conventions that run against the checkout root from
 `verify:workspace`: the source size budget across the four tiers, the shared build output folders
-and their entry citations, the typecheck compiler pairing and the generic tier readers the
-product-shape gates import.
+and their entry citations, the typecheck compiler pairing, the verify secret scan and the generic
+tier readers the product-shape gates import.
 
-Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 12 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
 | Risk                          | Tier   | Kind           | Status   |
 | ----------------------------- | ------ | -------------- | -------- |
@@ -21,6 +21,7 @@ Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-harness-conformance-10` | high   | export         | tested   |
 | `RISK-harness-conformance-11` | high   | export         | tested   |
 | `RISK-harness-conformance-12` | high   | test-integrity | tested   |
+| `RISK-harness-conformance-13` | high   | test-integrity | tested   |
 
 ### RISK-harness-conformance-01 — A source file over the 400-line budget ships
 
@@ -285,3 +286,25 @@ Medium+ totals: 11 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   scaffold template invokes tsrs and never tsc"
 - unit - `harness/conformance/tests/typecheck-cli.test.ts` - "the installed typescript version
   matches the typescriptVersion reported by tsrs"
+
+### RISK-harness-conformance-13 — The verify gate loses its secret scan
+
+| Field        | Value                                                                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | test-integrity                                                                                                                                                                                                                                                                                                 |
+| Failure      | The verify gate loses its secret scan: the `verify:secrets` task or root script disappears, `.secretlintrc.json` no longer names the recommended preset, or the installed CLI stops flagging a secret-shaped fixture, so a committed secret passes the gate while the suite stays green.                       |
+| Impact       | 4 (Major): a credential lands in the repository with no gate signal; it is noticed only after a leak, and rotating the secret and rewriting history is the recovery.                                                                                                                                           |
+| Likelihood   | 2 (Unlikely): every piece of the wiring is pinned in one spec and is a literal today; the reachable path is a cleanup that drops the task or a rule-config edit.                                                                                                                                               |
+| Tier         | high                                                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-harness-conformance-05`                                                                                                                                                                                                                                                                                   |
+| Red if       | The `verify:secrets` task or root script is absent, `.secretlintrc.json` drops the preset, or the installed `secretlint` CLI exits 0 on the secret fixture or non-zero on the clean file.                                                                                                                      |
+| Mutation     | Remove the `{ name: 'verify:secrets', command: 'pnpm verify:secrets' }` task from `harness/gate/src/verify.ts` (the wiring case reds), remove the root `verify:secrets` script from `package.json`, or drop the preset from `.secretlintrc.json` (the secret fixture exits 0 and the effectiveness case reds). |
+| Verified     | read, 2026-12-29                                                                                                                                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                                                                                                                                         |
+
+**Tests**
+
+- unit - `harness/conformance/tests/secret-scan.test.ts` - "root script, verify plan and secretlint
+  config wire the secret scan"
+- unit - `harness/conformance/tests/secret-scan.test.ts` - "the installed secretlint CLI rejects a
+  secret fixture and passes a clean file"
