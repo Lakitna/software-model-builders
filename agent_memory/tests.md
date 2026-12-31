@@ -100,6 +100,11 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
 - **A test's observable is the failure's artifact.** For a non-deterministic subject, a gate on the
   outcome is the only valid guard. See `.agents/skills/judging-tests/SKILL.md` § "Assert the
   outcome, not the instruction".
+- **A pattern style's default hatch satisfies a fill-reference assertion.** Draftsman paints every
+  curve with its cycling hatch, so booting `#s=draftsman` and asserting `fill="url(#graph-pat-0)"`
+  after a URL round trip stays green even when `fillPattern` is dropped (`fills.spec.ts`,
+  `a hand-picked hatch travels in the URL`). Prove a fill override on a solid-fill style
+  (`#s=classic`) and assert the chosen hatch's geometry too.
 - **A static source gate asserts a module specifier, never the file text.** To prove a file reads a
   shared table, strip comments and read its `import … from '<spec>'` specifiers. A comment naming
   the table cannot satisfy it.

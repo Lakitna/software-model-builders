@@ -221,17 +221,30 @@ test.describe('RISK-app-slr-19 curve fills', () => {
     });
 
     test('a hand-picked hatch travels in the URL', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=draftsman' });
+        // Classic paints solid fills by default, so a hatch is an override the wire form has to
+        // carry; under draftsman the style's own hatch already satisfies the reference.
+        await gotoApp(page, { hash: '#s=classic' });
         await selectCurve(page, 0);
+        await expect(curveFills(page).first()).not.toHaveAttribute('fill', 'url(#graph-pat-0)');
 
-        await chooseFill(page, 'Pattern', 'Diagonal hatch');
+        await chooseFill(page, 'Pattern', 'Cross hatch');
         await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-pat-0)');
+        // Both line directions, so this is the cross hatch the user picked and not a fallback.
+        await expect(page.locator('#graph-container pattern#graph-pat-0 path')).toHaveAttribute(
+            'd',
+            /M0 10L10 0.*M0 0L10 10/u
+        );
 
         const hash = await settledHash(page);
         await gotoApp(page, { hash });
 
-        // The hatch survived the round trip rather than being dropped by the compact wire form.
+        // The hatch override survived the round trip rather than being dropped by the compact wire
+        // form.
         await expect(curveFills(page).first()).toHaveAttribute('fill', 'url(#graph-pat-0)');
         await expect(page.locator('#graph-container defs #graph-pat-0')).toHaveCount(1);
+        await expect(page.locator('#graph-container pattern#graph-pat-0 path')).toHaveAttribute(
+            'd',
+            /M0 10L10 0.*M0 0L10 10/u
+        );
     });
 });

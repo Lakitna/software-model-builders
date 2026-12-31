@@ -104,7 +104,7 @@ Medium+ totals: 82 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | Requirements | `REQ-app-slr-01`                                                                                                                                                                            |
 | Red if       | A valid `#p=` link comes back missing any field it carried.                                                                                                                                 |
 | Mutation     | Drop `shapeFillOverrides(fills)` from `parseCurve` (`src/model/parse.ts:88`).                                                                                                               |
-| Verified     | read, 2026-12-30                                                                                                                                                                            |
+| Verified     | read, 2026-12-31                                                                                                                                                                            |
 | Status       | tested                                                                                                                                                                                      |
 
 **Tests**
@@ -115,6 +115,7 @@ Medium+ totals: 82 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
   `a gradient can be given more stops and a direction`
 - gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` —
   `a hatch scale changes the tile size and travels in the URL`
+- gui — `apps/shift-left-right/tests/e2e/fills.spec.ts` — `a hand-picked hatch travels in the URL`
 
 ### RISK-app-slr-04 — Phase ticks are not at the centre of each band
 
