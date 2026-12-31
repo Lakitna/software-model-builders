@@ -5,8 +5,9 @@ RISK-app-tam-44 — every style carries a region ramp that can serve a model wit
 colours, and passes the shared contrast check.
 RISK-app-tam-20 — a grounded label seats its icon on the label's own ground; `plain-halo` has no
 ground and keeps the icon on the plane.
-RISK-app-tam-20 — the words on a region's chip reach 4.5:1 in both themes in every style, and so do
-the words on an avoid label's ground.
+RISK-app-tam-83 — the words on a region's chip reach 4.5:1 in both themes in every style.
+RISK-app-tam-84 — the words on an avoid label's ground reach 4.5:1, and the unseated avoid glyph
+reaches 3:1 on the plane.
 RISK-app-tam-49 — a `chip` or `plate` label's edge reaches 3:1 against its own ground in both themes
 in every style that uses that treatment.
 */
@@ -74,8 +75,8 @@ describe('style registry', () => {
         }
     });
 
-    it('RISK-app-tam-20 keeps every avoid label legible on its ground, in both themes', () => {
-        for (const style of STYLES) {
+    it('RISK-app-tam-84 keeps every boxed avoid label legible on its ground, in both themes', () => {
+        for (const style of STYLES.filter((entry) => entry.label.mode !== 'plain-halo')) {
             for (const theme of ['light', 'dark'] as const) {
                 const canvas = style.canvas[theme];
                 const ink = avoidTextColor(style, canvas);
@@ -83,6 +84,20 @@ describe('style registry', () => {
                 expect(
                     ratio,
                     `${style.id} ${theme}: avoid words ${ink} on chip ${canvas.chip}`
+                ).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+    });
+
+    it('RISK-app-tam-84 keeps every plain-halo avoid label legible on its halo, in both themes', () => {
+        for (const style of STYLES.filter((entry) => entry.label.mode === 'plain-halo')) {
+            for (const theme of ['light', 'dark'] as const) {
+                const canvas = style.canvas[theme];
+                const ink = avoidTextColor(style, canvas);
+                const ratio = contrastRatio(ink, canvas.chip);
+                expect(
+                    ratio,
+                    `${style.id} ${theme}: avoid words ${ink} on halo ${canvas.chip}`
                 ).toBeGreaterThanOrEqual(4.5);
             }
         }
@@ -105,7 +120,7 @@ describe('style registry', () => {
         }
     });
 
-    it('RISK-app-tam-20 keeps the unseated avoid icon visible on the plane', () => {
+    it('RISK-app-tam-84 keeps the unseated avoid icon visible on the plane', () => {
         for (const style of STYLES) {
             for (const theme of ['light', 'dark'] as const) {
                 const canvas = style.canvas[theme];

@@ -8,14 +8,17 @@ RISK-app-tam-21 — the downloaded SVG is standalone and carries no editing over
 import { readFile } from 'node:fs/promises';
 
 import { expect, test, type Page } from '@playwright/test';
+import { encodeHashPayload } from '@repo/builder';
 import {
     captureDownloads,
     downloadTriggered,
     groupOf,
     parseSizeHint,
+    patched,
     pngSize,
 } from '@repo/e2e-support';
 
+import { createDefaultModel } from '../../src/model';
 import { getStyle } from '../../src/styles';
 import { gotoApp, sheet } from './helpers';
 
@@ -24,12 +27,8 @@ function matchGroup(match: RegExpExecArray, name: string): string | undefined {
     return groups === undefined ? undefined : groups[name];
 }
 
-test('RISK-app-tam-21 the SVG export is standalone with no editing overlay', async ({ page }) => {
+test('RISK-app-tam-21 the SVG export is a standalone document', async ({ page }) => {
     await gotoApp(page);
-
-    // Select a region, so the live sheet carries an overlay the export must not.
-    await sheet(page).locator('[data-region]').first().click();
-    await expect(sheet(page).locator('[data-selection="region"]')).toBeVisible();
 
     await page.locator('#btn-share').click();
     await page.locator('#btn-export-svg').click();
@@ -46,10 +45,32 @@ test('RISK-app-tam-21 the SVG export is standalone with no editing overlay', asy
     expect(svg).toContain('</svg>');
     // Icons are paths in the file, not characters.
     expect(svg).toContain('<path');
+});
+
+test('RISK-app-tam-21 the SVG export carries no editing overlay', async ({ page }) => {
+    const encoded = await encodeHashPayload(patched(createDefaultModel(), { descriptor: '' }));
+    await gotoApp(page, { hash: `#p=${encoded}` });
+
+    // A blank description keeps its hint on the live editing canvas, and selecting a region adds
+    // the selection overlay; both must stay out of the export.
+    await expect(sheet(page).locator('.empty-hint')).toBeVisible();
+    await sheet(page).locator('[data-region]').first().click();
+    await expect(sheet(page).locator('[data-selection="region"]')).toBeVisible();
+
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await expect(page.locator('#svg-dialog')).toBeVisible();
+
+    const started = page.waitForEvent('download');
+    await page.locator('#svg-download').click();
+    const download = await started;
+    const svg = await readFile(await download.path(), 'utf8');
+
     // No editing surface reached the file.
     expect(svg).not.toContain('data-selection');
     expect(svg).not.toContain('inline-editor');
     expect(svg).not.toContain('class="editable-text');
+    expect(svg).not.toContain('empty-hint');
 });
 
 test('RISK-app-tam-21 an exported SVG carries no marker affordances', async ({ page }) => {
@@ -335,7 +356,7 @@ async function expectRowsTopToBottom(page: Page, selectors: readonly string[]): 
     }
 }
 
-test('RISK-app-tam-25 both dialogs offer title and description, and a hidden field leaves the export', async ({
+test('RISK-app-tam-25 both dialogs offer title and description defaults in order', async ({
     page,
 }) => {
     await gotoApp(page);
@@ -359,7 +380,16 @@ test('RISK-app-tam-25 both dialogs offer title and description, and a hidden fie
     await expect(page.locator('#svg-description')).toBeChecked();
     await expect(page.locator('#svg-legend')).toHaveCount(0);
     await expectRowsTopToBottom(page, ['#svg-title', '#svg-description', '#svg-transparent']);
+    await page.locator('#svg-cancel').click();
+});
 
+test('RISK-app-tam-25 hiding the description drops its band from the SVG export', async ({
+    page,
+}) => {
+    await gotoApp(page);
+
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
     const bothBytes = await downloaded(page, '#svg-download');
     const both = bothBytes.toString('utf8');
     expect(both).toContain('data-edit-field="title"');
@@ -375,18 +405,48 @@ test('RISK-app-tam-25 both dialogs offer title and description, and a hidden fie
     expect(withoutDescription).not.toContain('data-edit-field="descriptor"');
     expect(viewBoxHeight(withoutDescription)).toBeLessThan(viewBoxHeight(both));
 
-    // Both hidden: the canvas keeps them, the export drops them and the sheet shortens again.
+    // The editing canvas keeps both fields.
+    await expect(sheet(page).locator('[data-edit-field="title"]')).toBeVisible();
+    await expect(sheet(page).locator('[data-edit-field="descriptor"]')).toBeVisible();
+
+    // The stored SVG choice survives a reopen.
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await expect(page.locator('#svg-title')).toBeChecked();
+    await expect(page.locator('#svg-description')).not.toBeChecked();
+    await page.locator('#svg-cancel').click();
+});
+
+test('RISK-app-tam-25 hiding the title drops it from the SVG and PNG exports', async ({ page }) => {
+    await gotoApp(page);
+
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    const bothBytes = await downloaded(page, '#svg-download');
+    const both = bothBytes.toString('utf8');
+    expect(both).toContain('data-edit-field="title"');
+    expect(both).toContain('data-edit-field="descriptor"');
+
+    // Only the title hidden: the title goes and the sheet shortens, while the description stays.
     await page.locator('#btn-share').click();
     await page.locator('#btn-export-svg').click();
     await page.locator('#svg-title').uncheck();
-    const neitherBytes = await downloaded(page, '#svg-download');
-    const neither = neitherBytes.toString('utf8');
-    expect(neither).not.toContain('data-edit-field="title"');
-    expect(neither).not.toContain('data-edit-field="descriptor"');
-    expect(viewBoxHeight(neither)).toBeLessThan(viewBoxHeight(both));
+    const withoutTitleBytes = await downloaded(page, '#svg-download');
+    const withoutTitleSvg = withoutTitleBytes.toString('utf8');
+    expect(withoutTitleSvg).not.toContain('data-edit-field="title"');
+    expect(withoutTitleSvg).toContain('data-edit-field="descriptor"');
+    expect(viewBoxHeight(withoutTitleSvg)).toBeLessThan(viewBoxHeight(both));
 
+    // The editing canvas keeps both fields.
     await expect(sheet(page).locator('[data-edit-field="title"]')).toBeVisible();
     await expect(sheet(page).locator('[data-edit-field="descriptor"]')).toBeVisible();
+
+    // The stored SVG choice survives a reopen.
+    await page.locator('#btn-share').click();
+    await page.locator('#btn-export-svg').click();
+    await expect(page.locator('#svg-title')).not.toBeChecked();
+    await expect(page.locator('#svg-description')).toBeChecked();
+    await page.locator('#svg-cancel').click();
 
     // PNG: dropping the title shortens the raster; the width is held, so the IHDR height tracks.
     await page.locator('#btn-share').click();
@@ -399,10 +459,4 @@ test('RISK-app-tam-25 both dialogs offer title and description, and a hidden fie
     await page.locator('#png-title').uncheck();
     const withoutTitle = pngSize(await downloaded(page, '#png-download'));
     expect(withoutTitle.height).toBeLessThan(withTitle.height);
-
-    // The stored SVG choices survive a reopen: both boxes are still unchecked.
-    await page.locator('#btn-share').click();
-    await page.locator('#btn-export-svg').click();
-    await expect(page.locator('#svg-title')).not.toBeChecked();
-    await expect(page.locator('#svg-description')).not.toBeChecked();
 });

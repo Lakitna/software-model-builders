@@ -277,11 +277,11 @@ You dispatch it for a scoped full or partial dependency lifecycle and licence au
 `test-coverage-reviewer` dispatch; the owner invokes a full sweep through
 `.opencode/commands/dependency-audit.md`. A sweep is standalone and never mid-round.
 
-Its boundary is read-only dependency queries (`pnpm outdated`, `pnpm audit`, `pnpm licenses list`,
-`pnpm why`, `pnpm list`, registry and OSV reads); it never runs the gate, tests, a build or a
-server. Its write set is `to-analyze` tickets, the `## Dependency sign-off` section and
-`dep-signoff` label on a ticket it signs, an owner park, and the durable record or licence topic
-named in `agent_memory/index.md` on durable findings.
+Its boundary is read-only dependency queries (`pnpm outdated`, `pnpm audit`,
+`pnpm -r licenses list --json`, `pnpm why`, `pnpm list`, registry and OSV reads); it never runs the
+gate, tests, a build or a server. Its write set is `to-analyze` tickets, the
+`## Dependency sign-off` section and `dep-signoff` label on a ticket it signs, an owner park, and
+the durable record or licence topic named in `agent_memory/index.md` on durable findings.
 
 Its answer is reported, not re-sequenced. **Preflight bypass check:** a `dep-review` ticket in
 `to-plan` or `todo` without `dep-signoff` is a bypass; demote it with

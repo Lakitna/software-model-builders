@@ -195,6 +195,12 @@ verdicts, whole-ledger audits, seeding and risk retirement. It never moves a car
 `## Dev lead review`, alters the reviewer's evidence or decides the verdict; ledger rules stay in
 `agent_memory/tests.md`.
 
+**A coverage-handoff resolution reports the ledger delta.** The record's existing `rows` field
+states, per ledger written, its live risk count before -> after and one justification per net-new
+risk id (or `none`), flagging growth; no new record field or CLI flag is added. The justification
+completes the keep sentence in `.agents/skills/judging-risks/SKILL.md` section "The only reason to
+keep a risk".
+
 Dispatch belongs to the orchestrator or the owner. A blocking record drains individually at a safe
 boundary and keeps its ticket in `review` until the coverage verdict returns. Carry-forward
 (`blocking: none`) records are queued as visible debt after close; all accumulated open ones whose

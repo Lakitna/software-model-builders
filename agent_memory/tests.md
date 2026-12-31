@@ -82,6 +82,12 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
   the case that reds it.
 - **A split retires the bundled id when no test cites it.** Move the spec citations first, then
   delete the bundled row; the surviving clauses continue the ascending id sequence.
+- **A coverage report states its ledger delta.** Every report and coverage-handoff resolution
+  states, for each ledger read or written, the live risk count before -> after, flags growth, and
+  gives one justification line per net-new risk id that completes the keep sentence in
+  `.agents/skills/judging-risks/SKILL.md` section "The only reason to keep a risk"; the report block
+  and the resolution field live in `.opencode/agents/test-coverage-reviewer.md` and
+  `.agents/skills/kanban-markdown/SKILL.md` section Write.
 - Coverage handoff records, the mechanical-edit list, the decision list and the dispatch rules are
   `agent_memory/process.md` § Coverage handoffs.
 

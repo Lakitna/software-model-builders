@@ -200,6 +200,16 @@ test.describe('RISK-app-pyr-07 layer tools', () => {
         await expect(topField).toHaveValue('100');
     });
 
+    test('the width fields round a fractional value', async ({ page }) => {
+        await gotoApp(page);
+        await selectLayer(page, 0);
+
+        const topField = toolbar(page).locator('input[data-width-edge]').first();
+        await topField.fill('40.7');
+        await topField.press('Tab');
+        await expect(topField).toHaveValue('41');
+    });
+
     test('the width field repaints for every keystroke, not only on commit', async ({ page }) => {
         await gotoApp(page);
         await selectLayer(page, 0);

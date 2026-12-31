@@ -269,3 +269,7 @@ Index: `index.md`; rules: `process.md`, `model-builders.md`.
   selection existed, so the first region satisfied it and the case stayed green with the second
   press swallowed; it now reads the pressed region's `d` and requires the selection outline to move
   to it.
+- **`syncChrome`'s in-flight guard is proven at the draft, not through the GUI style switch.**
+  `tests/unit/draft.test.ts` pins both halves of `editor/draft.ts`'s `syncChrome` guard, a dirty
+  draft across a style switch and an open-picker draft across a theme switch; the GUI style-switch
+  case stays green under the guard's removal because the live edit has already reached the model.

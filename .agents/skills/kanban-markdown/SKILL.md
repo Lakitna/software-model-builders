@@ -106,13 +106,16 @@ pnpm board coverage-handoff resolve <ticket-id> <coverage-handoff-id> --outcome 
   `review`, `subject`, `spec`, `case`, `claim`, `ask`, `blocking` (a reason or `none`) and
   `evidence`, and adds the `coverage-handoff` label once. `resolve` changes the heading to
   `resolved`, appends `outcome`, `rows`, `tickets`, `resolution evidence` and `resolved`, and
-  removes the label while keeping the record as history. At most one handoff is open per origin
-  ticket; a missing or unknown ticket, a non-canonical origin ticket (such as an `archived/` one, so
-  no write relocates or closes a ticket), a missing field, a second open and a missing, malformed,
-  already-resolved or unknown resolution are refused and leave the ticket unchanged. A heading or
-  field inside a fenced block is an example, not a record. `coverage-handoff list` prints open
-  records (`<id>  <origin>  <status>  <subject>`), adding resolved history with `--history`,
-  filtering to one ticket with `--origin`, and emitting JSON rows for `--json`; it never writes.
+  removes the label while keeping the record as history. A resolution's `rows` value carries, per
+  ledger written, its risk counts before -> after and one justification per net-new risk id (or
+  `none`), flagging growth, per `agent_memory/process.md` section Coverage handoffs; change no flag
+  or record key. At most one handoff is open per origin ticket; a missing or unknown ticket, a
+  non-canonical origin ticket (such as an `archived/` one, so no write relocates or closes a
+  ticket), a missing field, a second open and a missing, malformed, already-resolved or unknown
+  resolution are refused and leave the ticket unchanged. A heading or field inside a fenced block is
+  an example, not a record. `coverage-handoff list` prints open records
+  (`<id>  <origin>  <status>  <subject>`), adding resolved history with `--history`, filtering to
+  one ticket with `--origin`, and emitting JSON rows for `--json`; it never writes.
 
 ## Order is the queue
 

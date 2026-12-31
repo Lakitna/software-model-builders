@@ -109,12 +109,18 @@ describe('layoutSheet', () => {
         }
     });
 
-    it('drops the description band on an export and keeps it while editing', () => {
+    it('drops an empty description band on an export', () => {
+        const model = createDefaultModel();
+        model.descriptor = '';
+        const exported = layoutSheet(model, classic, { isEditing: false });
+        expect(exported.hasDescriptor).toBe(false);
+    });
+
+    it('keeps an empty description band while editing', () => {
         const model = createDefaultModel();
         model.descriptor = '';
         const exported = layoutSheet(model, classic, { isEditing: false });
         const editing = layoutSheet(model, classic, { isEditing: true });
-        expect(exported.hasDescriptor).toBe(false);
         expect(editing.hasDescriptor).toBe(true);
         expect(editing.height).toBeGreaterThan(exported.height);
     });
@@ -133,12 +139,15 @@ describe('layoutSheet', () => {
         expect(withoutStrip.height).toBe(withoutStrip.frameHeight);
     });
 
-    it('breaks the description on explicit newlines and wraps a long line', () => {
+    it('breaks the description on explicit newlines', () => {
         const model = createDefaultModel();
         model.descriptor = 'First line\nSecond line';
         const layout = layoutSheet(model, classic, { isEditing: false });
         expect(layout.descriptorLines).toEqual(['First line', 'Second line']);
+    });
 
+    it('wraps a long description line', () => {
+        const model = createDefaultModel();
         model.descriptor = 'word '.repeat(200);
         const wrapped = layoutSheet(model, classic, { isEditing: false });
         expect(wrapped.descriptorLines.length).toBeGreaterThan(2);

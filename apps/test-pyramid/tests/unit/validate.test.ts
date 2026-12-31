@@ -7,9 +7,10 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { contrastRatio, relativeLuminance } from '@repo/styles';
+import { contrastRatio, createStyleValidator, relativeLuminance } from '@repo/styles';
 
 import { getStyle, validateAllStyles, validateStyle } from '../../src/styles';
+import { vocabulary } from '../../src/vocabulary';
 
 describe('WCAG maths', () => {
     it('computes relative luminance', () => {
@@ -56,5 +57,24 @@ describe('style contrast claims', () => {
 
     it('validateAllStyles passes every registered style', () => {
         expect(validateAllStyles()).toEqual([]);
+    });
+
+    it('validateAllStyles reports a low-contrast fill in a registered style', () => {
+        const failing = structuredClone(getStyle('bartosz'));
+        failing.layers.palette.light[0] = failing.canvas.light.background;
+        const validator = createStyleValidator(vocabulary, [failing]);
+        if (validator === undefined) {
+            throw new Error('a vocabulary with a textPairList must produce a validator');
+        }
+
+        expect(validator.validateAllStyles()).toEqual([
+            {
+                style: 'bartosz',
+                theme: 'light',
+                what: 'layer fill #1 vs ground',
+                ratio: 1,
+                required: 3,
+            },
+        ]);
     });
 });

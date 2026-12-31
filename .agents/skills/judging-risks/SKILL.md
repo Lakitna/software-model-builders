@@ -137,6 +137,11 @@ record prevents a future re-litigation.
 
 ## Counts
 
+A report states the live risk count before and after each pass for every ledger read or written,
+flags any increase, and gives one justification line per net-new risk id that completes the keep
+sentence in "The only reason to keep a risk" above. An addition without that justification is not
+reported as kept.
+
 Report retirements and merges, not additions. A change that adds a risk must name the new failure
 and why no existing entry covers it. A change that removes one must name why the failure is gone,
 merged or accepted. A ledger that shrinks for those reasons is progress; one that shrinks because

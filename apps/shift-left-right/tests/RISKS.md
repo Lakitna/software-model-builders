@@ -18,8 +18,8 @@ Medium+ totals: 82 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 unt
 | `RISK-app-slr-10` | medium | editor  | tested   |
 | `RISK-app-slr-13` | medium | editor  | tested   |
 | `RISK-app-slr-14` | medium | editor  | tested   |
-| `RISK-app-slr-15` | medium | render  | tested   |
-| `RISK-app-slr-16` | medium | render  | tested   |
+| `RISK-app-slr-15` | medium | editor  | tested   |
+| `RISK-app-slr-16` | medium | editor  | tested   |
 | `RISK-app-slr-17` | medium | editor  | tested   |
 | `RISK-app-slr-19` | medium | editor  | tested   |
 | `RISK-app-slr-21` | medium | editor  | tested   |

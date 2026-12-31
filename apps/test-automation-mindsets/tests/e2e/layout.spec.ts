@@ -38,8 +38,7 @@ test.describe('RISK-app-tam-50 canvas sizing', () => {
 });
 
 test.describe('RISK-app-tam-09 the frame keeps its padding', () => {
-    test('the frame keeps its padding above the title and left of the y name', async ({ page }) => {
-        const leftBlanks: { id: string; blank: number }[] = [];
+    test('the frame keeps its padding above the title', async ({ page }) => {
         for (const style of STYLES) {
             await gotoApp(page, {
                 storage: { [STORAGE_KEYS.style]: style.id, [STORAGE_KEYS.theme]: 'light' },
@@ -50,6 +49,16 @@ test.describe('RISK-app-tam-09 the frame keeps its padding', () => {
             const titleY = Number(await title.getAttribute('y'));
             const titleSize = Number(await title.getAttribute('font-size'));
             expect(Math.abs(titleY - titleSize * 0.7 - 28)).toBeLessThanOrEqual(1);
+        }
+    });
+
+    test('the frame keeps its padding left of the y name', async ({ page }) => {
+        const leftBlanks: { id: string; blank: number }[] = [];
+        for (const style of STYLES) {
+            await gotoApp(page, {
+                storage: { [STORAGE_KEYS.style]: style.id, [STORAGE_KEYS.theme]: 'light' },
+            });
+            await expect(page.locator('html')).toHaveAttribute('data-style', style.id);
 
             const yName = sheet(page).locator('text', { hasText: 'Organization scope' });
             const fontSize = Number(await yName.getAttribute('font-size'));

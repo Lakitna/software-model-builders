@@ -517,14 +517,28 @@ test('RISK-app-tam-12 a region paints at the alpha the picker stored', async ({ 
     const region = sheet(page).locator('[data-region="cherry-pick"]');
     // No override: the style's ramp paints, and the region is fully opaque.
     await expect(region).toHaveAttribute('fill-opacity', '1');
-    const stroke = (await region.getAttribute('stroke')) ?? '';
-    const strokeWidth = (await region.getAttribute('stroke-width')) ?? '';
-    expect(stroke).not.toBe('');
 
     await pickAlpha(page, 'Colour', 40);
 
     await expect(region).toHaveAttribute('fill-opacity', '0.4');
-    // Alpha belongs to the fill; the border keeps the style's stroke and weight.
+});
+
+test('RISK-app-tam-12 a region’s alpha never reaches its border', async ({ page }) => {
+    await gotoApp(page);
+    const point = await pressablePoint(page, 'cherry-pick');
+    await page.mouse.click(point.x, point.y);
+
+    const region = sheet(page).locator('[data-region="cherry-pick"]');
+    const stroke = (await region.getAttribute('stroke')) ?? '';
+    const strokeWidth = (await region.getAttribute('stroke-width')) ?? '';
+    expect(stroke).not.toBe('');
+    expect(await region.getAttribute('stroke-opacity')).toBeNull();
+
+    await pickAlpha(page, 'Colour', 40);
+
+    // Alpha belongs to the fill; the border keeps the style's stroke and weight, and never fades.
+    await expect(region).toHaveAttribute('fill-opacity', '0.4');
     await expect(region).toHaveAttribute('stroke', stroke);
     await expect(region).toHaveAttribute('stroke-width', strokeWidth);
+    expect(await region.getAttribute('stroke-opacity')).toBeNull();
 });

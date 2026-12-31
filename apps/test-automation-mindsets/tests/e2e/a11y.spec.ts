@@ -1,23 +1,30 @@
 /**
-RISK-app-tam-47 — the sheet and its tools are reachable without a pointer: an image with a name, a
-named canvas region, and a control with a role and a name for every action.
+RISK-app-tam-47 — the sheet and its tools are reachable without a pointer: an image with a name and
+a named canvas region.
+RISK-app-tam-80 — the hidden inventory names the suites, regions and shown avoid zones.
+RISK-app-tam-81 — every toolbar control exposes a role and a name.
 */
 import { expect, test } from '@playwright/test';
 
 import { gotoApp, sheet } from './helpers';
 
-test('RISK-app-tam-47 the sheet is an image with a name', async ({ page }) => {
+test('RISK-app-tam-47 the sheet exposes the image role', async ({ page }) => {
     await gotoApp(page);
     await expect(
         page.getByRole('region', { name: 'Test Automation Mindsets canvas' })
     ).toBeVisible();
+    await expect(sheet(page)).toHaveAttribute('role', 'img');
+});
+
+test('RISK-app-tam-47 the sheet is an image with its title as its name', async ({ page }) => {
+    await gotoApp(page);
     await expect(page.getByRole('img', { name: 'Test automation mindsets' })).toBeVisible();
 
     // The title text is real text in the document, not only pixels.
     await expect(page.getByRole('img').locator('text').first()).toBeVisible();
 });
 
-test('RISK-app-tam-47 every toolbar control has a role and a name', async ({ page }) => {
+test('RISK-app-tam-81 every toolbar control has a role and a name', async ({ page }) => {
     await gotoApp(page);
     const toolbar = page.getByRole('toolbar', {
         name: 'Test Automation Mindsets editing tools',
@@ -35,7 +42,18 @@ test('RISK-app-tam-47 every toolbar control has a role and a name', async ({ pag
     await expect(toolbar.getByRole('combobox', { name: 'Use preset' })).toBeVisible();
 });
 
-test('RISK-app-tam-47 every suite is listed beside the image', async ({ page }) => {
+test('RISK-app-tam-81 the colour control has a role and a name once a region is selected', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    await sheet(page).click({ position: { x: 320, y: 500 } });
+    const toolbar = page.getByRole('toolbar', {
+        name: 'Test Automation Mindsets editing tools',
+    });
+    await expect(toolbar.getByRole('button', { name: 'Colour' })).toBeVisible();
+});
+
+test('RISK-app-tam-80 every suite is listed beside the image', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
 
@@ -52,9 +70,7 @@ test('RISK-app-tam-47 every suite is listed beside the image', async ({ page }) 
     await expect(svg.locator('[data-marker-summary]')).toHaveCount(0);
 });
 
-test('RISK-app-tam-47 the inventory names the regions and the shown avoid zones', async ({
-    page,
-}) => {
+test('RISK-app-tam-80 the inventory names the regions the sheet draws', async ({ page }) => {
     await gotoApp(page);
     const summary = page.locator('[data-marker-summary]');
 
@@ -63,8 +79,13 @@ test('RISK-app-tam-47 the inventory names the regions and the shown avoid zones'
         await expect(summary).toContainText(label);
     }
     await expect(summary).not.toContainText('Avoid zones');
+});
 
-    // The avoid zones join the inventory only when the sheet draws them.
+test('RISK-app-tam-80 the inventory names the shown avoid zones', async ({ page }) => {
+    await gotoApp(page);
+    const summary = page.locator('[data-marker-summary]');
+
+    await expect(summary).not.toContainText('Avoid zones');
     await page.getByLabel('Show avoid zones').check();
     await expect(summary).toContainText('Avoid zones');
     await expect(summary.locator('li').filter({ hasText: 'Avoid' })).toHaveCount(3);

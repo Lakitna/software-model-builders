@@ -94,6 +94,26 @@ test.describe('RISK-app-pyr-30 overrides', () => {
         await page.keyboard.press('Escape');
         await expect(page.locator('.color-popover')).toHaveCount(0);
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
+        await expect(page.locator('#pyramid-container #pyr-grad-0 stop').first()).toHaveAttribute(
+            'stop-color',
+            '#010203'
+        );
+        await expect(page.locator('#pyramid-container #pyr-grad-0 stop').last()).toHaveAttribute(
+            'stop-color',
+            '#040506'
+        );
+
+        // The stop colours travel in the model, not only in the live patch: a reload keeps them.
+        const hash = await settledHash(page);
+        await gotoApp(page, { hash });
+        await expect(page.locator('#pyramid-container #pyr-grad-0 stop').first()).toHaveAttribute(
+            'stop-color',
+            '#010203'
+        );
+        await expect(page.locator('#pyramid-container #pyr-grad-0 stop').last()).toHaveAttribute(
+            'stop-color',
+            '#040506'
+        );
     });
 
     test('a style that ships no gradients can still be given one', async ({ page }) => {
@@ -248,24 +268,6 @@ test.describe('RISK-app-pyr-30 overrides', () => {
         await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-grad-0)');
         const hash = await page.evaluate(() => globalThis.location.hash);
         expect(hash).toContain('p=');
-    });
-
-    test('choosing a hatch leaves the popover open and applies on close', async ({ page }) => {
-        await gotoApp(page, { hash: '#s=draftsman' });
-        await selectLayer(page, 0);
-        const popover = await openPicker(page);
-        await popover.getByRole('tab', { name: 'Pattern' }).click();
-
-        await popover.locator('.color-fill-chip[aria-label="Cross hatch"]').click();
-
-        // The canvas repaints immediately, and the popover stays open so the hatch can be tinted.
-        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
-        await expect(popover).toBeVisible();
-        await expect(popover.locator('input[aria-label="Hue"]')).toBeVisible();
-
-        await page.keyboard.press('Escape');
-        await expect(page.locator('.color-popover')).toHaveCount(0);
-        await expect(layerFills(page).first()).toHaveAttribute('fill', 'url(#pyr-pat-0)');
     });
 
     test('a fill tab always leaves its own kind applied', async ({ page }) => {

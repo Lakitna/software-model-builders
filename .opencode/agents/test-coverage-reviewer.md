@@ -344,7 +344,12 @@ On a handoff:
 4. Resolve each record separately as the sole owner of every ledger decision with
    `pnpm board coverage-handoff resolve <ticket-id> <id> --outcome <text> --rows <text> --tickets <text> --evidence <text>`:
    the outcome, the ledger rows changed (or `none`), the tickets filed and linked (or `none`) and
-   the evidence. Resolving removes the `coverage-handoff` label and keeps the record as history.
+   the evidence. The `--rows` value states, per ledger written,
+   `counts <ledger>: <before> -> <after>` (live risk rows) and one `RISK-<id>: <justification>`
+   entry per net-new risk id (or `none`), flagging growth as `grew +<N>`; the justification
+   completes the keep sentence in `.agents/skills/judging-risks/SKILL.md` section "The only reason
+   to keep a risk". Keep the value on one line and leave the flags and record keys unchanged.
+   Resolving removes the `coverage-handoff` label and keeps the record as history.
 5. Report the post-apply verdict unchanged.
 
 A handoff never authorises a card move or close, a `## Dev lead review` edit, a rewrite of the
@@ -412,8 +417,9 @@ Steps 1–5 are the audit; 6–8 write; 9 reports the post-apply verdict.
       `open_questions`, update it in full; a match in `to-plan` is already analyzed, so link it in
       the report instead; a match in `questions` is linked too; otherwise file a new one.
 8. **Re-check the verdict after writing.**
-9. **Report** the post-apply PASS/WARN/FAIL, the table, the ledger files and ticket ids, and the
-   coverage-handoff record resolved when the run was a handoff.
+9. **Report** the post-apply PASS/WARN/FAIL, the table, the ledger files and ticket ids, the ledger
+   counts and net-new risk justifications (§ Output), and the coverage-handoff record resolved when
+   the run was a handoff.
 
 ## Output
 
@@ -448,5 +454,12 @@ ledger.
 
 `## Applied`: the ledger files written, the cases deleted or narrowed, the risks retired or merged,
 the re-rates, the ticket ids filed or updated, and any coverage-handoff record resolved.
+
+`## Ledger counts`: for each ledger read or written, one `counts <ledger>: <before> -> <after>` line
+of live risk rows, with an increase flagged `grew +<N>`, and one `RISK-<id>: <justification>` line
+per net-new risk id. The justification completes the keep sentence in
+`.agents/skills/judging-risks/SKILL.md` section "The only reason to keep a risk" (named failure, who
+hits it and when, likelihood, existing-row overlap check, cheapest guard). When no row is net-new,
+state `Net-new risks: none`.
 
 Close with what you did not verify and why. There is no next-step line.

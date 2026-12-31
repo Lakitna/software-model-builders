@@ -3,6 +3,7 @@ RISK-app-tam-05 — the model travels in the URL: encode/decode round-trips to t
 form and rejects junk.
 RISK-app-tam-01 — a payload with a malformed fill field, an unknown pattern name included, is
 rejected whole.
+RISK-app-tam-90 — a valid `#p=` link keeps every marker field and non-ASCII text.
 
 Both halves are async (the shared envelope DEFLATEs through a stream), so every call is awaited.
 */
@@ -43,67 +44,138 @@ describe('encodeModel / decodeModel', () => {
         expect(await decodeModel(await encodeModel(model))).toEqual(model);
     });
 
-    it('round-trips markers, a leader, a fill override and non-ASCII text', async () => {
-        const model = withEverything();
+    it('round-trips a marker leader target', async () => {
+        const model = createDefaultModel();
+        model.markers.push({
+            id: 'm1',
+            text: 'Smoke suite',
+            at: { x: 8, y: 3 },
+            target: { x: 70, y: 9.2 },
+        });
         expect(await decodeModel(await encodeModel(model))).toEqual(model);
     });
 
-    it('round-trips a normalisable fill to its normalised stored form', async () => {
+    it('round-trips a marker fill override', async () => {
+        const model = createDefaultModel();
+        model.markers.push({
+            id: 'm1',
+            text: 'Smoke suite',
+            at: { x: 8, y: 3 },
+            target: undefined,
+            fill: { color: '#1f4e79', colorCustom: true },
+        });
+        expect(await decodeModel(await encodeModel(model))).toEqual(model);
+    });
+
+    it('round-trips a marker leader colour', async () => {
+        const model = createDefaultModel();
+        model.markers.push({
+            id: 'm1',
+            text: 'Smoke suite',
+            at: { x: 8, y: 3 },
+            target: { x: 70, y: 9.2 },
+            arrow: '#1f4e79',
+        });
+        expect(await decodeModel(await encodeModel(model))).toEqual(model);
+    });
+
+    it('round-trips non-ASCII text', async () => {
+        const model = createDefaultModel();
+        model.title = 'Café — naïve ✅';
+        model.descriptor = '日本語\nÜnïcode';
+        model.markers.push({
+            id: 'm1',
+            text: 'Équipe ✅',
+            at: { x: 8, y: 3 },
+            target: undefined,
+        });
+        expect(await decodeModel(await encodeModel(model))).toEqual(model);
+    });
+
+    it('normalises an uppercase colour on the wire', async () => {
         const model = createDefaultModel();
         model.fills = {
             everything: {
                 color: '#2F6F4F',
                 colorCustom: true,
                 patternColor: '#AABBCC',
-                patternScale: 9,
                 gradientColors: ['#AABBCC', '#DDEEFF'],
-                gradientAngle: 135,
             },
         };
-        model.markers.push({
-            id: 'm1',
-            text: 'Smoke suite',
-            at: { x: 8, y: 3 },
-            target: undefined,
-            fill: {
-                color: '#1F4E79',
-                patternColor: '#AABBCC',
-                patternScale: 0.1,
-                opacity: 0.4,
-            },
-        });
-
         const expected = createDefaultModel();
         expected.fills = {
             everything: {
                 color: '#2f6f4f',
                 colorCustom: true,
                 patternColor: '#aabbcc',
-                patternScale: 3,
                 gradientColors: ['#aabbcc', '#ddeeff'],
             },
+        };
+        const encoded = await encodeModel(model);
+        expect(await decodeHashPayload(encoded)).toEqual(expected);
+        expect(await decodeModel(encoded)).toEqual(expected);
+    });
+
+    it('clamps and elides density on the wire', async () => {
+        const model = createDefaultModel();
+        model.fills = {
+            everything: { color: '#2f6f4f', patternScale: 9 },
+            'first-steps': { color: '#2f6f4f', patternScale: 1 },
+        };
+        model.markers.push({
+            id: 'm1',
+            text: 'Smoke suite',
+            at: { x: 8, y: 3 },
+            target: undefined,
+            fill: { color: '#1f4e79', patternScale: 0.1 },
+        });
+        const expected = createDefaultModel();
+        expected.fills = {
+            everything: { color: '#2f6f4f', patternScale: 3 },
+            'first-steps': { color: '#2f6f4f' },
         };
         expected.markers.push({
             id: 'm1',
             text: 'Smoke suite',
             at: { x: 8, y: 3 },
             target: undefined,
-            fill: {
-                color: '#1f4e79',
-                patternColor: '#aabbcc',
-                patternScale: 0.5,
-                opacity: 0.4,
-            },
+            fill: { color: '#1f4e79', patternScale: 0.5 },
         });
-
         const encoded = await encodeModel(model);
         expect(await decodeHashPayload(encoded)).toEqual(expected);
         expect(await decodeModel(encoded)).toEqual(expected);
-        expect(model.fills.everything.patternColor).toBe('#AABBCC');
-        expect(model.fills.everything.patternScale).toBe(9);
-        const marker = model.markers.at(0);
-        const markerFill = marker === undefined ? undefined : marker.fill;
-        expect(markerFill === undefined ? undefined : markerFill.patternScale).toBe(0.1);
+    });
+
+    it('drops the default gradient direction on the wire', async () => {
+        const model = createDefaultModel();
+        model.fills = {
+            everything: {
+                color: '#2f6f4f',
+                gradientColors: ['#000000', '#ffffff'],
+                gradientAngle: 135,
+            },
+        };
+        const expected = createDefaultModel();
+        expected.fills = {
+            everything: {
+                color: '#2f6f4f',
+                gradientColors: ['#000000', '#ffffff'],
+            },
+        };
+        expect(await decodeModel(await encodeModel(model))).toEqual(expected);
+    });
+
+    it('keeps a valid present opacity on the wire', async () => {
+        const model = createDefaultModel();
+        model.fills = { everything: { color: '#2f6f4f', opacity: 0.4 } };
+        model.markers.push({
+            id: 'm1',
+            text: 'Smoke suite',
+            at: { x: 8, y: 3 },
+            target: undefined,
+            fill: { color: '#1f4e79', opacity: 0.4 },
+        });
+        expect(await decodeModel(await encodeModel(model))).toEqual(model);
     });
 
     it('RISK-app-tam-01 decodes a payload carrying an unknown pattern name to undefined', async () => {

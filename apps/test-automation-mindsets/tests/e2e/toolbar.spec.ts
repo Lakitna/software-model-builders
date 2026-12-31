@@ -42,23 +42,32 @@ test('RISK-app-tam-56 the toolbar leads with undo and redo', async ({ page }) =>
             };
         });
     expect(historyBeforePreset).toEqual({ undoBeforePreset: true, redoBeforePreset: true });
+});
+
+test('RISK-app-tam-56 undo and redo are both present and control the history', async ({ page }) => {
+    await gotoApp(page);
+    const toolbar = page.getByRole('toolbar', { name: TOOLBAR });
+    const undo = toolbar.getByRole('button', { name: 'Undo (Ctrl+Z)' });
+    const redo = toolbar.getByRole('button', { name: 'Redo (Ctrl+Y or Ctrl+Shift+Z)' });
+    await expect(undo).toBeVisible();
+    await expect(redo).toBeVisible();
 
     // A fresh model has nothing to undo.
-    await expect(buttons.nth(0)).toBeDisabled();
-    await expect(buttons.nth(1)).toBeDisabled();
+    await expect(undo).toBeDisabled();
+    await expect(redo).toBeDisabled();
 
     // One toggle is one history step: undo puts it back and redo restores it.
     const avoid = page.getByLabel('Show avoid zones');
     await expect(avoid).not.toBeChecked();
     await avoid.check();
     await expect(sheet(page).locator('[data-avoid]')).toHaveCount(3);
-    await expect(buttons.nth(0)).toBeEnabled();
+    await expect(undo).toBeEnabled();
 
-    await buttons.nth(0).click();
+    await undo.click();
     await expect(avoid).not.toBeChecked();
     await expect(sheet(page).locator('[data-avoid]')).toHaveCount(0);
 
-    await buttons.nth(1).click();
+    await redo.click();
     await expect(avoid).toBeChecked();
     await expect(sheet(page).locator('[data-avoid]')).toHaveCount(3);
 });

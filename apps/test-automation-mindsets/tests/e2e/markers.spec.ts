@@ -92,6 +92,42 @@ test('RISK-app-tam-52 double-clicking a marker keeps its click and adds nothing'
     await expect(editor).toBeVisible();
 });
 
+test('RISK-app-tam-52 the second press on a marker opens its field before release', async ({
+    page,
+}) => {
+    await gotoApp(page);
+    const svg = sheet(page);
+    const editor = page.locator('.inline-editor');
+
+    await page.getByRole('button', { name: 'Add marker' }).click();
+    await svg.click({ position: { x: 320, y: 500 } });
+    await editor.fill('Smoke suite');
+    await editor.press('Enter');
+
+    // Deselect it first, so the first press of the pair is the one that selects it.
+    await svg.click({ position: { x: 900, y: 200 } });
+    await expect(svg.locator('[data-selection="marker"]')).toHaveCount(0);
+
+    const plate = svg.locator('[data-marker-body]');
+    await plate.scrollIntoViewIfNeeded();
+    const box = await plate.boundingBox();
+    if (box === null) {
+        throw new Error('the marker plate has no box');
+    }
+    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+    // First press: selects the marker and re-renders the sheet, replacing the plate node.
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await page.mouse.up();
+
+    // Second press, still held down: the field opens on the press itself, before any dblclick
+    // event can fire on release.
+    await page.mouse.down();
+    await expect(editor).toBeVisible();
+    await page.mouse.up();
+});
+
 test('RISK-app-tam-46 the Simplified preset swaps the mindset parameters', async ({ page }) => {
     await gotoApp(page);
     const svg = sheet(page);
@@ -313,6 +349,36 @@ test('RISK-app-tam-18 the marker picker offers Colour and Gradient but never Pat
     expect(padFill).not.toBeNull();
     expect(textFill).not.toBeNull();
     expect(contrastRatio(textFill ?? '#000000', padFill ?? '#ffffff')).toBeGreaterThanOrEqual(4.5);
+});
+
+test('RISK-app-tam-18 picking a colour on a legacy-hatch marker paints the picked colour', async ({
+    page,
+}) => {
+    const encoded = await encodeHashPayload(
+        patched(createDefaultModel(), {
+            markers: [
+                {
+                    id: 'legacy',
+                    text: 'Legacy suite',
+                    at: { x: 40, y: 10 },
+                    target: undefined,
+                    fill: { color: '#ff0000', fillPattern: 'cross' },
+                },
+            ],
+        })
+    );
+    await gotoApp(page, { hash: `#p=${encoded}` });
+    const svg = sheet(page);
+
+    // Selecting the marker opens its picker with the legacy hatch dropped from the draft.
+    await svg.locator('[data-marker-body="legacy"]').click();
+    await page.locator('#editor-toolbar .color-trigger').click();
+    await page.locator('.color-popover input[aria-label="Hex colour"]').fill('#123456');
+    await page.locator('.color-popover input[aria-label="Hex colour"]').press('Enter');
+    await expect(page.locator('.color-popover')).toHaveCount(0);
+
+    // The pick reaches the plate as a solid colour, not a hatch the plate never paints.
+    await expect(svg.locator('[data-marker-body="legacy"]')).toHaveAttribute('fill', '#123456');
 });
 
 test('RISK-app-tam-37 a stored marker opacity is clamped on the gradient plate', async ({
@@ -579,6 +645,9 @@ test('RISK-app-tam-53 a band press inside the double-click window pulls an exist
     await page.mouse.move(band.x - 80, band.y + 30);
     await page.mouse.up();
 
+    // A leader exists before the re-grab, so a missing leader fails at this assertion rather than
+    // at a locator wait below.
+    await expect(marker.locator('[data-marker-leader]')).toHaveCount(1);
     // Nothing but the two attribute reads may sit between the pull press and the re-grab press: an
     // `expect` here costs a round trip and, on a loaded runner, delays the re-grab past the
     // `DOUBLE_PRESS_MS` window, so the case would pass for the wrong reason.

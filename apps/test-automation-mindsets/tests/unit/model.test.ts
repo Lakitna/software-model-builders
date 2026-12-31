@@ -6,6 +6,7 @@ marker is `{ id, text, at, target }`, and the default is the Full preset with no
 RISK-app-tam-05 — a valid fill parses to its normalised stored form.
 RISK-app-tam-35 — the region list has no fixed length: a six-region model still parses and still
 answers.
+RISK-app-tam-88 — a malformed region or marker structure is rejected whole.
 */
 import { describe, expect, it } from 'vitest';
 
@@ -101,6 +102,13 @@ describe('parseModel', () => {
         expect(parseModel(missingMarkers)).toBeUndefined();
     });
 
+    it('rejects a non-object region', () => {
+        const model = createDefaultModel();
+        const regions: unknown[] = [...model.regions];
+        regions[0] = 'not-a-region';
+        expect(parseModel(patched(model, { regions }))).toBeUndefined();
+    });
+
     it('rejects a region with a degenerate polygon', () => {
         const model = createDefaultModel();
         model.regions = model.regions.map((region, index) =>
@@ -109,13 +117,15 @@ describe('parseModel', () => {
         expect(parseModel(model)).toBeUndefined();
     });
 
-    it('rejects a non-finite coordinate, a duplicate id and too many markers', () => {
+    it('rejects a non-finite coordinate', () => {
         const broken = createDefaultModel();
         broken.regions = broken.regions.map((region, index) =>
             index === 0 ? patched(region, { anchor: { x: Number.NaN, y: 5 } }) : region
         );
         expect(parseModel(broken)).toBeUndefined();
+    });
 
+    it('rejects a duplicate region id', () => {
         const duplicated = createDefaultModel();
         const first = duplicated.regions.at(0);
         if (first === undefined) {
@@ -125,7 +135,9 @@ describe('parseModel', () => {
             index === 1 ? patched(region, { id: first.id }) : region
         );
         expect(parseModel(duplicated)).toBeUndefined();
+    });
 
+    it('rejects too many markers', () => {
         const tooMany = createDefaultModel();
         tooMany.markers = Array.from({ length: MAX_MARKERS + 1 }, (_, index) => ({
             id: `m${String(index)}`,
@@ -221,39 +233,75 @@ describe('RISK-app-tam-01 parseModel rejects a malformed app-side fill colour or
 });
 
 describe('RISK-app-tam-05 parseModel stores the normalised fill form', () => {
-    it('normalises uppercase colours, an out-of-band density and the default gradient direction', () => {
-        const model = patched(createDefaultModel(), {
-            fills: {
-                everything: {
-                    color: '#2F6F4F',
-                    colorCustom: true,
-                    fillPattern: 'diag45',
-                    patternColor: '#AABBCC',
-                    patternScale: 9,
-                    gradientColors: ['#AABBCC', '#DDEEFF'],
-                    gradientAngle: 135,
-                },
-            },
-        });
-        const parsed = parseModel(model);
+    it('lower-cases an uppercase colour and the ramp stops', () => {
+        const parsed = parseModel(
+            regionWithFill({
+                color: '#2F6F4F',
+                colorCustom: true,
+                patternColor: '#AABBCC',
+                gradientColors: ['#AABBCC', '#DDEEFF'],
+            })
+        );
         expect(parsed === undefined ? undefined : parsed.fills).toEqual({
             everything: {
                 color: '#2f6f4f',
                 colorCustom: true,
-                fillPattern: 'diag45',
                 patternColor: '#aabbcc',
-                patternScale: 3,
                 gradientColors: ['#aabbcc', '#ddeeff'],
             },
         });
     });
 
-    it('keeps a valid present opacity and lower-cases an uppercase colour', () => {
-        const regionParsed = parseModel(regionWithFill({ color: '#2F6F4F', opacity: 0.4 }));
+    it('clamps an out-of-band density and elides a density of 1', () => {
+        const high = parseModel(regionWithFill({ color: '#2f6f4f', patternScale: 9 }));
+        const highFill =
+            high === undefined || high.fills === undefined ? undefined : high.fills.everything;
+        expect(highFill === undefined ? undefined : highFill.patternScale).toBe(3);
+        const low = parseModel(regionWithFill({ color: '#2f6f4f', patternScale: 0.1 }));
+        const lowFill =
+            low === undefined || low.fills === undefined ? undefined : low.fills.everything;
+        expect(lowFill === undefined ? undefined : lowFill.patternScale).toBe(0.5);
+        const elided = parseModel(regionWithFill({ color: '#2f6f4f', patternScale: 1 }));
+        const elidedFill =
+            elided === undefined || elided.fills === undefined
+                ? undefined
+                : elided.fills.everything;
+        expect(elidedFill).toBeDefined();
+        expect(elidedFill).not.toHaveProperty('patternScale');
+    });
+
+    it('drops the default gradient direction', () => {
+        const parsed = parseModel(
+            regionWithFill({
+                color: '#2f6f4f',
+                gradientColors: ['#000000', '#ffffff'],
+                gradientAngle: 135,
+            })
+        );
+        const fill =
+            parsed === undefined || parsed.fills === undefined
+                ? undefined
+                : parsed.fills.everything;
+        expect(fill).toBeDefined();
+        expect(fill).not.toHaveProperty('gradientAngle');
+    });
+
+    it('drops a gradient direction with no stops', () => {
+        const parsed = parseModel(regionWithFill({ color: '#2f6f4f', gradientAngle: 45 }));
+        const fill =
+            parsed === undefined || parsed.fills === undefined
+                ? undefined
+                : parsed.fills.everything;
+        expect(fill).toBeDefined();
+        expect(fill).not.toHaveProperty('gradientAngle');
+    });
+
+    it('keeps a valid present opacity', () => {
+        const regionParsed = parseModel(regionWithFill({ color: '#2f6f4f', opacity: 0.4 }));
         expect(regionParsed === undefined ? undefined : regionParsed.fills).toEqual({
             everything: { color: '#2f6f4f', opacity: 0.4 },
         });
-        const markerParsed = parseModel(markerWithFill({ color: '#1F4E79', opacity: 0.4 }));
+        const markerParsed = parseModel(markerWithFill({ color: '#1f4e79', opacity: 0.4 }));
         const marker = markerParsed === undefined ? undefined : markerParsed.markers.at(0);
         expect(marker === undefined ? undefined : marker.fill).toEqual({
             color: '#1f4e79',
@@ -318,6 +366,10 @@ describe('view', () => {
     it('rejects a partial view block rather than half-changing the sheet', () => {
         const model = createDefaultModel();
         expect(parseModel(patched(model, { view: { avoidZones: true } }))).toBeUndefined();
+    });
+
+    it('rejects a non-boolean view flag', () => {
+        const model = createDefaultModel();
         expect(
             parseModel(patched(model, { view: { avoidZones: 'yes', regionLabels: true } }))
         ).toBeUndefined();

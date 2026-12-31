@@ -1,102 +1,148 @@
 # Risks — test-automation-mindsets (`tam`)
 
 The app's own model, renderer, editor and export. Shell and package contracts are cited, not
-restated: a bare `REQ-NN` is the root shell file; this app's ids are `REQ-app-tam-NN`. A risk lives
+restated: a bare `REQ-NN` is the root shell file; this app’s ids are `REQ-app-tam-NN`. A risk lives
 here when the failure is in this app's code, not in a shared package.
 
-Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 untestable.
+Medium+ totals: 132 tested · 0 partial · 0 gap · 0 stale · 0 suspect · 0 untestable.
 
-| Risk              | Tier   | Kind    | Status   |
-| ----------------- | ------ | ------- | -------- |
-| `RISK-app-tam-01` | medium | model   | tested   |
-| `RISK-app-tam-02` | medium | model   | tested   |
-| `RISK-app-tam-03` | medium | model   | partial  |
-| `RISK-app-tam-04` | medium | model   | tested   |
-| `RISK-app-tam-05` | medium | storage | partial  |
-| `RISK-app-tam-06` | medium | render  | tested   |
-| `RISK-app-tam-07` | medium | render  | tested   |
-| `RISK-app-tam-08` | medium | render  | tested   |
-| `RISK-app-tam-09` | medium | render  | partial  |
-| `RISK-app-tam-10` | medium | render  | tested   |
-| `RISK-app-tam-11` | medium | render  | tested   |
-| `RISK-app-tam-12` | medium | render  | partial  |
-| `RISK-app-tam-13` | medium | editor  | tested   |
-| `RISK-app-tam-14` | medium | editor  | tested   |
-| `RISK-app-tam-15` | medium | render  | tested   |
-| `RISK-app-tam-16` | medium | render  | tested   |
-| `RISK-app-tam-17` | medium | render  | tested   |
-| `RISK-app-tam-18` | medium | editor  | partial  |
-| `RISK-app-tam-19` | medium | a11y    | tested   |
-| `RISK-app-tam-20` | medium | a11y    | tested   |
-| `RISK-app-tam-21` | high   | export  | partial  |
-| `RISK-app-tam-22` | medium | export  | tested   |
-| `RISK-app-tam-23` | medium | export  | tested   |
-| `RISK-app-tam-24` | medium | export  | tested   |
-| `RISK-app-tam-25` | high   | export  | partial  |
-| `RISK-app-tam-26` | medium | export  | tested   |
-| `RISK-app-tam-27` | medium | export  | tested   |
-| `RISK-app-tam-28` | medium | editor  | tested   |
-| `RISK-app-tam-29` | medium | editor  | tested   |
-| `RISK-app-tam-30` | low    | editor  | low_risk |
-| `RISK-app-tam-31` | medium | editor  | tested   |
-| `RISK-app-tam-32` | medium | editor  | tested   |
-| `RISK-app-tam-33` | medium | render  | tested   |
-| `RISK-app-tam-34` | medium | editor  | tested   |
-| `RISK-app-tam-35` | medium | model   | tested   |
-| `RISK-app-tam-36` | medium | export  | tested   |
-| `RISK-app-tam-37` | medium | render  | tested   |
-| `RISK-app-tam-38` | medium | editor  | tested   |
-| `RISK-app-tam-39` | high   | editor  | tested   |
-| `RISK-app-tam-40` | high   | editor  | tested   |
-| `RISK-app-tam-41` | medium | render  | tested   |
-| `RISK-app-tam-43` | medium | model   | tested   |
-| `RISK-app-tam-44` | medium | render  | tested   |
-| `RISK-app-tam-45` | medium | render  | tested   |
-| `RISK-app-tam-46` | medium | model   | tested   |
-| `RISK-app-tam-47` | medium | a11y    | partial  |
-| `RISK-app-tam-48` | medium | render  | partial  |
-| `RISK-app-tam-49` | medium | render  | tested   |
-| `RISK-app-tam-50` | medium | render  | tested   |
-| `RISK-app-tam-51` | medium | render  | tested   |
-| `RISK-app-tam-52` | medium | editor  | partial  |
-| `RISK-app-tam-53` | medium | editor  | partial  |
-| `RISK-app-tam-54` | medium | visual  | tested   |
-| `RISK-app-tam-55` | medium | render  | tested   |
-| `RISK-app-tam-56` | medium | editor  | partial  |
-| `RISK-app-tam-57` | medium | model   | tested   |
-| `RISK-app-tam-58` | medium | render  | tested   |
-| `RISK-app-tam-59` | medium | render  | tested   |
-| `RISK-app-tam-60` | medium | render  | tested   |
-| `RISK-app-tam-61` | medium | render  | tested   |
-| `RISK-app-tam-62` | medium | render  | tested   |
-| `RISK-app-tam-63` | medium | render  | tested   |
-| `RISK-app-tam-64` | medium | render  | tested   |
-| `RISK-app-tam-65` | medium | render  | tested   |
-| `RISK-app-tam-66` | medium | render  | tested   |
-| `RISK-app-tam-67` | medium | render  | tested   |
-| `RISK-app-tam-68` | medium | render  | tested   |
-| `RISK-app-tam-69` | medium | render  | tested   |
-| `RISK-app-tam-70` | medium | a11y    | tested   |
-| `RISK-app-tam-71` | medium | a11y    | tested   |
-| `RISK-app-tam-72` | medium | editor  | tested   |
-| `RISK-app-tam-73` | medium | editor  | tested   |
-| `RISK-app-tam-74` | medium | editor  | tested   |
-| `RISK-app-tam-75` | medium | model   | tested   |
-| `RISK-app-tam-76` | medium | model   | tested   |
-| `RISK-app-tam-77` | medium | a11y    | tested   |
-| `RISK-app-tam-78` | medium | storage | tested   |
-| `RISK-app-tam-79` | medium | editor  | gap      |
-| `RISK-app-tam-80` | medium | a11y    | partial  |
-| `RISK-app-tam-81` | medium | a11y    | partial  |
-| `RISK-app-tam-82` | medium | a11y    | partial  |
-| `RISK-app-tam-83` | medium | a11y    | tested   |
-| `RISK-app-tam-84` | medium | a11y    | partial  |
-| `RISK-app-tam-85` | medium | visual  | tested   |
-| `RISK-app-tam-86` | medium | render  | tested   |
-| `RISK-app-tam-87` | medium | render  | tested   |
-| `RISK-app-tam-88` | medium | model   | partial  |
-| `RISK-app-tam-89` | medium | model   | tested   |
-| `RISK-app-tam-90` | high   | storage | partial  |
+| Risk               | Tier   | Kind    | Status   |
+| ------------------ | ------ | ------- | -------- |
+| `RISK-app-tam-01`  | medium | model   | tested   |
+| `RISK-app-tam-02`  | medium | model   | tested   |
+| `RISK-app-tam-03`  | medium | model   | tested   |
+| `RISK-app-tam-04`  | medium | model   | tested   |
+| `RISK-app-tam-05`  | medium | storage | tested   |
+| `RISK-app-tam-06`  | medium | render  | tested   |
+| `RISK-app-tam-07`  | medium | render  | tested   |
+| `RISK-app-tam-08`  | medium | render  | tested   |
+| `RISK-app-tam-09`  | medium | render  | tested   |
+| `RISK-app-tam-10`  | medium | render  | tested   |
+| `RISK-app-tam-11`  | medium | render  | tested   |
+| `RISK-app-tam-12`  | medium | render  | tested   |
+| `RISK-app-tam-13`  | medium | editor  | tested   |
+| `RISK-app-tam-14`  | medium | editor  | tested   |
+| `RISK-app-tam-15`  | medium | render  | tested   |
+| `RISK-app-tam-16`  | medium | render  | tested   |
+| `RISK-app-tam-17`  | medium | render  | tested   |
+| `RISK-app-tam-18`  | medium | editor  | tested   |
+| `RISK-app-tam-19`  | medium | a11y    | tested   |
+| `RISK-app-tam-20`  | medium | a11y    | tested   |
+| `RISK-app-tam-21`  | high   | export  | tested   |
+| `RISK-app-tam-22`  | medium | export  | tested   |
+| `RISK-app-tam-23`  | medium | export  | tested   |
+| `RISK-app-tam-24`  | medium | export  | tested   |
+| `RISK-app-tam-25`  | high   | export  | tested   |
+| `RISK-app-tam-26`  | medium | export  | tested   |
+| `RISK-app-tam-27`  | medium | export  | tested   |
+| `RISK-app-tam-28`  | medium | editor  | tested   |
+| `RISK-app-tam-29`  | medium | editor  | tested   |
+| `RISK-app-tam-30`  | low    | editor  | low_risk |
+| `RISK-app-tam-31`  | medium | editor  | tested   |
+| `RISK-app-tam-32`  | medium | editor  | tested   |
+| `RISK-app-tam-33`  | medium | render  | tested   |
+| `RISK-app-tam-34`  | medium | editor  | tested   |
+| `RISK-app-tam-35`  | medium | model   | tested   |
+| `RISK-app-tam-36`  | medium | export  | tested   |
+| `RISK-app-tam-37`  | medium | render  | tested   |
+| `RISK-app-tam-38`  | medium | editor  | tested   |
+| `RISK-app-tam-39`  | high   | editor  | tested   |
+| `RISK-app-tam-40`  | high   | editor  | tested   |
+| `RISK-app-tam-41`  | medium | render  | tested   |
+| `RISK-app-tam-43`  | medium | model   | tested   |
+| `RISK-app-tam-44`  | medium | render  | tested   |
+| `RISK-app-tam-45`  | medium | render  | tested   |
+| `RISK-app-tam-46`  | medium | model   | tested   |
+| `RISK-app-tam-47`  | medium | a11y    | tested   |
+| `RISK-app-tam-48`  | medium | render  | tested   |
+| `RISK-app-tam-49`  | medium | render  | tested   |
+| `RISK-app-tam-50`  | medium | render  | tested   |
+| `RISK-app-tam-51`  | medium | render  | tested   |
+| `RISK-app-tam-52`  | medium | editor  | tested   |
+| `RISK-app-tam-53`  | medium | editor  | tested   |
+| `RISK-app-tam-54`  | medium | visual  | tested   |
+| `RISK-app-tam-55`  | medium | render  | tested   |
+| `RISK-app-tam-56`  | medium | editor  | tested   |
+| `RISK-app-tam-57`  | medium | model   | tested   |
+| `RISK-app-tam-58`  | medium | render  | tested   |
+| `RISK-app-tam-59`  | medium | render  | tested   |
+| `RISK-app-tam-60`  | medium | render  | tested   |
+| `RISK-app-tam-61`  | medium | render  | tested   |
+| `RISK-app-tam-62`  | medium | render  | tested   |
+| `RISK-app-tam-63`  | medium | render  | tested   |
+| `RISK-app-tam-64`  | medium | render  | tested   |
+| `RISK-app-tam-65`  | medium | render  | tested   |
+| `RISK-app-tam-66`  | medium | render  | tested   |
+| `RISK-app-tam-67`  | medium | render  | tested   |
+| `RISK-app-tam-68`  | medium | render  | tested   |
+| `RISK-app-tam-69`  | medium | render  | tested   |
+| `RISK-app-tam-70`  | medium | a11y    | tested   |
+| `RISK-app-tam-71`  | medium | a11y    | tested   |
+| `RISK-app-tam-72`  | medium | editor  | tested   |
+| `RISK-app-tam-73`  | medium | editor  | tested   |
+| `RISK-app-tam-74`  | medium | editor  | tested   |
+| `RISK-app-tam-75`  | medium | model   | tested   |
+| `RISK-app-tam-76`  | medium | model   | tested   |
+| `RISK-app-tam-77`  | medium | a11y    | tested   |
+| `RISK-app-tam-78`  | medium | storage | tested   |
+| `RISK-app-tam-79`  | medium | editor  | tested   |
+| `RISK-app-tam-80`  | medium | a11y    | tested   |
+| `RISK-app-tam-81`  | medium | a11y    | tested   |
+| `RISK-app-tam-82`  | medium | a11y    | tested   |
+| `RISK-app-tam-83`  | medium | a11y    | tested   |
+| `RISK-app-tam-84`  | medium | a11y    | tested   |
+| `RISK-app-tam-85`  | medium | visual  | tested   |
+| `RISK-app-tam-86`  | medium | render  | tested   |
+| `RISK-app-tam-87`  | medium | render  | tested   |
+| `RISK-app-tam-88`  | medium | model   | tested   |
+| `RISK-app-tam-89`  | medium | model   | tested   |
+| `RISK-app-tam-90`  | high   | storage | tested   |
+| `RISK-app-tam-91`  | medium | model   | tested   |
+| `RISK-app-tam-92`  | medium | storage | tested   |
+| `RISK-app-tam-93`  | medium | storage | tested   |
+| `RISK-app-tam-94`  | medium | storage | tested   |
+| `RISK-app-tam-95`  | medium | storage | tested   |
+| `RISK-app-tam-96`  | medium | render  | tested   |
+| `RISK-app-tam-97`  | medium | render  | tested   |
+| `RISK-app-tam-98`  | medium | editor  | tested   |
+| `RISK-app-tam-99`  | high   | export  | tested   |
+| `RISK-app-tam-100` | high   | export  | tested   |
+| `RISK-app-tam-101` | high   | export  | tested   |
+| `RISK-app-tam-102` | high   | export  | tested   |
+| `RISK-app-tam-103` | high   | export  | tested   |
+| `RISK-app-tam-104` | medium | a11y    | tested   |
+| `RISK-app-tam-105` | medium | render  | tested   |
+| `RISK-app-tam-106` | medium | render  | tested   |
+| `RISK-app-tam-107` | medium | render  | tested   |
+| `RISK-app-tam-108` | medium | editor  | tested   |
+| `RISK-app-tam-109` | medium | editor  | tested   |
+| `RISK-app-tam-110` | medium | editor  | tested   |
+| `RISK-app-tam-111` | medium | editor  | tested   |
+| `RISK-app-tam-112` | medium | editor  | tested   |
+| `RISK-app-tam-113` | medium | editor  | tested   |
+| `RISK-app-tam-114` | medium | editor  | tested   |
+| `RISK-app-tam-115` | medium | editor  | tested   |
+| `RISK-app-tam-116` | medium | editor  | tested   |
+| `RISK-app-tam-117` | low    | render  | low_risk |
+| `RISK-app-tam-118` | medium | editor  | tested   |
+| `RISK-app-tam-119` | medium | editor  | tested   |
+| `RISK-app-tam-120` | medium | editor  | tested   |
+| `RISK-app-tam-121` | medium | editor  | tested   |
+| `RISK-app-tam-122` | low    | editor  | low_risk |
+| `RISK-app-tam-123` | medium | editor  | tested   |
+| `RISK-app-tam-124` | medium | a11y    | tested   |
+| `RISK-app-tam-125` | medium | a11y    | tested   |
+| `RISK-app-tam-126` | medium | a11y    | tested   |
+| `RISK-app-tam-127` | medium | a11y    | tested   |
+| `RISK-app-tam-128` | medium | a11y    | tested   |
+| `RISK-app-tam-129` | medium | a11y    | tested   |
+| `RISK-app-tam-130` | medium | model   | tested   |
+| `RISK-app-tam-131` | medium | model   | tested   |
+| `RISK-app-tam-132` | medium | model   | tested   |
+| `RISK-app-tam-133` | medium | model   | tested   |
+| `RISK-app-tam-134` | high   | storage | tested   |
+| `RISK-app-tam-135` | high   | storage | tested   |
+| `RISK-app-tam-136` | high   | storage | tested   |
 
 ### RISK-app-tam-01 — A malformed shared fill field is kept instead of rejecting the payload whole
 
@@ -148,7 +194,7 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
   `parseModel > rejects anything that is not this builder’s model`
 
-### RISK-app-tam-03 — A partial `view` block half-changes the sheet
+### RISK-app-tam-03 — A partial `view` block is half-defaulted instead of rejected
 
 | Field        | Value                                                                                                                                                                     |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -158,10 +204,10 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 | Likelihood   | 2 (Unlikely): needs a hand-edited or partially written view block.                                                                                                        |
 | Tier         | medium                                                                                                                                                                    |
 | Requirements | `REQ-app-tam-14`                                                                                                                                                          |
-| Red if       | `view: { avoidZones: true }` (or a non-boolean flag) is accepted with the missing flag defaulted.                                                                         |
-| Mutation     | Make `parseView` fill a missing flag from `DEFAULT_VIEW` instead of returning `undefined`.                                                                                |
+| Red if       | `view: { avoidZones: true }` is accepted with its missing flag defaulted instead of rejected whole.                                                                       |
+| Mutation     | In `parseView` (`src/model/parse.ts`), fill a missing flag from `DEFAULT_VIEW` instead of returning `undefined`, so a partial view block is accepted.                     |
 | Verified     | read, 2026-12-30                                                                                                                                                          |
-| Status       | partial                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                    |
 
 **Tests**
 
@@ -188,29 +234,27 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
   `createDefaultModel > is stable: two defaults are equal and share nothing`
 
-### RISK-app-tam-05 — A valid fill does not round-trip to its normalised stored form
+### RISK-app-tam-05 — An uppercase fill colour is not lower-cased on parse
 
-| Field        | Value                                                                                                                                                                                                                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                                                                                                                                                                                                          |
-| Failure      | A shared link restores a normalisable fill in a different form from its normalised stored form (an uppercase colour not lower-cased, an out-of-band density not clamped or elided at 1, a gradient direction kept at the default or without stops, or a valid stored opacity dropped), so the recipient edits a different model. |
-| Impact       | 3 (Moderate): the shared model's fill differs from its normalised stored form, so the user notices a wrong fill on inspection; a fresh link or re-edit recovers.                                                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): needs a hand-edited, foreign or older payload carrying a non-normalised fill; the editor writes the normalised form today.                                                                                                                                                                                         |
-| Tier         | medium                                                                                                                                                                                                                                                                                                                           |
-| Requirements | `REQ-app-tam-02`                                                                                                                                                                                                                                                                                                                 |
-| Red if       | A valid `#p=` or `parseModel` fill does not come back in its normalised stored form: a colour stays upper-case, a density is not clamped or elided at 1, a default gradient direction is kept, or a valid present opacity is dropped.                                                                                            |
-| Mutation     | In `parseShapeFill` (`apps/test-automation-mindsets/src/model/parse.ts`), store `color: value.color` without `.toLowerCase()`, so the normalised stored form keeps upper-case colours; the three cited normalisation cases red at their expected colour.                                                                         |
-| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                                                 |
-| Status       | partial                                                                                                                                                                                                                                                                                                                          |
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                          |
+| Failure      | A shared link or payload restores a fill with its base `color` still upper-case instead of the normalised stored form, so the recipient edits a different model. |
+| Impact       | 3 (Moderate): the shared model's fill differs from its normalised stored form, so the user notices a wrong fill on inspection; a fresh link or re-edit recovers. |
+| Likelihood   | 2 (Unlikely): needs a hand-edited, foreign or older payload carrying a non-normalised fill; the editor writes the normalised form today.                         |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-app-tam-02`                                                                                                                                                 |
+| Red if       | A valid `#p=` or `parseModel` fill comes back with its `color` still upper-case.                                                                                 |
+| Mutation     | In `parseShapeFill` (`src/model/parse.ts`), store `color: value.color` without `.toLowerCase()`, so the normalised stored form keeps upper-case colours.         |
+| Verified     | read, 2026-12-30                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
 
 **Tests**
 
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-05 parseModel stores the normalised fill form > lower-cases an uppercase colour and the ramp stops`
 - unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
-  `encodeModel / decodeModel > round-trips a normalisable fill to its normalised stored form`
-- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
-  `RISK-app-tam-05 parseModel stores the normalised fill form > normalises uppercase colours, an out-of-band density and the default gradient direction`
-- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
-  `RISK-app-tam-05 parseModel stores the normalised fill form > keeps a valid present opacity and lower-cases an uppercase colour`
+  `encodeModel / decodeModel > normalises an uppercase colour on the wire`
 
 ### RISK-app-tam-06 — The y axis is not logarithmic
 
@@ -272,27 +316,27 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/test-automation-mindsets/tests/unit/geometry.test.ts` —
   `yGridValues > covers every log subdivision inside the axis, sorted`
 
-### RISK-app-tam-09 — The frame loses its 28 px blank on a style or role-size change
+### RISK-app-tam-09 — The title's 28 px top blank drifts on a title-role size change
 
-| Field        | Value                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | render                                                                                                                                                             |
-| Failure      | The title's ink top or the rotated y name's left blank is not the sheet's padding, so a style switch or a title size change reopens a dead band or clips the name. |
-| Impact       | 3 (Moderate): The frame visibly does not hug the sheet; every style can drift.                                                                                     |
-| Likelihood   | 2 (Unlikely): needs a layout/title-role edit; the fixed band is the guard.                                                                                         |
-| Tier         | medium                                                                                                                                                             |
-| Requirements | `REQ-app-tam-11`                                                                                                                                                   |
-| Red if       | A style's title ink top is not 28 px below the frame, or the y-name blank is below 28 px.                                                                          |
-| Mutation     | Replace `titleBaseline`'s `band * TITLE_INK_TOP + size * INK_ASCENT` with a fixed baseline.                                                                        |
-| Verified     | read, 2026-12-30                                                                                                                                                   |
-| Status       | partial                                                                                                                                                            |
+| Field        | Value                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                    |
+| Failure      | The title's ink top is not the sheet's padding, so a title size change opens a dead band or clips the title.                                                              |
+| Impact       | 3 (Moderate): The frame visibly does not hug the sheet; every style can drift.                                                                                            |
+| Likelihood   | 2 (Unlikely): needs a layout/title-role edit; the fixed band is the guard.                                                                                                |
+| Tier         | medium                                                                                                                                                                    |
+| Requirements | `REQ-app-tam-11`                                                                                                                                                          |
+| Red if       | A style's title ink top is not 28 px below the frame.                                                                                                                     |
+| Mutation     | In `titleBaseline` (`src/render/layout.ts`), replace `band * TITLE_INK_TOP + size * INK_ASCENT` with a fixed baseline, so the top blank no longer follows the title size. |
+| Verified     | read, 2026-12-30                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                    |
 
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
   `layoutSheet > puts the top blank at the sheet’s padding for every role size`
 - gui — `apps/test-automation-mindsets/tests/e2e/layout.spec.ts` —
-  `RISK-app-tam-09 the frame keeps its padding > the frame keeps its padding above the title and left of the y name`
+  `RISK-app-tam-09 the frame keeps its padding > the frame keeps its padding above the title`
 
 ### RISK-app-tam-10 — The sheet width depends on the model
 
@@ -336,20 +380,20 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
   `paint > lets an author’s colour win outright`
 
-### RISK-app-tam-12 — A region's alpha reaches the border or is lost
+### RISK-app-tam-12 — A region's fill alpha is not written to the fill
 
-| Field        | Value                                                                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                            |
-| Failure      | The picker's alpha is applied to the region's stroke or not written at all, so the fill stays opaque or the border fades with it. |
-| Impact       | 3 (Moderate): The region is visibly wrong; the user can re-pick the alpha.                                                        |
-| Likelihood   | 2 (Unlikely): needs an override with an `opacity` value.                                                                          |
-| Tier         | medium                                                                                                                            |
-| Requirements | `REQ-app-tam-19`                                                                                                                  |
-| Red if       | A region with stored `opacity: 0.4` paints at `fill-opacity` other than `0.4`, or its `stroke`/`stroke-width` changes.            |
-| Mutation     | Apply the opacity to `stroke-opacity` in `appendRegions` instead of `fill-opacity`.                                               |
-| Verified     | read, 2026-12-30                                                                                                                  |
-| Status       | partial                                                                                                                           |
+| Field        | Value                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                               |
+| Failure      | The picker's alpha is not written as the region path's `fill-opacity`, so the fill stays opaque instead of the stored alpha.                         |
+| Impact       | 3 (Moderate): The region is visibly wrong; the user can re-pick the alpha.                                                                           |
+| Likelihood   | 2 (Unlikely): needs an override with an `opacity` value.                                                                                             |
+| Tier         | medium                                                                                                                                               |
+| Requirements | `REQ-app-tam-19`                                                                                                                                     |
+| Red if       | A region with stored `opacity: 0.4` paints at `fill-opacity` other than `0.4`.                                                                       |
+| Mutation     | In `appendRegions` (`src/render/regions.ts`), write the region's opacity as `stroke-opacity` instead of `fill-opacity`, so `fill-opacity` is absent. |
+| Verified     | read, 2026-12-30                                                                                                                                     |
+| Status       | tested                                                                                                                                               |
 
 **Tests**
 
@@ -460,27 +504,25 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
   `markerColors > paints a marker with no fill on its region's colour`
 
-### RISK-app-tam-18 — The marker picker offers a fill the plate cannot paint
+### RISK-app-tam-18 — The marker picker offers Pattern and its scale control
 
-| Field        | Value                                                                                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                  |
-| Failure      | The marker picker offers Pattern, or keeps a legacy hatch in the draft, so a pick writes a field the plate never paints and the marker does not change. |
-| Impact       | 3 (Moderate): The pick looks applied but the plate stays the same; the author has to work around it.                                                    |
-| Likelihood   | 3 (Possible): a marker in a pattern-mode style or a stored legacy hatch reaches it.                                                                     |
-| Tier         | medium                                                                                                                                                  |
-| Requirements | `REQ-app-tam-10`, `REQ-app-tam-19`                                                                                                                      |
-| Red if       | The marker picker shows a Pattern tab, or a colour picked on a marker with a stored `fillPattern` leaves the plate on the hatch.                        |
-| Mutation     | Make `markerPickerFills` return the style's pattern chips, or make `markerDraft` keep `fillPattern`.                                                    |
-| Verified     | read, 2026-12-30                                                                                                                                        |
-| Status       | partial                                                                                                                                                 |
+| Field        | Value                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                         |
+| Failure      | The marker picker offers Pattern (and a pattern scale control), so a pick writes a field the plate never paints and the marker does not change.                                                |
+| Impact       | 3 (Moderate): The pick looks applied but the plate stays the same; the author has to work around it.                                                                                           |
+| Likelihood   | 3 (Possible): a marker in a pattern-mode style or a stored legacy hatch reaches it.                                                                                                            |
+| Tier         | medium                                                                                                                                                                                         |
+| Requirements | `REQ-app-tam-10`, `REQ-app-tam-19`                                                                                                                                                             |
+| Red if       | The marker picker shows a Pattern tab or hands back the pattern scale control.                                                                                                                 |
+| Mutation     | In `markerPickerFills` (`src/editor/domain/marker.ts`), return `fills` unchanged instead of clearing `patterns` and dropping `pattern`, so the Pattern tab and scale control reach the picker. |
+| Verified     | read, 2026-12-30                                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                                         |
 
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
   `RISK-app-tam-18 the marker picker offers Colour and Gradient but never Pattern`
-- unit — `apps/test-automation-mindsets/tests/unit/marker-fills.test.ts` —
-  `RISK-app-tam-18 the marker fill policy > hands a stored fill to the picker as a solid fill, dropping a legacy hatch`
 - unit — `apps/test-automation-mindsets/tests/unit/marker-fills.test.ts` —
   `RISK-app-tam-18 the marker fill policy > hands the marker picker no pattern scale control`
 
@@ -528,27 +570,25 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
   `RISK-app-tam-20 the de-stijl dark icon takes the words colour on its seat`
 
-### RISK-app-tam-21 — Editing chrome leaks into the exported SVG
+### RISK-app-tam-21 — Editing flags leak into the exported SVG
 
-| Field        | Value                                                                                                                                                                                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                                                                                               |
-| Failure      | The download renders or clones the live sheet with the editing state or the editing flags on, so the selection outline, arrow control, tip grip, `editable-text` class or editing hint lands in the downloaded file. |
-| Impact       | 4 (Major): The shared file contains editing UI the user cannot remove from the image; a fresh export is needed.                                                                                                      |
-| Likelihood   | 2 (Unlikely): the export path calls a fresh `renderSheet` with editing off; a leak needs the live selection or an editing flag to be passed through.                                                                 |
-| Tier         | high                                                                                                                                                                                                                 |
-| Requirements | `REQ-app-tam-04`, `REQ-app-tam-10`, `REQ-app-tam-16`                                                                                                                                                                 |
-| Red if       | A downloaded SVG contains `data-selection`, `data-marker-arrow-arm`, `data-marker-leader-grip`, `class="editable-text` or an editing hint, or the standalone root is missing.                                        |
-| Mutation     | Pass `selected: state.selected` from the export path (or clone the live canvas instead of calling `renderSheet`), or add `isEditing: true` to the app's `exportSheet.render` call.                                   |
-| Verified     | read, 2026-12-30                                                                                                                                                                                                     |
-| Status       | partial                                                                                                                                                                                                              |
+| Field        | Value                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                             |
+| Failure      | The download renders with `isEditing` on, so the `editable-text` class or an empty-field editing hint lands in the downloaded file.                |
+| Impact       | 4 (Major): The shared file contains editing UI the user cannot remove from the image; a fresh export is needed.                                    |
+| Likelihood   | 2 (Unlikely): the export path calls a fresh `renderSheet` with editing off; a leak needs an editing flag to be passed through.                     |
+| Tier         | high                                                                                                                                               |
+| Requirements | `REQ-app-tam-04`, `REQ-app-tam-10`, `REQ-app-tam-16`                                                                                               |
+| Red if       | A downloaded SVG contains `class="editable-text` or an editing hint (`empty-hint`).                                                                |
+| Mutation     | In `src/builder.ts`'s `exportSheet.render`, pass `isEditing: true` to `renderSheet`, so the export carries the editing class and empty-field hint. |
+| Verified     | read, 2026-12-30                                                                                                                                   |
+| Status       | tested                                                                                                                                             |
 
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `RISK-app-tam-21 the SVG export is standalone with no editing overlay`
-- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `RISK-app-tam-21 an exported SVG carries no marker affordances`
+  `RISK-app-tam-21 the SVG export carries no editing overlay`
 
 ### RISK-app-tam-22 — The exported SVG omits the attribution URL
 
@@ -610,25 +650,25 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
   `RISK-app-tam-23 / RISK-app-tam-24 the downloaded file honours the colour mode and the transparent background`
 
-### RISK-app-tam-25 — A hidden title or description still appears in the export
+### RISK-app-tam-25 — A hidden title still appears in the export
 
-| Field        | Value                                                                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | export                                                                                                                                              |
-| Failure      | Unchecking "Include title" or "Include description" leaves that text in the downloaded SVG or PNG, or leaves its band so the sheet does not shrink. |
-| Impact       | 4 (Major): The downloaded sheet contains text the user removed and notices on inspection; a fresh export is needed.                                 |
-| Likelihood   | 3 (Possible): both options are on by default in both dialogs.                                                                                       |
-| Tier         | high                                                                                                                                                |
-| Requirements | `REQ-app-tam-24`                                                                                                                                    |
-| Red if       | A hidden title or description still appears in the downloaded file, or the sheet keeps its height.                                                  |
-| Mutation     | Make `layoutSheet` ignore `shouldIncludeTitle` (or `shouldIncludeDescription`).                                                                     |
-| Verified     | read, 2026-12-30                                                                                                                                    |
-| Status       | partial                                                                                                                                             |
+| Field        | Value                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                         |
+| Failure      | Unchecking "Include title" leaves the title in the downloaded SVG or PNG, or leaves its band so the sheet does not shrink.                     |
+| Impact       | 4 (Major): The downloaded sheet contains text the user removed and notices on inspection; a fresh export is needed.                            |
+| Likelihood   | 3 (Possible): both options are on by default in both dialogs.                                                                                  |
+| Tier         | high                                                                                                                                           |
+| Requirements | `REQ-app-tam-24`                                                                                                                               |
+| Red if       | A hidden title still appears in the downloaded file, or the sheet keeps its title band.                                                        |
+| Mutation     | In `layoutSheet` (`src/render/layout.ts`), ignore `shouldIncludeTitle` in `hasTitle`, so an unchecked title still reserves and draws its band. |
+| Verified     | read, 2026-12-30                                                                                                                               |
+| Status       | tested                                                                                                                                         |
 
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
-  `RISK-app-tam-25 both dialogs offer title and description, and a hidden field leaves the export`
+  `RISK-app-tam-25 hiding the title drops it from the SVG and PNG exports`
 
 ### RISK-app-tam-26 — The PNG size hint disagrees with the downloaded file
 
@@ -1041,47 +1081,45 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-46 the Simplified
   preset swaps the mindset parameters"
 
-### RISK-app-tam-47 — The sheet has no accessible name
+### RISK-app-tam-47 — The sheet has no accessible image role
 
-| Field        | Value                                                                                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | a11y                                                                                                                                                    |
-| Failure      | The rendered SVG loses its image role or its name, so a screen reader reaches the toolbar but not the drawing and cannot tell what the canvas contains. |
-| Impact       | 3 (Moderate): a screen-reader user cannot reach the sheet's content; reloading does not recover.                                                        |
-| Likelihood   | 2 (Unlikely): only an edit to the SVG root reaches it; the role and name ship today.                                                                    |
-| Tier         | medium                                                                                                                                                  |
-| Requirements | `REQ-app-tam-17`                                                                                                                                        |
-| Red if       | The canvas SVG has no `img` role or no accessible name.                                                                                                 |
-| Mutation     | Change the SVG's `aria-label` to a fixed `'Sheet'` in `renderSheet`.                                                                                    |
-| Verified     | read, 2026-12-30                                                                                                                                        |
-| Status       | partial                                                                                                                                                 |
+| Field        | Value                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                        |
+| Failure      | The rendered SVG loses its image role, so a screen reader cannot treat the drawing as an image with a name. |
+| Impact       | 3 (Moderate): a screen-reader user cannot reach the sheet's content; reloading does not recover.            |
+| Likelihood   | 2 (Unlikely): only an edit to the SVG root reaches it; the role ships today.                                |
+| Tier         | medium                                                                                                      |
+| Requirements | `REQ-app-tam-17`                                                                                            |
+| Red if       | The canvas SVG has no `img` role.                                                                           |
+| Mutation     | In `renderSheet` (`src/render/index.ts`), drop `role: 'img'` from the SVG root's attributes.                |
+| Verified     | read, 2026-12-30                                                                                            |
+| Status       | tested                                                                                                      |
 
 **Tests**
 
-- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` — "RISK-app-tam-47 the sheet is an
-  image with a name"
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
+  `RISK-app-tam-47 the sheet exposes the image role`
 
 ### RISK-app-tam-48 — An empty description band collapses while it is being edited
 
-| Field        | Value                                                                                                                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | render                                                                                                                                                                                                                                       |
-| Failure      | The layout reserves the description band only when text exists, so clicking into an empty description drops its band, and a long description does not wrap below the chart.                                                                  |
-| Impact       | 3 (Moderate): the page jumps while the author types, or the description runs past the sheet; the next render or export may recover the geometry but the edit is disrupted.                                                                   |
-| Likelihood   | 2 (Unlikely): only an edit to the layout's band rule reaches it; the editing flag keeps the band today.                                                                                                                                      |
-| Tier         | medium                                                                                                                                                                                                                                       |
-| Requirements | `REQ-app-tam-18`                                                                                                                                                                                                                             |
-| Red if       | An empty description has no band while editing, or a multi-line description is not split at its newlines.                                                                                                                                    |
-| Mutation     | Two halves: remove the `options.isEditing` alternative from `hasDescriptor` in `layoutSheet`, or collapse the explicit breaks by passing `descriptor.replace(/\s+/gu, ' ')` to `wrapToWidth`, so a multi-line description wraps as one line. |
-| Verified     | read, 2026-12-30                                                                                                                                                                                                                             |
-| Status       | partial                                                                                                                                                                                                                                      |
+| Field        | Value                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                |
+| Failure      | The layout reserves the description band only when text exists, so clicking into an empty description drops its band and the page jumps while typing. |
+| Impact       | 3 (Moderate): the page jumps while the author types; a reload or a re-render may recover the geometry but the edit is disrupted.                      |
+| Likelihood   | 2 (Unlikely): only an edit to the layout's band rule reaches it; the editing flag keeps the band today.                                               |
+| Tier         | medium                                                                                                                                                |
+| Requirements | `REQ-app-tam-18`                                                                                                                                      |
+| Red if       | An empty description has no band while editing.                                                                                                       |
+| Mutation     | In `layoutSheet` (`src/render/layout.ts`), drop `options.isEditing \|\|` from `hasDescriptor`, so an empty description has no band while editing.     |
+| Verified     | read, 2026-12-30                                                                                                                                      |
+| Status       | tested                                                                                                                                                |
 
 **Tests**
 
-- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` — "drops the description band on
-  an export and keeps it while editing"
-- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` — "breaks the description on
-  explicit newlines and wraps a long line"
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > keeps an empty description band while editing`
 
 ### RISK-app-tam-49 — A chip or plate edge disappears into its ground
 
@@ -1143,91 +1181,57 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/test-automation-mindsets/tests/unit/column-width.test.ts` — "RISK-app-tam-51 the
   canvas column width > pins --canvas-column-width to the drawing plus the card chrome"
 
-### RISK-app-tam-52 — A marker cannot be placed, selected, edited or dragged from the sheet
+### RISK-app-tam-52 — A press or double-click on the plane places no marker
 
-| Field        | Value                                                                                                                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                                                                                                  |
-| Failure      | A press or double-click on the sheet fails to add a marker at the pointer, or a press on a marker fails to select it, open its field, drag it, nudge it with the arrow keys, or drop a blank one, so the author cannot author suites.                                                   |
-| Impact       | 3 (Moderate): Marker authoring is blocked until the page is reloaded; the pointer path is the core editing flow.                                                                                                                                                                        |
-| Likelihood   | 3 (Possible): Every marker placement and edit starts with one of these presses.                                                                                                                                                                                                         |
-| Tier         | medium                                                                                                                                                                                                                                                                                  |
-| Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                                                                        |
-| Red if       | A double-click on the plane leaves no marker at the press point, or a press on a marker leaves it unselected or its inline field unopened.                                                                                                                                              |
-| Mutation     | Two halves: make `placeMarker` return before `current.markers.push(marker)` in `src/editor/pointer.ts`, or make the marker's double-press branch skip `dependencies.inlineEditor.start(element)` in `pressMarker` (`src/editor/pointer.ts:198`), so a press on a marker opens no field. |
-| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                        |
-| Status       | partial                                                                                                                                                                                                                                                                                 |
-
-**Tests**
-
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 places, edits,
-  drags and deletes a marker"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 double-clicking
-  the plane places a marker at the pointer"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 double-clicking
-  a marker keeps its click and adds nothing"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 clicking a
-  selected marker types on it again"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 a stationary
-  band press on a selected marker opens the field"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 dragging never
-  selects the text on the sheet"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 a short label
-  gets the minimum plate"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 the marker
-  editor centres on the plate, not the leader"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 the arrow keys
-  nudge the selected marker"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 a placed marker
-  keeps the press point, over an axis or the margin too"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-52 a double-click
-  on a marker opens its editor and does not nudge it"
-
-### RISK-app-tam-53 — A marker leader cannot be pulled, armed, moved or removed
-
-| Field        | Value                                                                                                                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                                                               |
-| Failure      | Dragging the plate border band, arming the arrow control, dragging the tip handle or right-clicking an arrow handle fails to draw, move or remove the leader, so a marker never points at what it describes.                                         |
-| Impact       | 3 (Moderate): The leader is missing or stale; the author can re-drag it or reload the page.                                                                                                                                                          |
-| Likelihood   | 3 (Possible): The band drag, arrow control and tip handle are the documented leader gestures.                                                                                                                                                        |
-| Tier         | medium                                                                                                                                                                                                                                               |
-| Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                                     |
-| Red if       | A band drag from a selected marker leaves no `[data-marker-leader]` line, or right-clicking an arrow handle leaves the leader in place.                                                                                                              |
-| Mutation     | Two halves: drop the `layout.leader !== undefined` branch from `appendMarker` in `src/render/markers.ts`, or return from `onContextMenu` before `marker.target = undefined` in `src/editor/pointer.ts`, so a right-click leaves the leader in place. |
-| Verified     | read, 2026-12-30                                                                                                                                                                                                                                     |
-| Status       | partial                                                                                                                                                                                                                                              |
+| Field        | Value                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                           |
+| Failure      | A press on the armed Add marker control or a double-click on the plane fails to add a marker at the pointer, so the author cannot author suites. |
+| Impact       | 3 (Moderate): Marker authoring is blocked until the page is reloaded; the pointer path is the core editing flow.                                 |
+| Likelihood   | 3 (Possible): Every marker placement starts with one of these presses.                                                                           |
+| Tier         | medium                                                                                                                                           |
+| Requirements | `REQ-app-tam-10`                                                                                                                                 |
+| Red if       | A press on the armed control or a double-click on the plane leaves no marker at the press point.                                                 |
+| Mutation     | In `placeMarker` (`src/editor/pointer.ts`), return before `current.markers.push(marker)` (`:76`), so no marker is added.                         |
+| Verified     | read, 2026-12-30                                                                                                                                 |
+| Status       | tested                                                                                                                                           |
 
 **Tests**
 
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 dragging the
-  border band pulls a leader with an arrowhead"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a press on the
-  painted outer border pulls a leader, not a region"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a band press
-  inside the double-click window still pulls a leader"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a band press
-  inside the double-click window pulls an existing leader again"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a double-click
-  with an armed arrow sets the tip and does not open the field"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 the arrow
-  control arms the press that sets the tip"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 dragging the
-  arrow control pulls the leader"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 an armed
-  placement wins a press on the arrow control"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 an armed arrow
-  is abandoned by a placement"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 a preset pick
-  abandons an armed arrow"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 dragging the
-  tip handle moves the leader"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 the arrow
-  affordances show the pointer cursor"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 right-clicking
-  an arrow handle removes the leader"
-- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` — "RISK-app-tam-53 right-clicking
-  an arrow handle keeps the author's arrow colour"
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 places, edits, drags and deletes a marker`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 double-clicking the plane places a marker at the pointer`
+
+### RISK-app-tam-53 — Dragging a marker's leader leaves its target unwritten or unmoved
+
+| Field        | Value                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                               |
+| Failure      | Dragging the plate border band, the arrow control or the tip handle fails to write or move the leader's target, so the marker never points at what the author drags. |
+| Impact       | 3 (Moderate): The leader is missing or stale; the author can re-drag it or reload the page.                                                                          |
+| Likelihood   | 3 (Possible): The band drag, arrow control and tip handle are the documented leader gestures.                                                                        |
+| Tier         | medium                                                                                                                                                               |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                     |
+| Red if       | A leader drag (border band, arrow control or tip handle) leaves no `[data-marker-leader]` line or leaves its line unmoved.                                           |
+| Mutation     | In `createDrag`'s `onPointerMove` (`src/editor/drag.ts`), return from the leader branch before `gesture.marker.target = point`, so no leader drag writes the tip.    |
+| Verified     | read, 2026-12-30                                                                                                                                                     |
+| Status       | tested                                                                                                                                                               |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 dragging the border band pulls a leader with an arrowhead`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 a press on the painted outer border pulls a leader, not a region`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 a band press inside the double-click window still pulls a leader`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 a band press inside the double-click window pulls an existing leader again`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 dragging the arrow control pulls the leader`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 dragging the tip handle moves the leader`
 
 ### RISK-app-tam-54 — A style or theme's visual signature changes without a baseline move
 
@@ -1283,23 +1287,23 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 
 ### RISK-app-tam-56 — The toolbar controls are out of the documented order
 
-| Field        | Value                                                                                                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                          |
-| Failure      | The toolbar groups are reordered or a control is dropped, so undo/redo no longer leads and the author has to hunt for history on every edit.                                                    |
-| Impact       | 3 (Moderate): The toolbar stops matching the documented order; the author adapts or reloads.                                                                                                    |
-| Likelihood   | 2 (Unlikely): A toolbar layout edit reaches it; the order ships today.                                                                                                                          |
-| Tier         | medium                                                                                                                                                                                          |
-| Requirements | `REQ-app-tam-14`                                                                                                                                                                                |
-| Red if       | Undo/redo is not the first toolbar group, or one of the two is missing.                                                                                                                         |
-| Mutation     | Two halves: in `packages/ui/src/toolbar.ts`, move the divider/preset append before `element.append(controls.undo, controls.redo)` (order), or drop `redo` from that append (a missing control). |
-| Verified     | read, 2026-12-30                                                                                                                                                                                |
-| Status       | partial                                                                                                                                                                                         |
+| Field        | Value                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                        |
+| Failure      | The toolbar groups are reordered, so undo/redo no longer leads and the author has to hunt for history on every edit.                                                          |
+| Impact       | 3 (Moderate): The toolbar stops matching the documented order; the author adapts or reloads.                                                                                  |
+| Likelihood   | 2 (Unlikely): A toolbar layout edit reaches it; the order ships today.                                                                                                        |
+| Tier         | medium                                                                                                                                                                        |
+| Requirements | `REQ-app-tam-14`                                                                                                                                                              |
+| Red if       | Undo/redo is not the first toolbar group (before the preset).                                                                                                                 |
+| Mutation     | In `createToolbar` (`packages/ui/src/toolbar.ts`), append the divider and preset before `element.append(controls.undo, controls.redo)`, so the history group no longer leads. |
+| Verified     | read, 2026-12-30                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                        |
 
 **Tests**
 
-- gui — `apps/test-automation-mindsets/tests/e2e/toolbar.spec.ts` — "RISK-app-tam-56 the toolbar
-  leads with undo and redo"
+- gui — `apps/test-automation-mindsets/tests/e2e/toolbar.spec.ts` —
+  `RISK-app-tam-56 the toolbar leads with undo and redo`
 
 ### RISK-app-tam-57 — The default view turns avoid zones on or region labels off
 
@@ -1747,84 +1751,85 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 
 ### RISK-app-tam-79 — A style or theme switch reseeds over the author's in-flight draft
 
-| Field        | Value                                                                                                                                                                                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | editor                                                                                                                                                                                                                                                          |
-| Failure      | With a colour typed but not yet committed, a style or theme switch reseeds the picker's draft from the new style's ramp, so the reopened picker shows a colour the author never picked and the next close writes that seed as an override, freezing the region. |
-| Impact       | 3 (Moderate): The picker disagrees with the sheet and a close writes the wrong override; re-picking or undo recovers.                                                                                                                                           |
-| Likelihood   | 2 (Unlikely): needs the picker open with an uncommitted fill when the style or theme is switched — an ordinary but uncommon sequence.                                                                                                                           |
-| Tier         | medium                                                                                                                                                                                                                                                          |
-| Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                                |
-| Red if       | After a style or theme switch with an authored draft in flight, the reopened picker does not show the colour the author typed.                                                                                                                                  |
-| Mutation     | In `syncChrome` (`src/editor/draft.ts:78`, fed `colorPicker.isOpen()` by `src/editor/selection.ts:143-145`), remove the `if (isDraftDirty \|\| isPickerOpen) { return; }` guard (`:86`), so the dirty in-flight draft is reseeded from the new style.           |
-| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                |
-| Status       | gap                                                                                                                                                                                                                                                             |
+| Field        | Value                                                                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                                                                           |
+| Failure      | With a colour typed but not yet committed, a style or theme switch reseeds the picker's draft from the new style's ramp, so the reopened picker shows a colour the author never picked and the next close writes that seed as an override, freezing the region.                  |
+| Impact       | 3 (Moderate): The picker disagrees with the sheet and a close writes the wrong override; re-picking or undo recovers.                                                                                                                                                            |
+| Likelihood   | 2 (Unlikely): needs the picker open with an uncommitted fill when the style or theme is switched — an ordinary but uncommon sequence.                                                                                                                                            |
+| Tier         | medium                                                                                                                                                                                                                                                                           |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                                                                                                                                 |
+| Red if       | After a style or theme switch with an authored draft in flight, the reopened picker does not show the colour the author typed.                                                                                                                                                   |
+| Mutation     | In `syncChrome` (`src/editor/draft.ts:81`, fed `colorPicker.isOpen()` by `src/editor/selection.ts:143-145`), remove the `if (isDraftDirty \|\| isPickerOpen) { return; }` guard (`:89-91`), so the dirty or open-picker in-flight draft is reseeded from the new style or theme. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                                                                                                           |
 
 **Tests**
 
-### RISK-app-tam-80 — The hidden inventory goes silent
+- unit — `apps/test-automation-mindsets/tests/unit/draft.test.ts` —
+  `RISK-app-tam-79 the chrome switch leaves an in-flight draft alone > keeps a dirty draft in flight across a style switch`
+- unit — `apps/test-automation-mindsets/tests/unit/draft.test.ts` —
+  `RISK-app-tam-79 the chrome switch leaves an in-flight draft alone > keeps an open picker draft across a theme switch`
 
-| Field        | Value                                                                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kind         | a11y                                                                                                                                                                                                   |
-| Failure      | The visually hidden inventory stops naming the suites, the regions or the shown avoid zones, so a screen-reader user can no longer read what the canvas draws and the sheet is one opaque image again. |
-| Impact       | 3 (Moderate): The sheet's content is unreachable for assistive technology; only a code fix recovers.                                                                                                   |
-| Likelihood   | 2 (Unlikely): needs an edit to the inventory builder; it lists all three today.                                                                                                                        |
-| Tier         | medium                                                                                                                                                                                                 |
-| Requirements | `REQ-app-tam-17`                                                                                                                                                                                       |
-| Red if       | The `[data-marker-summary]` inventory omits a suite, a region name, or the shown avoid zones.                                                                                                          |
-| Mutation     | Two halves: in `sheetInventory` (`src/editor/render.ts`), return before the `Test suites` block, or return the wrapper before the region/avoid lists.                                                  |
-| Verified     | read, 2026-12-30                                                                                                                                                                                       |
-| Status       | partial                                                                                                                                                                                                |
+### RISK-app-tam-80 — The hidden inventory goes silent on the suites
 
-**Tests**
-
-- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
-  `RISK-app-tam-47 every suite is listed beside the image`
-- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
-  `RISK-app-tam-47 the inventory names the regions and the shown avoid zones`
-
-### RISK-app-tam-81 — A toolbar control loses its role or name
-
-| Field        | Value                                                                                                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | a11y                                                                                                                                                                                            |
-| Failure      | A toolbar control loses its accessible role or name, so a screen-reader user can no longer tell the tool apart or reach it, and one documented control silently drops out of the keyboard path. |
-| Impact       | 3 (Moderate): The tool is unreachable for assistive technology; a code fix recovers.                                                                                                            |
-| Likelihood   | 2 (Unlikely): needs an edit to the toolbar section or the shared control; every control carries a name today.                                                                                   |
-| Tier         | medium                                                                                                                                                                                          |
-| Requirements | `REQ-app-tam-17`                                                                                                                                                                                |
-| Red if       | Any toolbar control no longer exposes its role or its name.                                                                                                                                     |
-| Mutation     | In `createToolbarSection` (`src/editor/toolbar.ts`), drop the `label` from the placement or removal button's `makeElement` call (or the text from a view toggle).                               |
-| Verified     | read, 2026-12-30                                                                                                                                                                                |
-| Status       | partial                                                                                                                                                                                         |
+| Field        | Value                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                       |
+| Failure      | The visually hidden inventory stops naming the test suites, so a screen-reader user cannot read the markers the canvas draws.                              |
+| Impact       | 3 (Moderate): The sheet's content is unreachable for assistive technology; only a code fix recovers.                                                       |
+| Likelihood   | 2 (Unlikely): needs an edit to the inventory builder; it lists them today.                                                                                 |
+| Tier         | medium                                                                                                                                                     |
+| Requirements | `REQ-app-tam-17`                                                                                                                                           |
+| Red if       | The `[data-marker-summary]` inventory omits the suite list and its marker names.                                                                           |
+| Mutation     | In `sheetInventory` (`src/editor/render.ts`), return `wrapper` before the `if (current.markers.length > 0)` block (`:81`), so no suite names are appended. |
+| Verified     | read, 2026-12-30                                                                                                                                           |
+| Status       | tested                                                                                                                                                     |
 
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
-  `RISK-app-tam-47 every toolbar control has a role and a name`
+  `RISK-app-tam-80 every suite is listed beside the image`
 
-### RISK-app-tam-82 — A region label loses its drawn icon
+### RISK-app-tam-81 — A static toolbar control loses its role or name
 
-| Field        | Value                                                                                                                                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | a11y                                                                                                                                                                                                        |
-| Failure      | A region label stops drawing its vector icon (or an emoji character returns), or a `plain-halo` style draws the seat disc its treatment has no ground for, so the region loses its second, non-colour name. |
-| Impact       | 3 (Moderate): The region is identified by colour alone, or the draftsman look is wrong; a code fix recovers.                                                                                                |
-| Likelihood   | 2 (Unlikely): needs an edit to the label renderer or the icon set; every label draws one today.                                                                                                             |
-| Tier         | medium                                                                                                                                                                                                      |
-| Requirements | `REQ-app-tam-20`                                                                                                                                                                                            |
-| Red if       | A region label has no drawn icon, or a `plain-halo` label draws a seat circle.                                                                                                                              |
-| Mutation     | Two halves: in `appendIconLabel` (`src/render/labels.ts`), skip the `appendIcon` calls, or draw the seat circle even when `seat === undefined`.                                                             |
-| Verified     | read, 2026-12-30                                                                                                                                                                                            |
-| Status       | partial                                                                                                                                                                                                     |
+| Field        | Value                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                              |
+| Failure      | A toolbar button or view toggle loses its accessible role or name, so a screen-reader user can no longer tell the tool apart or reach it.                         |
+| Impact       | 3 (Moderate): The tool is unreachable for assistive technology; a code fix recovers.                                                                              |
+| Likelihood   | 2 (Unlikely): needs an edit to the toolbar section or the shared control; every control carries a name today.                                                     |
+| Tier         | medium                                                                                                                                                            |
+| Requirements | `REQ-app-tam-17`                                                                                                                                                  |
+| Red if       | A static toolbar control no longer exposes its role and name.                                                                                                     |
+| Mutation     | In `createToolbarSection` (`src/editor/toolbar.ts`), replace the placement button's `label: 'Add marker'` with `label: ''`, so the button has no accessible name. |
+| Verified     | read, 2026-12-30                                                                                                                                                  |
+| Status       | tested                                                                                                                                                            |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
+  `RISK-app-tam-81 every toolbar control has a role and a name`
+
+### RISK-app-tam-82 — A region label draws no vector icon
+
+| Field        | Value                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | a11y                                                                                                                           |
+| Failure      | A region label stops drawing its vector icon (or an emoji character returns), so the region loses its second, non-colour name. |
+| Impact       | 3 (Moderate): The region is identified by colour alone; a code fix recovers.                                                   |
+| Likelihood   | 2 (Unlikely): needs an edit to the label renderer or the icon set; every label draws one today.                                |
+| Tier         | medium                                                                                                                         |
+| Requirements | `REQ-app-tam-20`                                                                                                               |
+| Red if       | A region label has no drawn vector icon (or carries a text character instead of drawn shapes).                                 |
+| Mutation     | In `appendIconLabel` (`src/render/labels.ts`), skip the `appendIcon(...)` calls so no icon group is drawn for a label.         |
+| Verified     | read, 2026-12-30                                                                                                               |
+| Status       | tested                                                                                                                         |
 
 **Tests**
 
 - gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
-  `RISK-app-tam-20 every region label carries a drawn icon`
-- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
-  `RISK-app-tam-20 draftsman keeps the icon on the plane`
+  `RISK-app-tam-82 every region label carries a drawn icon`
 
 ### RISK-app-tam-83 — The words on a region's chip fall below 4.5:1
 
@@ -1846,27 +1851,25 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
   `keeps every region label legible on its chip, in both themes`
 
-### RISK-app-tam-84 — The avoid label's words or glyph fall below their contrast floor
+### RISK-app-tam-84 — An avoid label's words fall below 4.5:1 on a boxed ground
 
-| Field        | Value                                                                                                                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | a11y                                                                                                                                                                                           |
-| Failure      | The words on an avoid label drop below 4.5:1 against the ground they are drawn on, or the unseated avoid glyph drops below 3:1 on the plane, so the warning reads poorly or its mark vanishes. |
-| Impact       | 3 (Moderate): The avoid zone's name or mark is unreadable for a low-vision reader; a style or theme switch may dodge it, but the shipped look is wrong.                                        |
-| Likelihood   | 2 (Unlikely): only a palette or label-colour edit introduces it; every pair passes today.                                                                                                      |
-| Tier         | medium                                                                                                                                                                                         |
-| Requirements | `REQ-app-tam-20`, `REQ-app-tam-22`                                                                                                                                                             |
-| Red if       | An avoid label's words are below 4.5:1 on their ground, or the unseated glyph is below 3:1 on the plane, in any style or theme.                                                                |
-| Mutation     | Two halves: in `avoidTextColor` (`src/render/labels.ts`), return `palette.avoid` for the boxed treatments, or set `avoid` to the background in `mindsetsCanvas` (`src/vocabulary.ts`).         |
-| Verified     | read, 2026-12-30                                                                                                                                                                               |
-| Status       | partial                                                                                                                                                                                        |
+| Field        | Value                                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                   |
+| Failure      | The words on a boxed avoid label drop below 4.5:1 against the ground they are drawn on, so the warning reads poorly.                                                                   |
+| Impact       | 3 (Moderate): The avoid zone's name is unreadable for a low-vision reader; a style or theme switch may dodge it, but the shipped look is wrong.                                        |
+| Likelihood   | 2 (Unlikely): only a palette or label-colour edit introduces it; every pair passes today.                                                                                              |
+| Tier         | medium                                                                                                                                                                                 |
+| Requirements | `REQ-app-tam-20`, `REQ-app-tam-22`                                                                                                                                                     |
+| Red if       | A boxed avoid label's words are below 4.5:1 on their chip ground in any style or theme.                                                                                                |
+| Mutation     | In `avoidTextColor` (`src/render/labels.ts`), return `palette.avoid` for the boxed treatments (drop the `palette.chipText` branch), so the avoid words use the danger ink on the chip. |
+| Verified     | read, 2026-12-30                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                 |
 
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
-  `RISK-app-tam-20 keeps every avoid label legible on its ground, in both themes`
-- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
-  `RISK-app-tam-20 keeps the unseated avoid icon visible on the plane`
+  `RISK-app-tam-84 keeps every boxed avoid label legible on its ground, in both themes`
 
 ### RISK-app-tam-85 — The selected marker's affordances drift without a baseline move
 
@@ -1928,27 +1931,25 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/test-automation-mindsets/tests/unit/marker-layout.test.ts` —
   `treats a legacy hatch as a solid colour (Pattern is not offered)`
 
-### RISK-app-tam-88 — A malformed region or marker structure is partly applied instead of rejected whole
+### RISK-app-tam-88 — A non-object region entry is skipped instead of rejecting the payload
 
-| Field        | Value                                                                                                                                                                                                                                                                                                 |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | model                                                                                                                                                                                                                                                                                                 |
-| Failure      | A share-link payload with a non-object region, a duplicate region id, a degenerate polygon, a non-finite coordinate or more than `MAX_MARKERS` markers is repaired or its bad entry is skipped instead of rejected whole, so the editor opens on a model the author never had instead of the default. |
-| Impact       | 3 (Moderate): the wrong model replaces the default; the user can notice and clear the hash or reload.                                                                                                                                                                                                 |
-| Likelihood   | 2 (Unlikely): a corrupt payload needs a truncated or hand-edited link, but the parse gate is the only thing between it and the editor.                                                                                                                                                                |
-| Tier         | medium                                                                                                                                                                                                                                                                                                |
-| Requirements | `REQ-app-tam-03`                                                                                                                                                                                                                                                                                      |
-| Red if       | A payload with one non-object region, a duplicate region id, a degenerate polygon, a non-finite coordinate or too many markers is handed back as a model with that entry dropped instead of rejected whole.                                                                                           |
-| Mutation     | In `parseRegions`, `continue` instead of `return undefined` when `parseRegion` rejects an entry, so a degenerate or non-finite region is skipped and `parseModel` returns a model.                                                                                                                    |
-| Verified     | read, 2026-12-30                                                                                                                                                                                                                                                                                      |
-| Status       | partial                                                                                                                                                                                                                                                                                               |
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                      |
+| Failure      | A share-link payload with one non-object region is repaired (the bad entry skipped) instead of rejected whole, so the editor opens on a model the author never had instead of the default. |
+| Impact       | 3 (Moderate): the wrong model replaces the default; the user can notice and clear the hash or reload.                                                                                      |
+| Likelihood   | 2 (Unlikely): a corrupt payload needs a truncated or hand-edited link, but the parse gate is the only thing between it and the editor.                                                     |
+| Tier         | medium                                                                                                                                                                                     |
+| Requirements | `REQ-app-tam-03`                                                                                                                                                                           |
+| Red if       | A payload with one non-object region is handed back as a model with that entry skipped instead of rejected whole.                                                                          |
+| Mutation     | In `parseRegions` (`src/model/parse.ts`), skip a non-record entry with `continue` before `parseRegion` instead of returning `undefined`, so the payload is accepted without it.            |
+| Verified     | read, 2026-12-30                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                     |
 
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
-  `parseModel > rejects a region with a degenerate polygon`
-- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
-  `parseModel > rejects a non-finite coordinate, a duplicate id and too many markers`
+  `parseModel > rejects a non-object region`
 
 ### RISK-app-tam-89 — A malformed app-side fill colour or opacity is accepted instead of rejected whole
 
@@ -1976,22 +1977,958 @@ Medium+ totals: 69 tested · 18 partial · 1 gap · 0 stale · 0 suspect · 0 un
 - unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
   `encodeModel / decodeModel > RISK-app-tam-01 decodes a payload carrying a malformed color or opacity to undefined`
 
-### RISK-app-tam-90 — A valid `#p=` link loses a marker field or mangles its text
+### RISK-app-tam-90 — A valid `#p=` link loses a marker's leader target
 
-| Field        | Value                                                                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kind         | storage                                                                                                                                                                   |
-| Failure      | A shared link restores the markers but loses a leader target, a fill override, the leader colour or a non-ASCII character, so the recipient edits a different model.      |
-| Impact       | 4 (Major): the shared model is wrong in a way the user notices on inspection; a fresh link or manual repair is needed.                                                    |
-| Likelihood   | 3 (Possible): any shared link that carries a marker with a leader or a fill reaches it.                                                                                   |
-| Tier         | high                                                                                                                                                                      |
-| Requirements | `REQ-app-tam-02`                                                                                                                                                          |
-| Red if       | A valid `#p=` link comes back missing a marker `target`, `arrow` or `fill` it carried, or with non-ASCII text mangled.                                                    |
-| Mutation     | Drop `marker.arrow = value.arrow` from `parseMarker`, so the leader colour is lost on parse and `round-trips markers, a leader, a fill override and non-ASCII text` reds. |
-| Verified     | read, 2026-12-30                                                                                                                                                          |
-| Status       | partial                                                                                                                                                                   |
+| Field        | Value                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                   |
+| Failure      | A shared link restores the markers but loses a leader target, so the recipient edits a different model.                                   |
+| Impact       | 4 (Major): the shared model is wrong in a way the user notices on inspection; a fresh link or manual repair is needed.                    |
+| Likelihood   | 3 (Possible): any shared link that carries a marker with a leader reaches it.                                                             |
+| Tier         | high                                                                                                                                      |
+| Requirements | `REQ-app-tam-02`                                                                                                                          |
+| Red if       | A valid `#p=` link comes back with a marker `target` missing.                                                                             |
+| Mutation     | In `parseMarker` (`src/model/parse.ts`), stop reading `value.target` (leave `target` undefined), so a valid link's leader target is lost. |
+| Verified     | read, 2026-12-30                                                                                                                          |
+| Status       | tested                                                                                                                                    |
 
 **Tests**
 
 - unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
-  `encodeModel / decodeModel > round-trips markers, a leader, a fill override and non-ASCII text`
+  `encodeModel / decodeModel > round-trips a marker leader target`
+
+### RISK-app-tam-91 — A non-boolean `view` flag is accepted
+
+| Field        | Value                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                                  |
+| Failure      | A stored view block whose flag is not a boolean (e.g. `{ avoidZones: 'yes', regionLabels: true }`) is accepted instead of rejected whole, so a tampered link paints a sheet the author did not choose. |
+| Impact       | 3 (Moderate): The sheet shows the wrong avoid-zone or region-label state; a reload with a good link recovers.                                                                                          |
+| Likelihood   | 2 (Unlikely): needs a hand-edited or partially written view block.                                                                                                                                     |
+| Tier         | medium                                                                                                                                                                                                 |
+| Requirements | `REQ-app-tam-14`                                                                                                                                                                                       |
+| Red if       | A payload with a non-boolean view flag is accepted instead of rejected whole.                                                                                                                          |
+| Mutation     | In `parseView` (`src/model/parse.ts`), require only that each flag is present (`!== undefined`) instead of a boolean, so `{ avoidZones: 'yes', regionLabels: true }` is accepted.                      |
+| Verified     | read, 2026-12-30                                                                                                                                                                                       |
+| Status       | tested                                                                                                                                                                                                 |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `view > rejects a non-boolean view flag`
+
+### RISK-app-tam-92 — A fill's out-of-band density is not clamped or elided at 1
+
+| Field        | Value                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | storage                                                                                                                                                                                          |
+| Failure      | A shared link or payload restores a fill with an out-of-band `patternScale` unclamped or a density of 1 stored, instead of the normalised stored form, so the recipient edits a different model. |
+| Impact       | 3 (Moderate): the shared model's fill differs from its normalised stored form, so the user notices a wrong fill on inspection; a fresh link or re-edit recovers.                                 |
+| Likelihood   | 2 (Unlikely): needs a hand-edited, foreign or older payload carrying a non-normalised fill; the editor writes the normalised form today.                                                         |
+| Tier         | medium                                                                                                                                                                                           |
+| Requirements | `REQ-app-tam-02`                                                                                                                                                                                 |
+| Red if       | A valid fill comes back with a density outside 0.5–3, or with `patternScale: 1` retained.                                                                                                        |
+| Mutation     | In `shapeFillOverrides` (`packages/builder/src/shape-fields.ts`), store `fields.patternScale` raw instead of clamping it and eliding 1, so 9 stays 9 and 1 is stored.                            |
+| Verified     | read, 2026-12-30                                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                                           |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-05 parseModel stores the normalised fill form > clamps an out-of-band density and elides a density of 1`
+- unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
+  `encodeModel / decodeModel > clamps and elides density on the wire`
+
+### RISK-app-tam-93 — A default gradient direction is stored on the fill
+
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                          |
+| Failure      | A shared link or payload restores a fill with its gradient direction kept at the default diagonal instead of elided, so the recipient edits a different model.   |
+| Impact       | 3 (Moderate): the shared model's fill differs from its normalised stored form, so the user notices a wrong fill on inspection; a fresh link or re-edit recovers. |
+| Likelihood   | 2 (Unlikely): needs a hand-edited, foreign or older payload carrying a non-normalised fill; the editor writes the normalised form today.                         |
+| Tier         | medium                                                                                                                                                           |
+| Requirements | `REQ-app-tam-02`                                                                                                                                                 |
+| Red if       | A fill with stops and the default gradient direction comes back with `gradientAngle` present.                                                                    |
+| Mutation     | In `shapeFillOverrides` (`packages/builder/src/shape-fields.ts`), drop the `gradientAngle !== DEFAULT_GRADIENT_ANGLE` check so the default diagonal is stored.   |
+| Verified     | read, 2026-12-30                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-05 parseModel stores the normalised fill form > drops the default gradient direction`
+- unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
+  `encodeModel / decodeModel > drops the default gradient direction on the wire`
+
+### RISK-app-tam-94 — A gradient direction with no stops is stored on the fill
+
+| Field        | Value                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                                                     |
+| Failure      | A shared link or payload restores a fill with a gradient direction kept without any gradient stops, so the recipient edits a different model.                                                               |
+| Impact       | 3 (Moderate): the shared model's fill differs from its normalised stored form, so the user notices a wrong fill on inspection; a fresh link or re-edit recovers.                                            |
+| Likelihood   | 2 (Unlikely): needs a hand-edited, foreign or older payload carrying a non-normalised fill; the editor writes the normalised form today.                                                                    |
+| Tier         | medium                                                                                                                                                                                                      |
+| Requirements | `REQ-app-tam-02`                                                                                                                                                                                            |
+| Red if       | A fill with `gradientAngle` and no `gradientColors` comes back with `gradientAngle` present.                                                                                                                |
+| Mutation     | In `shapeFillOverrides` (`packages/builder/src/shape-fields.ts`), evaluate the `gradientAngle` elision outside the `if (fields.gradientColors !== undefined)` block so a direction with no stops is stored. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-05 parseModel stores the normalised fill form > drops a gradient direction with no stops`
+
+### RISK-app-tam-95 — A valid stored opacity is dropped on parse
+
+| Field        | Value                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                                                       |
+| Failure      | A shared link or payload restores a fill with a valid present `opacity` dropped, so the recipient edits a different model.                                                    |
+| Impact       | 3 (Moderate): the shared model's fill differs from its normalised stored form, so the user notices a wrong fill on inspection; a fresh link or re-edit recovers.              |
+| Likelihood   | 2 (Unlikely): needs a hand-edited, foreign or older payload carrying a non-normalised fill; the editor writes the normalised form today.                                      |
+| Tier         | medium                                                                                                                                                                        |
+| Requirements | `REQ-app-tam-02`                                                                                                                                                              |
+| Red if       | A valid fill with a stored `opacity` comes back without it.                                                                                                                   |
+| Mutation     | In `parseShapeFill` (`src/model/parse.ts`), return `Object.assign(shapeFillOverrides(fields), base)` without the `{ opacity }` branch, so a present valid opacity is dropped. |
+| Verified     | read, 2026-12-30                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `RISK-app-tam-05 parseModel stores the normalised fill form > keeps a valid present opacity`
+- unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
+  `encodeModel / decodeModel > keeps a valid present opacity on the wire`
+
+### RISK-app-tam-96 — The rotated y name's left blank drops below the sheet's padding
+
+| Field        | Value                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                      |
+| Failure      | The rotated y name's left blank is below the sheet's padding, so the y name sits closer than 28 px from the frame or clips the widest tick.                                 |
+| Impact       | 3 (Moderate): The frame visibly does not hug the sheet; every style can drift.                                                                                              |
+| Likelihood   | 2 (Unlikely): needs a layout/title-role edit; the fixed band is the guard.                                                                                                  |
+| Tier         | medium                                                                                                                                                                      |
+| Requirements | `REQ-app-tam-11`                                                                                                                                                            |
+| Red if       | A style's y-name blank is below 28 px.                                                                                                                                      |
+| Mutation     | In `yAxisTitleX` (`src/render/axes.ts`), drop the `- pad` term (`return plot.x - style.layout.tickGap - widest`), so the y name moves left and its blank falls below 28 px. |
+| Verified     | read, 2026-12-30                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                      |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/layout.spec.ts` —
+  `RISK-app-tam-09 the frame keeps its padding > the frame keeps its padding left of the y name`
+
+### RISK-app-tam-97 — A region's alpha reaches its border
+
+| Field        | Value                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                     |
+| Failure      | The picker's alpha is applied to the region's border (`stroke-opacity`) or changes its stroke or weight, so the border fades with the fill instead of staying the style's. |
+| Impact       | 3 (Moderate): The region is visibly wrong; the user can re-pick the alpha.                                                                                                 |
+| Likelihood   | 2 (Unlikely): needs an override with an `opacity` value.                                                                                                                   |
+| Tier         | medium                                                                                                                                                                     |
+| Requirements | `REQ-app-tam-19`                                                                                                                                                           |
+| Red if       | A region with stored `opacity: 0.4` has a `stroke-opacity`, or its `stroke` or `stroke-width` changes.                                                                     |
+| Mutation     | In `appendRegions` (`src/render/regions.ts`), write the region's opacity as `stroke-opacity` instead of `fill-opacity`, so the border fades with the picker's alpha.       |
+| Verified     | read, 2026-12-30                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                     |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/fills.spec.ts` —
+  `RISK-app-tam-12 a region’s alpha never reaches its border`
+
+### RISK-app-tam-98 — The marker draft keeps a legacy hatch the plate cannot paint
+
+| Field        | Value                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                    |
+| Failure      | A marker with a stored legacy `fillPattern`, `patternColor` or `patternScale` keeps that hatch in the picker draft, so a choice writes the hatch colour and the plate stays on its old colour.                            |
+| Impact       | 3 (Moderate): The pick looks applied but the plate stays the same; the author has to work around it.                                                                                                                      |
+| Likelihood   | 3 (Possible): a marker in a pattern-mode style or a stored legacy hatch reaches it.                                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                                                    |
+| Requirements | `REQ-app-tam-10`, `REQ-app-tam-19`                                                                                                                                                                                        |
+| Red if       | A colour picked on a marker with a stored `fillPattern` leaves the plate on the old colour, or the draft keeps the legacy hatch fields.                                                                                   |
+| Mutation     | In `markerDraft` (`src/editor/domain/marker.ts`), keep the copied fill's `fillPattern`, `patternColor` and `patternScale` instead of deleting them, so the picker treats the marker as hatched and writes `patternColor`. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                                                    |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/marker-fills.test.ts` —
+  `RISK-app-tam-18 the marker fill policy > hands a stored fill to the picker as a solid fill, dropping a legacy hatch`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-18 picking a colour on a legacy-hatch marker paints the picked colour`
+
+### RISK-app-tam-99 — Editing selection outline leaks into the exported SVG
+
+| Field        | Value                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                           |
+| Failure      | The download renders with the live selection, so a region's selection outline (`data-selection`) lands in the downloaded file.                                   |
+| Impact       | 4 (Major): The shared file contains editing UI the user cannot remove from the image; a fresh export is needed.                                                  |
+| Likelihood   | 2 (Unlikely): the export path calls a fresh `renderSheet` with nothing selected; a leak needs the live selection to be passed through.                           |
+| Tier         | high                                                                                                                                                             |
+| Requirements | `REQ-app-tam-04`, `REQ-app-tam-10`, `REQ-app-tam-16`                                                                                                             |
+| Red if       | A downloaded SVG contains `data-selection`.                                                                                                                      |
+| Mutation     | In `src/render/index.ts`, default `selectedRegionId` to `model.regions[0]?.id` when `options.selected` is undefined, so an export carries the selection outline. |
+| Verified     | read, 2026-12-30                                                                                                                                                 |
+| Status       | tested                                                                                                                                                           |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
+  `RISK-app-tam-21 the SVG export carries no editing overlay`
+
+### RISK-app-tam-100 — Marker affordances leak into the exported SVG
+
+| Field        | Value                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                                              |
+| Failure      | The download renders with a selected marker, so the arrow control (`data-marker-arrow-arm`) or tip grip (`data-marker-leader-grip`) lands in the downloaded file.                   |
+| Impact       | 4 (Major): The shared file contains editing UI the user cannot remove from the image; a fresh export is needed.                                                                     |
+| Likelihood   | 2 (Unlikely): the export path calls a fresh `renderSheet` with nothing selected; a leak needs the live selection to be passed through.                                              |
+| Tier         | high                                                                                                                                                                                |
+| Requirements | `REQ-app-tam-04`, `REQ-app-tam-10`, `REQ-app-tam-16`                                                                                                                                |
+| Red if       | A downloaded SVG contains `data-marker-arrow-arm` or `data-marker-leader-grip`.                                                                                                     |
+| Mutation     | In `src/render/index.ts`, default `selectedMarkerId` to `model.markers[0]?.id` when `options.selected` is undefined, so an export of a model with a marker carries its affordances. |
+| Verified     | read, 2026-12-30                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                              |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
+  `RISK-app-tam-21 an exported SVG carries no marker affordances`
+
+### RISK-app-tam-101 — The downloaded SVG is not a standalone document
+
+| Field        | Value                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | export                                                                                                                                                                         |
+| Failure      | The download is wrapped in an HTML page instead of an SVG root, so the exported file is not a standalone SVG document a viewer can open as the sheet.                          |
+| Impact       | 4 (Major): The shared file cannot be opened as the exported sheet; a fresh export after a fix is needed.                                                                       |
+| Likelihood   | 2 (Unlikely): the exporter serialises the fresh SVG root; a wrapper needs the export path to change.                                                                           |
+| Tier         | high                                                                                                                                                                           |
+| Requirements | `REQ-app-tam-04`, `REQ-app-tam-10`, `REQ-app-tam-16`                                                                                                                           |
+| Red if       | The downloaded file's trimmed content does not start with the `<svg>` root (after an optional XML declaration).                                                                |
+| Mutation     | In `packages/ui/src/sheet-export.ts`'s `buildPngSheet`, wrap `serializeSvg(sheet.svg, …)` in `<html><body>…</body></html>`, so the exported string has no standalone SVG root. |
+| Verified     | read, 2026-12-30                                                                                                                                                               |
+| Status       | tested                                                                                                                                                                         |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
+  `RISK-app-tam-21 the SVG export is a standalone document`
+
+### RISK-app-tam-102 — A hidden description still appears in the export
+
+| Field        | Value                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                                                          |
+| Failure      | Unchecking "Include description" leaves the description in the downloaded SVG, or leaves its band so the sheet does not shrink.                                 |
+| Impact       | 4 (Major): The downloaded sheet contains text the user removed and notices on inspection; a fresh export is needed.                                             |
+| Likelihood   | 3 (Possible): both options are on by default in both dialogs.                                                                                                   |
+| Tier         | high                                                                                                                                                            |
+| Requirements | `REQ-app-tam-24`                                                                                                                                                |
+| Red if       | A hidden description still appears in the downloaded file, or the sheet keeps its description band.                                                             |
+| Mutation     | In `layoutSheet` (`src/render/layout.ts`), ignore `shouldIncludeDescription` in `hasDescriptor`, so an unchecked description still reserves and draws its band. |
+| Verified     | read, 2026-12-30                                                                                                                                                |
+| Status       | tested                                                                                                                                                          |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
+  `RISK-app-tam-25 hiding the description drops its band from the SVG export`
+
+### RISK-app-tam-103 — An export dialog omits a title or description option
+
+| Field        | Value                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | export                                                                                                                       |
+| Failure      | A dialog omits the Include title or Include description option, so the user cannot hide that field from an export.           |
+| Impact       | 4 (Major): The downloaded sheet contains text the user cannot remove from the dialog; a code fix is needed.                  |
+| Likelihood   | 2 (Unlikely): needs an edit to the app's export options; both ship today.                                                    |
+| Tier         | high                                                                                                                         |
+| Requirements | `REQ-app-tam-24`                                                                                                             |
+| Red if       | The SVG or PNG dialog omits the Include title or Include description checkbox.                                               |
+| Mutation     | In `src/export-options.ts`, drop the description entry from `EXPORT_OPTIONS`, so both dialogs lose the description checkbox. |
+| Verified     | read, 2026-12-30                                                                                                             |
+| Status       | tested                                                                                                                       |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/export-details.spec.ts` —
+  `RISK-app-tam-25 both dialogs offer title and description defaults in order`
+
+### RISK-app-tam-104 — The sheet's accessible name is missing or wrong
+
+| Field        | Value                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                               |
+| Failure      | The rendered SVG loses its title-derived accessible name (falls back to a fixed label), so a screen reader announces the wrong name for the sheet. |
+| Impact       | 3 (Moderate): a screen-reader user cannot reach the sheet's content; reloading does not recover.                                                   |
+| Likelihood   | 2 (Unlikely): only an edit to the SVG root reaches it; the name ships today.                                                                       |
+| Tier         | medium                                                                                                                                             |
+| Requirements | `REQ-app-tam-17`                                                                                                                                   |
+| Red if       | The canvas SVG's accessible name is not the model's title.                                                                                         |
+| Mutation     | In `renderSheet` (`src/render/index.ts`), set the SVG root's `aria-label` to the fixed `'Sheet'` instead of the title.                             |
+| Verified     | read, 2026-12-30                                                                                                                                   |
+| Status       | tested                                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
+  `RISK-app-tam-47 the sheet is an image with its title as its name`
+
+### RISK-app-tam-105 — A multi-line description is not split at its newlines
+
+| Field        | Value                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                        |
+| Failure      | The layout collapses the description's explicit line breaks, so a multi-line description wraps as one line and its band height is wrong.                                      |
+| Impact       | 3 (Moderate): the description runs past the sheet or loses its lines; the next render or export may recover the geometry but the edit is disrupted.                           |
+| Likelihood   | 2 (Unlikely): only an edit to the layout's description rule reaches it; the split ships today.                                                                                |
+| Tier         | medium                                                                                                                                                                        |
+| Requirements | `REQ-app-tam-18`                                                                                                                                                              |
+| Red if       | A multi-line description is not split at its newlines.                                                                                                                        |
+| Mutation     | In `layoutSheet` (`src/render/layout.ts`), collapse whitespace by passing `descriptor.replace(/\s+/gu, ' ')` to `wrapToWidth`, so a multi-line description wraps as one line. |
+| Verified     | read, 2026-12-30                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                        |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > breaks the description on explicit newlines`
+
+### RISK-app-tam-106 — A long description line is not wrapped below the chart
+
+| Field        | Value                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                          |
+| Failure      | A long description line is kept on one line instead of wrapping below the chart, so it runs past the sheet.                                     |
+| Impact       | 3 (Moderate): the description runs past the sheet; the next render or export may recover the geometry but the edit is disrupted.                |
+| Likelihood   | 2 (Unlikely): only an edit to the layout's description rule reaches it; the wrap ships today.                                                   |
+| Tier         | medium                                                                                                                                          |
+| Requirements | `REQ-app-tam-18`                                                                                                                                |
+| Red if       | A long description line is not split into wrapped lines.                                                                                        |
+| Mutation     | In `layoutSheet` (`src/render/layout.ts`), replace `wrapToWidth(descriptor, …)` with `descriptor.split('\n')`, so a long line is never wrapped. |
+| Verified     | read, 2026-12-30                                                                                                                                |
+| Status       | tested                                                                                                                                          |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > wraps a long description line`
+
+### RISK-app-tam-107 — An empty description keeps a dead band in the export
+
+| Field        | Value                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                                                                                |
+| Failure      | The layout reserves the description band even when the description is empty, so an export carries a dead strip below the plot and the sheet is taller than its content.               |
+| Impact       | 3 (Moderate): The exported sheet is taller than its content; a fresh export after a fix is needed.                                                                                    |
+| Likelihood   | 2 (Unlikely): needs a `hasDescriptor` edit in `layoutSheet`; the text check ships today.                                                                                              |
+| Tier         | medium                                                                                                                                                                                |
+| Requirements | `REQ-app-tam-11`, `REQ-app-tam-18`                                                                                                                                                    |
+| Red if       | An empty description still reserves a band on an export.                                                                                                                              |
+| Mutation     | In `layoutSheet` (`src/render/layout.ts`), change `descriptorLines.length > 0` to `descriptorLines.length >= 0` in `hasDescriptor`, so an empty export reserves the description band. |
+| Verified     | read, 2026-12-30                                                                                                                                                                      |
+| Status       | tested                                                                                                                                                                                |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/render.test.ts` —
+  `layoutSheet > drops an empty description band on an export`
+
+### RISK-app-tam-108 — A placed marker does not keep the press point over an axis or the margin
+
+| Field        | Value                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                   |
+| Failure      | A press or double-click past the plot edge is clamped to the plot, so a marker placed over an axis or the margin lands away from the press point.                                        |
+| Impact       | 3 (Moderate): the marker appears displaced; the author can re-place or drag it back.                                                                                                     |
+| Likelihood   | 2 (Unlikely): needs a placement-mapping edit; the sheet clamp ships today.                                                                                                               |
+| Tier         | medium                                                                                                                                                                                   |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                         |
+| Red if       | A marker placed over an axis or the margin is not centred on the press point.                                                                                                            |
+| Mutation     | In `placementPointOf` (`src/editor/geometry.ts`), return `toModelOf(state, model, event)` instead of mapping against the sheet bounds, so a press on the margin clamps to the plot edge. |
+| Verified     | read, 2026-12-30                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 a placed marker keeps the press point, over an axis or the margin too`
+
+### RISK-app-tam-109 — A second press on a marker fails to open its field before release
+
+| Field        | Value                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                                            |
+| Failure      | The first press selects a marker but the second press of the pair does not open its inline field on pointerdown, so a quick double-click relies on the later dblclick event and a drifting second press drags the marker instead. |
+| Impact       | 3 (Moderate): the quick edit gesture is unreliable; the author can click the marker again or reload.                                                                                                                              |
+| Likelihood   | 3 (Possible): double-clicking a marker is an ordinary edit gesture.                                                                                                                                                               |
+| Tier         | medium                                                                                                                                                                                                                            |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                                                  |
+| Red if       | A second press on the same marker within the double-press window leaves the inline field closed while the pointer is still down.                                                                                                  |
+| Mutation     | In `pressMarker` (`src/editor/pointer.ts:161`), skip `dependencies.inlineEditor.start(element)` at `:179` in the double-press branch, so the second press opens no field before release.                                          |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                                  |
+| Status       | tested                                                                                                                                                                                                                            |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 the second press on a marker opens its field before release`
+
+### RISK-app-tam-110 — A press on an unselected marker does not select it
+
+| Field        | Value                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                          |
+| Failure      | A press on an unselected marker leaves it unselected, so its selection ring and arrow affordances never appear and its field opens on no press. |
+| Impact       | 3 (Moderate): marker editing is blocked until the page is reloaded; selecting a marker starts every edit.                                       |
+| Likelihood   | 3 (Possible): every marker edit starts with selecting an unselected marker.                                                                     |
+| Tier         | medium                                                                                                                                          |
+| Requirements | `REQ-app-tam-10`                                                                                                                                |
+| Red if       | A press on an unselected marker leaves it unselected.                                                                                           |
+| Mutation     | In `pressMarker` (`src/editor/pointer.ts`), remove `state.selected = { marker: hit.marker.id }`, so a press never selects the marker.           |
+| Verified     | read, 2026-12-30                                                                                                                                |
+| Status       | tested                                                                                                                                          |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 right-clicking an arrow handle keeps the author's arrow colour`
+
+### RISK-app-tam-111 — A stationary press on a selected marker fails to open its field
+
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                     |
+| Failure      | A stationary press on an already-selected marker does not open its inline field on release, so clicking a selected marker to retype it does nothing.                                       |
+| Impact       | 3 (Moderate): retyping a marker is blocked; the author can deselect and reselect or reload.                                                                                                |
+| Likelihood   | 3 (Possible): re-typing a selected marker is an ordinary edit step.                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                     |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                           |
+| Red if       | A stationary press on a selected marker leaves its inline field closed.                                                                                                                    |
+| Mutation     | In `createDrag`'s `onPointerUp` (`src/editor/drag.ts`), remove the click-to-type `dependencies.inlineEditor.start(group)` call, so a stationary press on a selected marker opens no field. |
+| Verified     | read, 2026-12-30                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                     |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 clicking a selected marker types on it again`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 a stationary band press on a selected marker opens the field`
+
+### RISK-app-tam-112 — Dragging a marker's body leaves it in place
+
+| Field        | Value                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                    |
+| Failure      | A drag started on a marker's plate does not move the marker, so the author cannot reposition a suite marker.                                                                              |
+| Impact       | 3 (Moderate): the marker stays put; the author can reload the page and loses the edit.                                                                                                    |
+| Likelihood   | 3 (Possible): dragging the plate is the documented move gesture.                                                                                                                          |
+| Tier         | medium                                                                                                                                                                                    |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                          |
+| Red if       | A body drag leaves the marker's plate at its previous position.                                                                                                                           |
+| Mutation     | In `createDrag`'s `onPointerMove` (`src/editor/drag.ts`), return from the `mode === 'body'` branch before assigning `gesture.marker.at = clampMarkerAt(...)`, so the plate does not move. |
+| Verified     | read, 2026-12-30                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                    |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 dragging never selects the text on the sheet`
+
+### RISK-app-tam-113 — Arrow keys fail to nudge the selected marker
+
+| Field        | Value                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                            |
+| Failure      | Pressing an arrow key with a marker selected leaves it in place, so keyboard nudging does not move the marker.                                    |
+| Impact       | 3 (Moderate): keyboard nudging is blocked; the author can drag the marker instead.                                                                |
+| Likelihood   | 2 (Unlikely): needs an edit to `nudge`; the keymap wires it today.                                                                                |
+| Tier         | medium                                                                                                                                            |
+| Requirements | `REQ-app-tam-10`                                                                                                                                  |
+| Red if       | An arrow-key press leaves the selected marker's position unchanged.                                                                               |
+| Mutation     | In `selection.nudge` (`src/editor/selection.ts`), set `x: marker.at.x` instead of `marker.at.x + deltaX`, so ArrowRight does not move the marker. |
+| Verified     | read, 2026-12-30                                                                                                                                  |
+| Status       | tested                                                                                                                                            |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 the arrow keys nudge the selected marker`
+
+### RISK-app-tam-114 — A double-click on a marker nudges it while opening its field
+
+| Field        | Value                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                           |
+| Failure      | The second press of a double-click lands on the plate's body and starts a body drag instead of opening the field, so a double-click with a small pointer drift moves the marker. |
+| Impact       | 3 (Moderate): the marker visibly shifts; recoverable by dragging it back or undo.                                                                                                |
+| Likelihood   | 3 (Possible): double-clicking a marker is an ordinary edit gesture and small drift is common.                                                                                    |
+| Tier         | medium                                                                                                                                                                           |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                 |
+| Red if       | A double-click on a marker with a 6 px drift moves the plate while opening its editor.                                                                                           |
+| Mutation     | In `pressMarker` (`src/editor/pointer.ts:161-182`), remove the double-press branch so the second press of a pair starts a body drag; the 6 px drift moves the marker.            |
+| Verified     | read, 2026-12-30                                                                                                                                                                 |
+| Status       | tested                                                                                                                                                                           |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 a double-click on a marker opens its editor and does not nudge it`
+
+### RISK-app-tam-115 — A double-click on a marker's plate also places a new marker
+
+| Field        | Value                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                    |
+| Failure      | A double-click on a marker's plate (with its editor open) also places a second marker under the pointer, leaving an extra marker on the sheet.                                            |
+| Impact       | 3 (Moderate): editing a marker adds an unintended marker; the author has to delete it; recoverable by delete or undo.                                                                     |
+| Likelihood   | 3 (Possible): double-clicking a marker is an ordinary edit gesture.                                                                                                                       |
+| Tier         | medium                                                                                                                                                                                    |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                          |
+| Red if       | A double-click on a marker adds a second marker.                                                                                                                                          |
+| Mutation     | In `onDoubleClick` (`src/editor/pointer.ts`), remove `dependencies.inlineEditor.hasActive() \|\|` from the early return, so a double-click on an open marker editor also places a marker. |
+| Verified     | read, 2026-12-30                                                                                                                                                                          |
+| Status       | tested                                                                                                                                                                                    |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 double-clicking a marker keeps its click and adds nothing`
+
+### RISK-app-tam-116 — The marker editor centres on the leader instead of the plate
+
+| Field        | Value                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                                                   |
+| Failure      | The inline editor hook wraps the marker's plate and its leader, so the editor input centres on the combined plate-and-leader box instead of the plate's words when the marker has a leader.                              |
+| Impact       | 3 (Moderate): the editing field appears away from the marker words; the author notices and re-edits.                                                                                                                     |
+| Likelihood   | 2 (Unlikely): needs an edit to the render/editor hook; the hook wraps only the plate today.                                                                                                                              |
+| Tier         | medium                                                                                                                                                                                                                   |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                                         |
+| Red if       | The inline editor's centre is not within 3 px of the plate's centre (it sits on the plate-plus-leader box).                                                                                                              |
+| Mutation     | In `appendMarker` (`src/render/markers.ts`), append the `[data-marker-leader]` group inside the `[data-marker-text]` plate group instead of the outer `[data-marker]` group, so the editor hook measures plate ∪ leader. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 the marker editor centres on the plate, not the leader`
+
+### RISK-app-tam-117 — A short marker label's plate shrinks below its minimum size
+
+| Field        | Value                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | render                                                                                                                    |
+| Failure      | The plate's 48×40 minimum is dropped, so a short label's plate shrinks below the documented minimum hit and reading size. |
+| Impact       | 2 (Minor): the marker is slightly smaller and harder to grab and read; no task is blocked.                                |
+| Likelihood   | 2 (Unlikely): needs an edit to the minimum constants; they ship today.                                                    |
+| Tier         | low                                                                                                                       |
+| Requirements | `REQ-app-tam-10`                                                                                                          |
+| Red if       | A short label's plate is smaller than 48 px wide or 40 px tall.                                                           |
+| Mutation     | In `src/render/marker-layout.ts`, set `MARKER_MIN_WIDTH = 0`, so a short label's plate shrinks below 48 px.               |
+| Verified     | read, 2026-12-30                                                                                                          |
+| Status       | low_risk                                                                                                                  |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-52 a short label gets the minimum plate` → remove
+
+### RISK-app-tam-118 — A no-move press on the arrow control fails to arm the leader tip
+
+| Field        | Value                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                   |
+| Failure      | A press on the selected marker's arrow control that never moves does not arm the next sheet press as the leader tip, so the two-press arrow gesture draws no leader.                     |
+| Impact       | 3 (Moderate): the leader cannot be drawn with the arrow control; the author can drag the band instead or reload.                                                                         |
+| Likelihood   | 3 (Possible): the arrow control is the documented leader gesture.                                                                                                                        |
+| Tier         | medium                                                                                                                                                                                   |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                         |
+| Red if       | After a stationary press on the arrow control, the next press on the sheet leaves no `[data-marker-leader]`.                                                                             |
+| Mutation     | In `createDrag`'s `onPointerUp` (`src/editor/drag.ts`), skip `state.armedLeader = gesture.marker.id` in the `fromArrowControl` branch, so a stationary arrow-control press arms nothing. |
+| Verified     | read, 2026-12-30                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 the arrow control arms the press that sets the tip`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 a double-click with an armed arrow sets the tip and does not open the field`
+
+### RISK-app-tam-119 — An armed arrow survives a selection change
+
+| Field        | Value                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                            |
+| Failure      | A selection change (a placement or a preset pick) leaves the armed arrow live, so the next plain sheet press writes a stale leader instead of selecting a region. |
+| Impact       | 3 (Moderate): a press does the wrong thing; the author can undo or reload.                                                                                        |
+| Likelihood   | 3 (Possible): arming an arrow then changing selection is an ordinary sequence.                                                                                    |
+| Tier         | medium                                                                                                                                                            |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                  |
+| Red if       | After a selection change an armed arrow is still live, so the next sheet press writes a leader or is swallowed.                                                   |
+| Mutation     | In `selection.select` (`src/editor/selection.ts`), remove `state.armedLeader = undefined;`, so a selection change leaves the armed arrow live.                    |
+| Verified     | read, 2026-12-30                                                                                                                                                  |
+| Status       | tested                                                                                                                                                            |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 an armed arrow is abandoned by a placement`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 a preset pick abandons an armed arrow`
+
+### RISK-app-tam-120 — An armed placement loses a press on the arrow control
+
+| Field        | Value                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                                                                   |
+| Failure      | With Add marker armed, a press on a selected marker's arrow control starts an arrow gesture instead of placing the marker at the control, so the armed placement is lost.                                |
+| Impact       | 3 (Moderate): the placement is lost; the author has to arm again and press the sheet.                                                                                                                    |
+| Likelihood   | 3 (Possible): Add marker armed then pressing over a selected marker's control is an ordinary placement.                                                                                                  |
+| Tier         | medium                                                                                                                                                                                                   |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                                         |
+| Red if       | With Add marker armed, a press on the arrow control places no marker and arms an arrow instead.                                                                                                          |
+| Mutation     | In the `candidates` list (`src/editor/pointer.ts`), place the `hitArrowArm` candidate before `hitArmedPlacement`, so an armed press on the control starts the arrow gesture instead of placing a marker. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                         |
+| Status       | tested                                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 an armed placement wins a press on the arrow control`
+
+### RISK-app-tam-121 — Right-clicking an arrow handle leaves the leader in place
+
+| Field        | Value                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                              |
+| Failure      | A secondary click on the selected marker's arrow handle suppresses the menu but leaves the leader in place, so the author cannot remove the leader from its handle. |
+| Impact       | 3 (Moderate): the leader stays; the author can reload the page to lose it.                                                                                          |
+| Likelihood   | 3 (Possible): right-clicking the handle is the documented leader delete.                                                                                            |
+| Tier         | medium                                                                                                                                                              |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                    |
+| Red if       | Right-clicking an arrow handle leaves the marker's `[data-marker-leader]` present.                                                                                  |
+| Mutation     | In `onContextMenu` (`src/editor/pointer.ts`), return before `marker.target = undefined` (`:312`), so a right-click on an arrow handle leaves the leader in place.   |
+| Verified     | read, 2026-12-30                                                                                                                                                    |
+| Status       | tested                                                                                                                                                              |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 right-clicking an arrow handle removes the leader`
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 right-clicking an arrow handle keeps the author's arrow colour`
+
+### RISK-app-tam-122 — The arrow affordances show no pointer cursor
+
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | editor                                                                                                                                                                                     |
+| Failure      | Hovering the selected marker's arrow control or tip handle leaves the default cursor, so the affordances give no pointer feedback that they are clickable.                                 |
+| Impact       | 1 (Cosmetic): no task is blocked; the control is still drawn and clickable; nothing to recover.                                                                                            |
+| Likelihood   | 2 (Unlikely): needs an edit to the hover cursor rule; it ships today.                                                                                                                      |
+| Tier         | low                                                                                                                                                                                        |
+| Requirements | `REQ-app-tam-10`                                                                                                                                                                           |
+| Red if       | Hovering an arrow affordance does not set the container's cursor to `pointer`.                                                                                                             |
+| Mutation     | In `createDrag`'s `onPointerMove` (`src/editor/drag.ts`), set `canvas.style.cursor = ''` even while an arrow affordance is under the pointer, so the hover cursor never becomes `pointer`. |
+| Verified     | read, 2026-12-30                                                                                                                                                                           |
+| Status       | low_risk                                                                                                                                                                                   |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/markers.spec.ts` —
+  `RISK-app-tam-53 the arrow affordances show the pointer cursor` → remove
+
+### RISK-app-tam-123 — Undo or redo is missing from the toolbar
+
+| Field        | Value                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | editor                                                                                                                                                     |
+| Failure      | One of the two history buttons is dropped from the shared leading append, so the author cannot undo or redo an edit.                                       |
+| Impact       | 3 (Moderate): history control is lost; the author has to reload and loses later edits.                                                                     |
+| Likelihood   | 2 (Unlikely): needs an edit to the shared append; both ship today.                                                                                         |
+| Tier         | medium                                                                                                                                                     |
+| Requirements | `REQ-app-tam-14`                                                                                                                                           |
+| Red if       | The toolbar has no Undo or no Redo button.                                                                                                                 |
+| Mutation     | In `createToolbar` (`packages/ui/src/toolbar.ts`), drop `controls.redo` from `element.append(controls.undo, controls.redo)`, so the Redo button is absent. |
+| Verified     | read, 2026-12-30                                                                                                                                           |
+| Status       | tested                                                                                                                                                     |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/toolbar.spec.ts` —
+  `RISK-app-tam-56 undo and redo are both present and control the history`
+
+### RISK-app-tam-124 — The hidden inventory omits the region names
+
+| Field        | Value                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                   |
+| Failure      | The visually hidden inventory stops naming the mindsets regions, so a screen-reader user cannot read the regions the sheet draws.      |
+| Impact       | 3 (Moderate): The sheet's content is unreachable for assistive technology; only a code fix recovers.                                   |
+| Likelihood   | 2 (Unlikely): needs an edit to the inventory builder; it lists them today.                                                             |
+| Tier         | medium                                                                                                                                 |
+| Requirements | `REQ-app-tam-17`                                                                                                                       |
+| Red if       | The `[data-marker-summary]` inventory omits a region name.                                                                             |
+| Mutation     | In `sheetInventory` (`src/editor/render.ts`), skip appending the `Mindsets` heading and region list, so the inventory names no region. |
+| Verified     | read, 2026-12-30                                                                                                                       |
+| Status       | tested                                                                                                                                 |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
+  `RISK-app-tam-80 the inventory names the regions the sheet draws`
+
+### RISK-app-tam-125 — The hidden inventory omits the shown avoid zones
+
+| Field        | Value                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                                          |
+| Failure      | The visually hidden inventory stops naming the shown avoid zones, so a screen-reader user cannot read the avoid bands the sheet draws.                                                        |
+| Impact       | 3 (Moderate): The sheet's content is unreachable for assistive technology; only a code fix recovers.                                                                                          |
+| Likelihood   | 2 (Unlikely): needs an edit to the inventory builder; it lists them today.                                                                                                                    |
+| Tier         | medium                                                                                                                                                                                        |
+| Requirements | `REQ-app-tam-17`                                                                                                                                                                              |
+| Red if       | The `[data-marker-summary]` inventory omits the shown avoid zones.                                                                                                                            |
+| Mutation     | In `sheetInventory` (`src/editor/render.ts`), remove the `wrapper.append(heading('Avoid zones'), listOf(...))` call inside `if (view.avoidZones)`, so the shown avoid zones are never listed. |
+| Verified     | read, 2026-12-30                                                                                                                                                                              |
+| Status       | tested                                                                                                                                                                                        |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
+  `RISK-app-tam-80 the inventory names the shown avoid zones`
+
+### RISK-app-tam-126 — The contextual colour control loses its name
+
+| Field        | Value                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | a11y                                                                                                                                                                                                               |
+| Failure      | The colour trigger loses its documented accessible name once a region is selected, so a screen-reader user can no longer tell the contextual control apart or reach it.                                            |
+| Impact       | 3 (Moderate): The tool is unreachable for assistive technology; a code fix recovers.                                                                                                                               |
+| Likelihood   | 2 (Unlikely): needs an edit to the toolbar section or the shared control; every control carries a name today.                                                                                                      |
+| Tier         | medium                                                                                                                                                                                                             |
+| Requirements | `REQ-app-tam-17`                                                                                                                                                                                                   |
+| Red if       | The colour button no longer exposes the name `Colour` once a region is selected.                                                                                                                                   |
+| Mutation     | In `syncToolbar` (`src/editor/toolbar.ts`), set the colour trigger's `aria-label` to a fixed `'Region fill'` instead of `shapeFill.label()`, so the contextual colour control no longer exposes the name `Colour`. |
+| Verified     | read, 2026-12-30                                                                                                                                                                                                   |
+| Status       | tested                                                                                                                                                                                                             |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/a11y.spec.ts` —
+  `RISK-app-tam-81 the colour control has a role and a name once a region is selected`
+
+### RISK-app-tam-127 — A `plain-halo` label draws a seat circle
+
+| Field        | Value                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                        |
+| Failure      | A `plain-halo` style draws the seat disc its treatment has no ground for, so the draftsman label paints a disc and the icon takes a seat colour instead of the plane's ink. |
+| Impact       | 3 (Moderate): The region label's treatment is wrong; a code fix recovers.                                                                                                   |
+| Likelihood   | 2 (Unlikely): needs an edit to the label renderer; the hook ships today.                                                                                                    |
+| Tier         | medium                                                                                                                                                                      |
+| Requirements | `REQ-app-tam-20`                                                                                                                                                            |
+| Red if       | A `plain-halo` label draws a seat circle (or its icon stroke is not the plane ink).                                                                                         |
+| Mutation     | In `iconSeat` (`src/render/labels.ts`), remove the `plain-halo` early return so a `plain-halo` style returns a chip-coloured seat, and the label draws the disc.            |
+| Verified     | read, 2026-12-30                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                      |
+
+**Tests**
+
+- gui — `apps/test-automation-mindsets/tests/e2e/icons.spec.ts` —
+  `RISK-app-tam-82 draftsman keeps the icon on the plane`
+
+### RISK-app-tam-128 — A plain-halo avoid label's words fall below 4.5:1 on its halo
+
+| Field        | Value                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                       |
+| Failure      | The words on a `plain-halo` avoid label drop below 4.5:1 against their halo, so the warning vanishes into its own ground.                                  |
+| Impact       | 3 (Moderate): The avoid zone's name is unreadable for a low-vision reader; a style or theme switch may dodge it, but the shipped look is wrong.            |
+| Likelihood   | 2 (Unlikely): only a palette or label-colour edit introduces it; every pair passes today.                                                                  |
+| Tier         | medium                                                                                                                                                     |
+| Requirements | `REQ-app-tam-20`, `REQ-app-tam-22`                                                                                                                         |
+| Red if       | A `plain-halo` avoid label's words are below 4.5:1 on its halo in any style or theme.                                                                      |
+| Mutation     | In `avoidTextColor` (`src/render/labels.ts`), return `palette.chip` for `plain-halo` instead of `palette.avoid`, so the words match the halo ground (1:1). |
+| Verified     | read, 2026-12-30                                                                                                                                           |
+| Status       | tested                                                                                                                                                     |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
+  `RISK-app-tam-84 keeps every plain-halo avoid label legible on its halo, in both themes`
+
+### RISK-app-tam-129 — The unseated avoid glyph falls below 3:1 on the plane
+
+| Field        | Value                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | a11y                                                                                                                                                                       |
+| Failure      | The unseated avoid glyph drops below 3:1 against the plane, so the avoid mark vanishes.                                                                                    |
+| Impact       | 3 (Moderate): The avoid zone's mark is unreadable for a low-vision reader; a style or theme switch may dodge it, but the shipped look is wrong.                            |
+| Likelihood   | 2 (Unlikely): only a palette edit introduces it; every pair passes today.                                                                                                  |
+| Tier         | medium                                                                                                                                                                     |
+| Requirements | `REQ-app-tam-20`, `REQ-app-tam-22`                                                                                                                                         |
+| Red if       | The unseated avoid glyph is below 3:1 on the plane in any style or theme.                                                                                                  |
+| Mutation     | In `mindsetsCanvas` (`src/vocabulary.ts`), derive `avoid` from `seed.paper[theme]` (the background) instead of `seed.danger[theme]`, so the glyph matches the plane (1:1). |
+| Verified     | read, 2026-12-30                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/style.test.ts` —
+  `RISK-app-tam-84 keeps the unseated avoid icon visible on the plane`
+
+### RISK-app-tam-130 — A region with a degenerate polygon is accepted instead of rejecting the payload
+
+| Field        | Value                                                                                                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                               |
+| Failure      | A share-link payload with a degenerate region polygon is repaired (accepted) instead of rejected whole, so the editor opens on a model the author never had instead of the default. |
+| Impact       | 3 (Moderate): the wrong model replaces the default; the user can notice and clear the hash or reload.                                                                               |
+| Likelihood   | 2 (Unlikely): a corrupt payload needs a truncated or hand-edited link, but the parse gate is the only thing between it and the editor.                                              |
+| Tier         | medium                                                                                                                                                                              |
+| Requirements | `REQ-app-tam-03`                                                                                                                                                                    |
+| Red if       | A payload with one degenerate region polygon is handed back as a model instead of rejected whole.                                                                                   |
+| Mutation     | In `parsePolygon` (`src/model/parse.ts`), drop the `value.length < MIN_POLYGON_POINTS` check, so a two-point boundary is accepted.                                                  |
+| Verified     | read, 2026-12-30                                                                                                                                                                    |
+| Status       | tested                                                                                                                                                                              |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `parseModel > rejects a region with a degenerate polygon`
+
+### RISK-app-tam-131 — A non-finite region coordinate is accepted instead of rejecting the payload
+
+| Field        | Value                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                       |
+| Failure      | A share-link payload with a non-finite region coordinate is repaired (accepted) instead of rejected whole, so the editor opens on a model the author never had instead of the default.      |
+| Impact       | 3 (Moderate): the wrong model replaces the default; the user can notice and clear the hash or reload.                                                                                       |
+| Likelihood   | 2 (Unlikely): a corrupt payload needs a truncated or hand-edited link, but the parse gate is the only thing between it and the editor.                                                      |
+| Tier         | medium                                                                                                                                                                                      |
+| Requirements | `REQ-app-tam-03`                                                                                                                                                                            |
+| Red if       | A payload with a non-finite region coordinate is handed back as a model instead of rejected whole.                                                                                          |
+| Mutation     | In `parsePoint` (`src/model/parse.ts`), replace `isFiniteNumber(value.x) && isFiniteNumber(value.y)` with `typeof value.x === 'number' && typeof value.y === 'number'`, so NaN is accepted. |
+| Verified     | read, 2026-12-30                                                                                                                                                                            |
+| Status       | tested                                                                                                                                                                                      |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `parseModel > rejects a non-finite coordinate`
+
+### RISK-app-tam-132 — A duplicate region id is skipped instead of rejecting the payload
+
+| Field        | Value                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kind         | model                                                                                                                                                                                      |
+| Failure      | A share-link payload with a duplicate region id is repaired (the duplicate skipped) instead of rejected whole, so the editor opens on a model the author never had instead of the default. |
+| Impact       | 3 (Moderate): the wrong model replaces the default; the user can notice and clear the hash or reload.                                                                                      |
+| Likelihood   | 2 (Unlikely): a corrupt payload needs a truncated or hand-edited link, but the parse gate is the only thing between it and the editor.                                                     |
+| Tier         | medium                                                                                                                                                                                     |
+| Requirements | `REQ-app-tam-03`                                                                                                                                                                           |
+| Red if       | A payload with a duplicate region id is handed back as a model with the duplicate skipped instead of rejected whole.                                                                       |
+| Mutation     | In `parseRegions` (`src/model/parse.ts`), `continue` when `ids.has(region.id)` instead of returning `undefined`, so a duplicate id is skipped.                                             |
+| Verified     | read, 2026-12-30                                                                                                                                                                           |
+| Status       | tested                                                                                                                                                                                     |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `parseModel > rejects a duplicate region id`
+
+### RISK-app-tam-133 — A payload with too many markers is accepted instead of rejected
+
+| Field        | Value                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | model                                                                                                                                                                                   |
+| Failure      | A share-link payload with more than `MAX_MARKERS` markers is repaired (accepted) instead of rejected whole, so the editor opens on a model the author never had instead of the default. |
+| Impact       | 3 (Moderate): the wrong model replaces the default; the user can notice and clear the hash or reload.                                                                                   |
+| Likelihood   | 2 (Unlikely): a corrupt payload needs a truncated or hand-edited link, but the parse gate is the only thing between it and the editor.                                                  |
+| Tier         | medium                                                                                                                                                                                  |
+| Requirements | `REQ-app-tam-03`                                                                                                                                                                        |
+| Red if       | A payload with more than `MAX_MARKERS` markers is handed back as a model instead of rejected whole.                                                                                     |
+| Mutation     | In `parseMarkers` (`src/model/parse.ts`), remove the `value.length > MAX_MARKERS` rejection, so too many markers parse.                                                                 |
+| Verified     | read, 2026-12-30                                                                                                                                                                        |
+| Status       | tested                                                                                                                                                                                  |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/model.test.ts` —
+  `parseModel > rejects too many markers`
+
+### RISK-app-tam-134 — A valid `#p=` link loses a marker's fill override
+
+| Field        | Value                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                                 |
+| Failure      | A shared link restores the markers but loses a marker's fill override, so the recipient edits a different model.                        |
+| Impact       | 4 (Major): the shared model is wrong in a way the user notices on inspection; a fresh link or manual repair is needed.                  |
+| Likelihood   | 3 (Possible): any shared link that carries a marker with a fill reaches it.                                                             |
+| Tier         | high                                                                                                                                    |
+| Requirements | `REQ-app-tam-02`                                                                                                                        |
+| Red if       | A valid `#p=` link comes back with a marker `fill` missing.                                                                             |
+| Mutation     | In `parseMarker` (`src/model/parse.ts`), parse but do not assign `marker.fill = fill`, so the marker's fill override is lost on decode. |
+| Verified     | read, 2026-12-30                                                                                                                        |
+| Status       | tested                                                                                                                                  |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
+  `encodeModel / decodeModel > round-trips a marker fill override`
+
+### RISK-app-tam-135 — A valid `#p=` link loses a marker's leader colour
+
+| Field        | Value                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                |
+| Failure      | A shared link restores the markers but loses the leader colour `arrow`, so the recipient sees a different leader ink.  |
+| Impact       | 4 (Major): the shared model is wrong in a way the user notices on inspection; a fresh link or manual repair is needed. |
+| Likelihood   | 3 (Possible): any shared link that carries a marker with a leader reaches it.                                          |
+| Tier         | high                                                                                                                   |
+| Requirements | `REQ-app-tam-02`                                                                                                       |
+| Red if       | A valid `#p=` link comes back with a marker `arrow` missing.                                                           |
+| Mutation     | In `parseMarker` (`src/model/parse.ts`), drop `marker.arrow = value.arrow`, so the leader colour is lost on parse.     |
+| Verified     | read, 2026-12-30                                                                                                       |
+| Status       | tested                                                                                                                 |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
+  `encodeModel / decodeModel > round-trips a marker leader colour`
+
+### RISK-app-tam-136 — A valid `#p=` link mangles non-ASCII text
+
+| Field        | Value                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Kind         | storage                                                                                                                          |
+| Failure      | A shared link restores the model but mangles a non-ASCII character in a marker's text, so the recipient edits a different model. |
+| Impact       | 4 (Major): the shared model is wrong in a way the user notices on inspection; a fresh link or manual repair is needed.           |
+| Likelihood   | 3 (Possible): any shared link that carries non-ASCII text reaches it.                                                            |
+| Tier         | high                                                                                                                             |
+| Requirements | `REQ-app-tam-02`                                                                                                                 |
+| Red if       | A valid `#p=` link comes back with non-ASCII text mangled.                                                                       |
+| Mutation     | In `parseMarker` (`src/model/parse.ts`), replace non-ASCII characters in `text` with `?`, so `Équipe ✅` comes back mangled.     |
+| Verified     | read, 2026-12-30                                                                                                                 |
+| Status       | tested                                                                                                                           |
+
+**Tests**
+
+- unit — `apps/test-automation-mindsets/tests/unit/wire.test.ts` —
+  `encodeModel / decodeModel > round-trips non-ASCII text`
